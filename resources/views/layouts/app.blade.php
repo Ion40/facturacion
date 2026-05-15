@@ -1,5 +1,8 @@
 <!doctype html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-layout="vertical" data-topbar="light" data-sidebar="dark" data-sidebar-size="lg" data-sidebar-image="none" data-preloader="disable" data-bs-theme="light" data-layout-width="fluid" data-layout-position="fixed" data-layout-style="default" data-sidebar-visibility="show">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-layout="vertical" data-topbar="light"
+      data-sidebar="dark" data-sidebar-size="lg" data-sidebar-image="none" data-preloader="disable"
+      data-bs-theme="light" data-layout-width="fluid" data-layout-position="fixed" data-layout-style="default"
+      data-sidebar-visibility="show">
 
 
 <head>
@@ -29,12 +32,6 @@
     <link href="{{asset("/css/sweetalert2.min.css")}}" rel="stylesheet" type="text/css"/>
     <link href="{{asset("/css/libs/select2/select2.min.css")}}" rel="stylesheet" type="text/css"/>
     <link href="{{asset("/css/libs/select2/select2-bootstrap-5-theme.min.css")}}" rel="stylesheet" type="text/css"/>
-
-    {{-- ✅ OBLIGATORIO --}}
-    @livewireStyles
-
-    {{-- ✅ SOLO UNA VEZ --}}
-    @vite(['resources/js/app.js'])
 
     <style>
         /* Estilos para el Skeleton en Sidebar Dark */
@@ -82,7 +79,9 @@
         }
 
         @keyframes shimmer-effect {
-            100% { transform: translateX(100%); }
+            100% {
+                transform: translateX(100%);
+            }
         }
     </style>
 
@@ -98,19 +97,19 @@
                     <div class="navbar-brand-box horizontal-logo">
                         <a href="index.html" class="logo logo-dark">
                                 <span class="logo-sm">
-                                    <livewire:app-config :show="['logo']" height="22"/>
+
                                 </span>
                             <span class="logo-lg">
-                                    <livewire:app-config :show="['logo']" height="17"/>
+
                                 </span>
                         </a>
 
                         <a href="index.html" class="logo logo-light">
                                 <span class="logo-sm">
-                                    <livewire:app-config :show="['logo']" height="22"/>
+
                                 </span>
                             <span class="logo-lg">
-                                    <livewire:app-config :show="['logo']" height="17"/>
+
                                 </span>
                         </a>
                     </div>
@@ -165,8 +164,6 @@
                         </button>
                     </div>
 
-                    <livewire:billing-notifications/>
-
                     <div class="dropdown ms-sm-3 header-item topbar-user">
                         <button type="button" class="btn" id="page-header-user-dropdown" data-bs-toggle="dropdown"
                                 aria-haspopup="true" aria-expanded="false">
@@ -179,7 +176,7 @@
                                         <span
                                             class="d-none d-xl-inline-block ms-1 fw-medium user-name-text text-uppercase">{{ Auth::user()->nombre }}</span>
                                         <span class="d-none d-xl-block ms-1 fs-12 user-name-sub-text text-uppercase">
-                                            {{ Auth::user()->area->nombre }}</span>
+                                            Area
                                     </span>
                                 </span>
                         </button>
@@ -254,25 +251,28 @@
         </div><!-- /.modal-dialog -->
     </div><!-- /.modal -->
     <!-- ========== App Menu ========== -->
-    <div class="app-menu navbar-menu" wire:ignore>
+    <div class="app-menu navbar-menu">
         <!-- LOGO -->
-        <div class="navbar-brand-box">
+        <div class="navbar-brand-box mb-2 mt-2">
             <!-- Dark Logo-->
             <a href="index.html" class="logo logo-dark">
                     <span class="logo-sm">
-                        <livewire:app-config :show="['logo']"/>
+                        <img loading="lazy" id="menu-logo" src="{{ asset("images/cash-machine.png") }}" class=""
+                             width="50">
                     </span>
                 <span class="logo-lg">
-                        <livewire:app-config :show="['logo']"/>
+                        <img loading="lazy" id="menu-logo" src="{{ asset("images/cash-machine.png") }}" class=""
+                             width="50">
                     </span>
             </a>
             <!-- Light Logo-->
-            <a href="index.html" class="logo logo-light">
+            <a href="javascript:void(0)" class="logo logo-light">
                     <span class="logo-sm">
-                        <livewire:app-config :show="['logo']"/>
+                        <img loading="lazy" id="menu-logo" src="{{ asset("images/cash-machine.png") }}" class="" width="50">
                     </span>
                 <span class="logo-lg">
-                        <livewire:app-config :show="['logo']"/>
+                        <img loading="lazy" id="menu-logo" src="{{ asset("images/cash-machine.png") }}" class=""
+                             width="80">
                     </span>
             </a>
             <button type="button" class="btn btn-sm p-0 fs-20 header-item float-end btn-vertical-sm-hover"
@@ -286,7 +286,36 @@
 
                 <div id="two-column-menu">
                 </div>
-                <livewire:permisos-menu />
+                <ul class="navbar-nav" id="navbar-nav">
+                    <!--<li class="nav-item">
+                        <a class="nav-link menu-link" href="#menu-primer" data-bs-toggle="collapse" role="button">
+                            <i class="ri-calendar-todo-fill"></i>
+                            <span>Primer</span>
+                        </a>
+                        <div class="collapse menu-dropdown" id="menu-primer">
+                            <ul class="nav nav-sm flex-column">
+                                <li class="nav-item">
+                                    <a href="javascript:void(0)" class="nav-link">Submenu 1</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a href="javascript:void(0)" class="nav-link">Submenu 2</a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>-->
+                    <li class="nav-item">
+                        <a data-key="t-usuarios" class="nav-link menu-link" href="javascript:void(0);">
+                            <i class="ri-user-3-fill"></i>
+                            <span>Usuarios</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a data-key="t-listas-precios" class="nav-link menu-link" href="{{ route('listaPrecio') }}">
+                            <i class="ri-price-tag-line"></i>
+                            <span>Listas de precios</span>
+                        </a>
+                    </li>
+                </ul>
             </div>
             <!-- Sidebar -->
         </div>
@@ -328,9 +357,6 @@
 </div>
 
 <!-- JAVASCRIPT -->
-
-{{-- ✅ SIEMPRE AL FINAL --}}
-@livewireScripts
 
 <!-- Layout config Js -->
 <script src="{{asset("/js/libs/jquery-3.7.1.min.js")}}"></script>
@@ -374,6 +400,74 @@
 <script src="{{asset("/js/app.js")}}"></script>
 
 <script>
+    const validateField = (element, length = null) => {
+        // IMPORTANTE: Si el elemento o su contenedor están ocultos, no validamos
+        if (!element.offsetParent && element.type !== 'hidden') {
+            element.classList.remove("is-invalid", "is-valid");
+            return true;
+        }
+
+        const value = element.value.trim();
+        const fieldName = element.dataset.valid || "Este campo";
+        let bandera = true,
+            message = '';
+
+        // Limpiamos estados previos
+        element.classList.remove("is-invalid", "is-valid");
+
+        // Para Select2, quitamos la clase del contenedor visual también
+        if (element.classList.contains('select2-hidden-accessible')) {
+            $(element).next('.select2-container').find('.select2-selection').removeClass('is-invalid is-valid');
+        }
+
+        const existingFeedback = element.parentElement.querySelector(".invalid-tooltip");
+        if (existingFeedback) existingFeedback.remove();
+
+        // --- LÓGICA DE VALIDACIÓN ---
+        if (value === "" || value === null) {
+            bandera = false;
+            message = `${fieldName} es obligatorio`;
+        } else if (length && value.length < length) { // Cambiado a < para ser más preciso
+            bandera = false;
+            message = `${fieldName} debe tener al menos ${length} caracteres`;
+        }
+
+        // Validación de Email
+        if (bandera && element.type === 'email') {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(value)) {
+                bandera = false;
+                message = "Ingresa un correo electrónico válido";
+            }
+        }
+
+        // Validación de Password
+        if (bandera && (element.id === 'confirm_pass_input')) {
+            const password = document.getElementById("password_input").value;
+            if (value !== password) {
+                bandera = false;
+                message = `Las contraseñas no coinciden`;
+            }
+        }
+
+        // --- APLICACIÓN DE RESULTADOS ---
+        if (!bandera) {
+            element.classList.add("is-invalid");
+
+            // Soporte para Select2 (resaltar el buscador)
+            if (element.classList.contains('select2-hidden-accessible')) {
+                $(element).next('.select2-container').find('.select2-selection').addClass('is-invalid');
+            }
+
+            // Insertar Tooltip
+            element.insertAdjacentHTML("afterend", `<div class="invalid-tooltip">${message}</div>`);
+            return false;
+        } else {
+            element.classList.add("is-valid");
+            return true;
+        }
+    };
+
     const language_datatable = {
         "decimal": "",
         "emptyTable": "No hay información",
@@ -396,28 +490,6 @@
     };
 
     const header = {'X-CSRF-TOKEN': "{{csrf_token()}}"};
-
-    document.addEventListener('livewire:init', () => {
-        console.log('livewire:init');
-        Livewire.hook('request', ({ fail }) => {
-            fail(({ status, preventDefault }) => {
-                if (status === 419) {
-                    // Prevenimos el mensaje por defecto de Livewire
-                    preventDefault();
-
-                    // Usamos SweetAlert2 (que ya tienes en tu layout) para avisar
-                    Swal.fire({
-                        title: 'Sesión Expirada',
-                        text: 'Tu sesión ha caducado por inactividad. Serás redirigido al login.',
-                        icon: 'warning',
-                        confirmButtonText: 'Aceptar'
-                    }).then(() => {
-                        window.location.reload(); // Esto lo mandará al login automáticamente
-                    });
-                }
-            });
-        });
-    });
 </script>
 <!--  -->
 @stack('scripts')

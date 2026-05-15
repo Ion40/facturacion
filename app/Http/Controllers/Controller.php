@@ -2,12 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\View\View;
+use App\Traits\ApiResponseHelper;
 
-abstract class Controller
+abstract class Controller extends \Illuminate\Routing\Controller
 {
-    public function __construct()
-    {
-        //
-    }
+    use ApiResponseHelper;
 }

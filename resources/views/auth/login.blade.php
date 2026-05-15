@@ -1,10 +1,6 @@
 <!doctype html>
 <html lang="en" data-layout="vertical" data-topbar="light" data-sidebar="dark" data-sidebar-size="lg"
     data-sidebar-image="none" data-preloader="disable">
-
-
-<!-- Mirrored from themesbrand.com/velzon/html/default/auth-signin-basic.html by HTTrack Website Copier/3.x [XR&CO'2014], Mon, 24 Jun 2024 20:36:16 GMT -->
-
 <head>
 
     <meta charset="utf-8" />
@@ -50,7 +46,7 @@
                         <div class="text-center mt-sm-5 mb-4 text-white-50">
                             <div>
                                 <a href="index.html" class="d-inline-block auth-logo">
-                                    <livewire:app-config :show="['logo']" height="40"/>
+
                                 </a>
                             </div>
                         </div>
@@ -177,8 +173,5 @@
     <!-- password-addon init -->
     <script src="{{asset("/js/password-addon.init.js")}}"></script>
 </body>
-
-
-<!-- Mirrored from themesbrand.com/velzon/html/default/auth-signin-basic.html by HTTrack Website Copier/3.x [XR&CO'2014], Mon, 24 Jun 2024 20:36:17 GMT -->
 
 </html>

@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -10,35 +9,32 @@ class EstadosSeeder extends Seeder
 {
     /**
      * Run the database seeds.
-     * Esto debe llamarse en el archivo DatabaseSeeder.php
-     */
-
-    /**
-     * Si quieres crear la tabla y llenarla de una vez:
-     *
-     *   php artisan migrate --seed
-     *
-     * Si la tabla ya existe y solo quieres ejecutar el seeder:
-     *
-     *   php artisan db:seed --class=EstadosSeeder
-     *
      */
     public function run(): void
     {
         $estados = [
-            ['nombre' => 'ACTIVO'],
-            ['nombre' => 'INACTIVO'],
-            ['nombre' => 'ANULADO'],
-            ['nombre' => 'APROBADO'],
-            ['nombre' => 'RECHAZADO'],
+            ['nombre_estado' => 'ACTIVO', 'categoria' => 'general'],
+            ['nombre_estado' => 'INACTIVO', 'categoria' => 'general']
         ];
 
-        foreach ($estados as $nombre) {
-            // Verificar si el estado ya existe
-            $exists = DB::table('estados')->where('nombre', $nombre)->exists();
+        foreach ($estados as $estado) {
+            // Verificar si el estado ya existe para esa categoría específica
+            $exists = DB::table('estados')
+                ->where('nombre_estado', $estado['nombre_estado'])
+                ->where('categoria', $estado['categoria'])
+                ->exists();
 
             if (!$exists) {
-                DB::table('estados')->insert(['nombre' => $nombre]);
+                DB::table('estados')->insert([
+                    'nombre_estado' => $estado['nombre_estado'],
+                    'categoria' => $estado['categoria'],
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $this->command->info("Estado '{$estado['nombre_estado']}' ({$estado['categoria']}) creado.");
+            } else {
+                $this->command->warn("El estado '{$estado['nombre_estado']}' ya existe.");
             }
         }
     }

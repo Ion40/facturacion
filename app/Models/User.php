@@ -13,14 +13,15 @@ class User extends Authenticatable
 {
     use HasApiTokens, Notifiable;
 
-    protected $table = 'users';
+    protected $table = 'usuarios';
+
+    protected $primaryKey = 'id_usuario';
     protected $fillable = [
         'nombre',
-        'email',
+        'login_user',
         'password',
         'require_password_change',
-        'id_estado',
-        'area_id'
+        'id_estado'
     ];
 
     protected $hidden = [
@@ -29,33 +30,13 @@ class User extends Authenticatable
     ];
 
     protected $casts = [
-        'email_verified_at' => 'datetime',
         'password' => 'hashed',
         'require_password_change' => 'boolean',
     ];
 
-    public function area(): BelongsTo
-    {
-        return $this->belongsTo(Area::class, 'area_id');
-    }
-
     public function estado(): BelongsTo
     {
-        return $this->belongsTo(Estado::class, 'id_estado');
-    }
-
-    // funciones para usuarios y permisos
-    public function tienePermiso($moduleId, $actionId)
-    {
-
-        $query = \DB::table('permission_user')
-            ->where('user_id', $this->id)
-            ->where('module_id', $moduleId)
-            ->where('permission_id', $actionId);
-
-        logger("Permiso concedido - Módulo: $moduleId, Acción: $actionId", [$query->count()]);
-
-        return $query->exists();
+        return $this->belongsTo(Estado::class, 'id_estado', 'id_estado');
     }
 
     public function getAvatarColorAttribute() {

@@ -19,7 +19,6 @@ return new class extends Migration
 
             /**
              * ID de referencia al registro afectado.
-             * Permite saber rápidamente a qué producto o cliente pertenece la solicitud.
              */
             $table->unsignedBigInteger('id_referencia')->nullable();
 
@@ -28,20 +27,19 @@ return new class extends Migration
 
             /**
              * RELACIÓN SOLICITANTE
-             * SQL Server no admite 'RESTRICT'. Usamos 'onDelete('no action')'
-             * para evitar el error de sintaxis y el error de ciclos/múltiples cascadas.
+             * CORRECCIÓN: Apuntamos a 'usuarios' e 'id_usuario'
              */
             $table->foreignId('user_id_solicita')
-                ->constrained('users')
+                ->constrained('usuarios', 'id_usuario') // <--- Cambio vital
                 ->onDelete('no action');
 
             /**
              * RELACIÓN AUTORIZADOR
-             * Se permite nulo. Usamos 'no action' por compatibilidad con SQL Server.
+             * CORRECCIÓN: Apuntamos a 'usuarios' e 'id_usuario'
              */
             $table->foreignId('user_id_autoriza')
                 ->nullable()
-                ->constrained('users')
+                ->constrained('usuarios', 'id_usuario') // <--- Cambio vital
                 ->onDelete('no action');
 
             // Datos de la solicitud en formato JSON
@@ -55,7 +53,7 @@ return new class extends Migration
             $table->timestamp('fecha_respuesta')->nullable();
             $table->timestamps();
 
-            // Índices para mejorar la velocidad de las notificaciones/filtros
+            // Índices para mejorar la velocidad
             $table->index(['tipo_solicitud', 'estado']);
             $table->index('id_referencia');
         });

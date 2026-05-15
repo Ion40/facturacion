@@ -4,11 +4,11 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FacturacionController;
+use App\Http\Controllers\ListaPrecioController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\UsersController;
 use Illuminate\Support\Facades\Route;
-
 // Rutas públicas
 
 Route::middleware('guest')->group(function () {
@@ -40,5 +40,10 @@ Route::middleware('auth')->group(function () {
 
     Route::controller(UsersController::class)->group(function () {
         Route::get("/Profile", "userProfile")->name("users.profile");
+    });
+
+    Route::prefix('ListasPrecio')->controller(ListaPrecioController::class)->group(function () {
+        Route::get('/', 'index')->name("listaPrecio");
+        Route::match(['post', 'put'], '/create', 'create')->name("listaPrecio.create");
     });
 });
