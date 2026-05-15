@@ -1,8 +1,8 @@
 <?php
 namespace App\Http\Controllers\Auth;
+
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Models\ViewUsuario;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -14,65 +14,60 @@ class AuthController extends Controller
 {
     public function index(): View
     {
+        //dd("llegue al controlador");
         return view('auth.login');
     }
 
     public function login(Request $request)
     {
         $this->validateLogin($request);
+
+        // Llave para el Rate Limit (basada en el login_user)
         $key = Str::lower($request->input('username')) . '|' . $request->ip();
 
-        // Verificar si el usuario ha excedido los intentos de inicio de sesión
         if (RateLimiter::tooManyAttempts($key, 5)) {
             $seconds = RateLimiter::availableIn($key);
             return back()->withErrors([
-                'username' => "Demasiados intentos de inicio de sesión. Inténtalo de nuevo en $seconds segundos."
+                'username' => "Demasiados intentos. Inténtalo de nuevo en $seconds segundos."
             ])->withInput();
         }
 
-        //Consultar a vista view_usuarios
+        // 1. CORRECCIÓN: Buscamos por 'login_user', no por 'nombre'
+        $user = User::with(['estado'])
+            ->where('login_user', $request->username)
+            ->first();
 
-        $user = User::with(['area', 'estado'])
-                ->where('nombre', $request->username)->first();
         if (!$user) {
-            RateLimiter::hit($key, 60); // incrementar el contador de fallos
+            RateLimiter::hit($key, 60);
             return back()->withErrors([
                 'username' => 'Las credenciales proporcionadas no son correctas.',
             ])->withInput($request->only('username'));
         }
 
-        // Verificar si el usuario está activo antes de dejarlo entrar
-        if ($user->estado && $user->estado->nombre !== 'Activo') {
+        // 3. CORRECCIÓN: Comparación de estado (Coincidir con el Seeder 'ACTIVO')
+        if ($user->estado && strtoupper($user->estado->nombre_estado) !== 'ACTIVO') {
             return back()->withErrors([
-                'username' => 'Tu cuenta se encuentra ' . $user->estado->nombre . '. Contacta al administrador.'
+                'username' => 'Tu cuenta se encuentra ' . $user->estado->nombre_estado . '. Contacta al administrador.'
             ])->withInput();
         }
 
-        // Verificar password con bcrypt
+        // Verificar password
         if (!Hash::check($request->password, $user->password)) {
-            RateLimiter::hit($key, 60); // incrementar el contador de fallos
+            RateLimiter::hit($key, 60);
             return back()->withErrors([
                 'password' => 'Contraseña incorrecta.'
             ])->withInput();
         }
 
-        // Login exitoso: reiniciar contador de intentos
         RateLimiter::clear($key);
-
-        // Guardar el nombre del área en la sesión para acceso rápido si lo deseas
-        session(['user_area' => $user->area->nombre ?? 'Sin Área']);
-
 
         // Iniciar sesión
         Auth::login($user);
 
-        // Regenerar sesión por seguridad
         $request->session()->regenerate();
 
-        // Redirigir a la ruta deseada después del login
         return redirect()->route('users.profile');
     }
-
 
     public function validateLogin(Request $request)
     {
@@ -85,9 +80,7 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         Auth::guard('web')->logout();
-
         $request->session()->invalidate();
-
         $request->session()->regenerateToken();
 
         return redirect('/');

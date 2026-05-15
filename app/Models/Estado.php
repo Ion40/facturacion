@@ -9,7 +9,12 @@ class Estado extends Model
 {
     protected $table = 'estados';
 
-    protected $fillable = ['nombre'];
+    protected $primaryKey = 'id_estado';
+
+    protected $fillable = [
+        'nombre_estado',
+        'categoria',
+    ];
 
     /**
      * Un estado puede ser asignado a muchos usuarios.
@@ -18,5 +23,10 @@ class Estado extends Model
     public function usuarios(): HasMany
     {
         return $this->hasMany(User::class, 'id_estado');
+    }
+
+    public function listasPrecios(): HasMany
+    {
+        return $this->hasMany(ListaPrecio::class, 'id_estado');
     }
 }

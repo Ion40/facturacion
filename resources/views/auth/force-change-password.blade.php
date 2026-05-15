@@ -39,7 +39,7 @@
                     <div class="text-center mt-sm-5 mb-4 text-white-50">
                         <div>
                             <a href="javascript:void(0)" class="d-inline-block auth-logo">
-                                <livewire:app-config :show="['logo']" height="80"/>
+                                LOGO
                             </a>
                         </div>
                         <p class="mt-3 fs-15 fw-medium text-uppercase tracking-wider">{{ config("app.name")  }}</p>

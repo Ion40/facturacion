@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Area;
 use App\Models\Estado;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -16,54 +15,35 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-
         // 1. Crear Estados base
+        // Usamos los nombres de columna de tu migración: nombre_estado y categoria
         $estadoActivo = Estado::updateOrCreate(
-            ['nombre' => 'Activo']
+            ['nombre_estado' => 'ACTIVO'],
+            ['categoria' => 'general']
         );
 
-        Estado::updateOrCreate(['nombre' => 'Inactivo']);
-        Estado::updateOrCreate(['nombre' => 'Suspendido']);
-
-        // 2. Crear Áreas base
-        $areaSistemas = Area::updateOrCreate(
-            ['slug' => 'sistemas'],
-            [
-                'nombre' => 'Sistemas',
-                'descripcion' => 'Departamento de tecnología y administración',
-                'activo' => true
-            ]
+        Estado::updateOrCreate(
+            ['nombre_estado' => 'INACTIVO'],
+            ['categoria' => 'general']
         );
 
-        Area::updateOrCreate(['nombre' => 'Ventas', 'slug' => 'ventas']);
-        Area::updateOrCreate(['nombre' => 'Finanzas', 'slug' => 'finanzas']);
-
-        // 3. Crear Usuario Administrador por defecto
+        // 2. Crear Usuario Administrador por defecto
+        // Buscamos por 'login_user' para evitar duplicados en la tabla 'usuarios'
         User::updateOrCreate(
-            ['email' => 'identific@example.net'], // Buscamos por email para evitar duplicados
+            ['login_user' => 'admin'],
             [
-                'nombre' => 'admin',
-                'password' => Hash::make('admin123'), // Recomiendo cambiar esto tras el primer inicio
-                'id_estado' => $estadoActivo->id,
-                'area_id' => $areaSistemas->id,
+                'nombre' => 'Administrador del Sistema',
+                'password' => Hash::make('admin123'),
+                'id_estado' => $estadoActivo->id_estado, // Usamos la PK id_estado
                 'require_password_change' => false,
-                'email_verified_at' => now(),
                 'remember_token' => Str::random(10),
             ]
         );
 
-        $this->command->info('✅ Estados, Áreas y Usuario Admin creados con éxito.');
-        $this->command->warn('🔑 Credenciales: identific@example.net / admin123');
+        $this->command->info('✅ Estados y Usuario Admin creados con éxito.');
+        $this->command->warn('🔑 Credenciales: login_user: admin / pass: admin123');
 
-        // User::factory(10)->create();
-
-        /*User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);*/
-
-        /*$this->call([
-            EstadosSeeder::class,
-        ]);*/
+        // Opcional: Descomenta la siguiente línea si quieres generar usuarios aleatorios
+        // User::factory(10)->create(['id_estado' => $estadoActivo->id_estado]);
     }
 }

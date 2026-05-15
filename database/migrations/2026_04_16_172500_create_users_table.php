@@ -11,23 +11,18 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('users', function (Blueprint $table) {
-            $table->id();
+        // 1. Asegúrate de que la tabla 'estados' ya exista antes de correr esto
+        Schema::create('usuarios', function (Blueprint $table) {
+            $table->id('id_usuario');
             $table->string('nombre');
-            $table->string('email')->unique();
-            $table->timestamp('email_verified_at')->nullable();
+            $table->string('login_user')->unique();
             $table->string('password');
             $table->boolean('require_password_change')
                 ->default(false)
                 ->comment('Indica si el usuario debe cambiar su clave al iniciar sesión');
-            $table->foreignId('id_estado')
-                ->default(1)
-                ->constrained('estados')
-                ->cascadeOnDelete();
 
-            $table->foreignId('area_id')
-                ->nullable()
-                ->constrained('areas')
+            // Especificamos tabla 'estados' y columna 'id_estado'
+            $table->foreignId('id_estado')->constrained('estados', 'id_estado')
                 ->cascadeOnDelete();
 
             $table->rememberToken();
@@ -36,19 +31,26 @@ return new class extends Migration
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            // CORRECCIÓN: Especificamos la tabla 'usuarios' y su PK 'id_usuario'
+            $table->foreignId('id_usuario')
+                ->constrained('usuarios', 'id_usuario')
+                ->onDelete('cascade');
+
             $table->string('email')->index();
             $table->string('token');
-            //fecha de expiracion del tokenaaaa
             $table->timestamp('expires_at');
-            //campo para saber si el token ya fue usado
             $table->boolean('is_used')->default(false);
             $table->timestamp('created_at')->nullable();
         });
 
         Schema::create('sessions', function (Blueprint $table) {
             $table->string('id')->primary();
-            $table->foreignId('user_id')->nullable()->index();
+            // CORRECCIÓN: También aquí para evitar confusiones futuras
+            $table->foreignId('id_usuario')
+                ->nullable()
+                ->constrained('usuarios', 'id_usuario')
+                ->onDelete('set null'); // Es mejor set null en sesiones para no perder historial
+
             $table->string('ip_address', 45)->nullable();
             $table->text('user_agent')->nullable();
             $table->longText('payload');
@@ -61,8 +63,9 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('users');
-        Schema::dropIfExists('password_reset_tokens');
+        // El orden de borrado debe ser inverso al de creación por las FK
         Schema::dropIfExists('sessions');
+        Schema::dropIfExists('password_reset_tokens');
+        Schema::dropIfExists('usuarios');
     }
 };

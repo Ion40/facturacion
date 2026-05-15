@@ -1,4 +1,5 @@
-<div> <ul class="navbar-nav" id="navbar-nav">
+<div>
+    <ul class="navbar-nav" id="navbar-nav">
         <div id="menu-skeleton"
              @if($readyToLoad) wire:loading.block @endif
              wire:target="initMenu, $refresh">

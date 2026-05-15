@@ -11,8 +11,9 @@ return new class extends Migration {
     public function up(): void
     {
         Schema::create('estados', function (Blueprint $table) {
-            $table->id();
-            $table->string('nombre');
+            $table->id('id_estado');
+            $table->string('nombre_estado');
+            $table->string('categoria'); // 'GENERAL', 'VENTAS', etc.
             $table->timestamps();
         });
     }
