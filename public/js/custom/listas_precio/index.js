@@ -1,7 +1,172 @@
 let modalExplosionMateriales;
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    await initDataTable();
 })
+
+const initDataTable = () => {
+    if ($.fn.DataTable.isDataTable('#tblListasPrecios')) {
+        $('#tblListasPrecios').DataTable().destroy();
+    }
+
+    let tablaProyeccion = $("#tblListasPrecios").DataTable({
+        processing: true,
+        scrollCollapse: true,
+        serverSide: false,
+        paging: true,
+        order: [[3, 'desc']],
+        ajax: async function (data, callback, settings) {
+            try {
+                const response = await fetch(allPriceList, {
+                    method: 'GET',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrf_token,
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const jsonResponse = await response.json();
+                const registros = jsonResponse.body || jsonResponse.data || [];
+
+                callback({
+                    draw: data.draw,
+                    recordsTotal: registros.length,
+                    recordsFiltered: registros.length,
+                    data: registros,
+                });
+
+            } catch (error) {
+                console.error("Error cargando listas de precios:", error);
+                callback({
+                    draw: data.draw,
+                    recordsTotal: 0,
+                    recordsFiltered: 0,
+                    data: [],
+                });
+            }
+        },
+        columns: [
+            {
+                data: 'nombre_lista',
+                name: 'nombre_lista',
+                className: 'align-middle fw-semibold text-body fs-14' // Estilo Velzon para texto principal
+            },
+            {
+                data: 'usuario.nombre',
+                name: 'usuario.nombre',
+                className: 'align-middle text-muted fs-13',
+                render: function (data, type, row) {
+                    const nombreUser = (row.usuario && row.usuario.nombre) ? row.usuario.nombre : null;
+                    return renderUsuario(nombreUser);
+                }
+            },
+            {
+                data: 'estado.nombre_estado',
+                name: 'estado.nombre_estado',
+                className: 'align-middle text-center',
+                render: function (data, type, row) {
+                    const estado = (row.estado && row.estado.nombre_estado) ? row.estado.nombre_estado : null;
+                    return renderEstado(estado);
+                }
+            },
+            {
+                data: 'created_at',
+                name: 'created_at',
+                className: 'align-middle text-muted text-nowrap fs-13',
+                render: function (data) {
+                    return renderFecha(data);
+                }
+            },
+            {
+                data: null,
+                name: 'acciones',
+                className: 'align-middle text-center',
+                orderable: false,
+                searchable: false,
+                render: function (data, type, row) {
+                    return renderAcciones(row);
+                }
+            }
+        ],
+        language: language_datatable,
+        searching: true
+    });
+};
+
+/* --- RENDERS CON ESTILO VELZON --- */
+
+const renderUsuario = (nombreUsuario) => {
+    if (!nombreUsuario) {
+        return `<span class="d-inline-flex align-items-center text-muted">
+                    <i class="ri-user-shared-line me-1 fs-16 text-warning"></i> Sin asignar
+                </span>`;
+    }
+    // Velzon usa mucho clases sutiles combinando texto mutado con iconos contrastantes
+    return `<span class="d-inline-flex align-items-center fw-medium text-dark">
+                <i class="ri-user-3-line me-1.5 text-secondary fs-16 me-2"></i> ${nombreUsuario}
+            </span>`;
+};
+
+const renderEstado = (estado) => {
+    if (!estado) return `<span class="badge bg-light text-dark border">Sin Estado</span>`;
+
+    // Velzon maneja los Soft Badges de manera nativa con estas clases exactas:
+    const claseBadge = estado === 'ACTIVO'
+        ? 'bg-success'
+        : 'bg-danger';
+
+    return `<span class="badge ${claseBadge} px-2 py-1 fs-11">${estado}</span>`;
+};
+
+const renderFecha = (fechaISO) => {
+    if (!fechaISO) return `<span>—</span>`;
+
+    try {
+        const fecha = new Date(fechaISO);
+        const dia = String(fecha.getDate()).padStart(2, '0');
+        const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+        const anio = fecha.getFullYear();
+
+        return `<span class="d-inline-flex align-items-center">
+                    <i class="ri-calendar-todo-line me-1.5 text-primary fs-15 me-2"></i> ${dia}/${mes}/${anio}
+                </span>`;
+    } catch (e) {
+        return `<span>${fechaISO}</span>`;
+    }
+};
+
+const renderAcciones = (row) => {
+    const idLista = row.id_lista;
+    const estaInactivo = row.estado && row.estado.nombre_estado === 'INACTIVO';
+
+    // DISEÑO MEJORADO: Botón claro con texto explícito "Opciones" + Flecha indicadora nativa de Velzon
+    return `
+    <div class="dropdown d-inline-block">
+        <button class="btn btn-soft-secondary btn-sm dropdown-toggle d-inline-flex align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="ri-settings-3-line me-1 fs-14"></i> Opciones
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow border-0 list-unstyled mb-0" style="min-width: 160px;">
+            <li>
+                <a class="dropdown-item d-flex align-items-center py-2 fs-13" href="javascript:void(0);" onclick="verDetallesLista(${idLista})">
+                    <i class="ri-eye-line me-2 text-info fs-16 align-middle"></i> Ver detalles
+                </a>
+            </li>
+            <li>
+                <a class="dropdown-item d-flex align-items-center py-2 fs-13 ${estaInactivo ? 'disabled text-muted' : ''}" href="javascript:void(0);" onclick="agregarProductosLista(${idLista})">
+                    <i class="ri-add-circle-line me-2 text-success fs-16 align-middle"></i> Agregar productos
+                </a>
+            </li>
+            <li><hr class="dropdown-divider border-light my-1"></li>
+            <li>
+                <a class="dropdown-item d-flex align-items-center py-2 fs-13 text-danger ${estaInactivo ? 'disabled opacity-50' : ''}" href="javascript:void(0);" onclick="anularListaPrecio(${idLista})">
+                    <i class="ri-delete-bin-line me-2 fs-16 align-middle"></i> Anular lista
+                </a>
+            </li>
+        </ul>
+    </div>`;
+};
 
 document.getElementById("btnNewListaPrecio").addEventListener('click', (e) => {
     showNewListModal();
@@ -81,6 +246,9 @@ document.getElementById("btnGuardarLista").addEventListener('click', async (e) =
                 text: error.message,
                 allowOutsideClick: false,
             });
+        }
+        finally {
+            initDataTable();
         }
     }
 });

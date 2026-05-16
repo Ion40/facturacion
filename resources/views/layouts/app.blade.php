@@ -32,6 +32,7 @@
     <link href="{{asset("/css/sweetalert2.min.css")}}" rel="stylesheet" type="text/css"/>
     <link href="{{asset("/css/libs/select2/select2.min.css")}}" rel="stylesheet" type="text/css"/>
     <link href="{{asset("/css/libs/select2/select2-bootstrap-5-theme.min.css")}}" rel="stylesheet" type="text/css"/>
+    <link href="{{asset("/css/dataTables.bootstrap5.min.css")}}" rel="stylesheet" type="text/css"/>
 
     <style>
         /* Estilos para el Skeleton en Sidebar Dark */
@@ -367,6 +368,8 @@
 <script src="{{asset("/js/libs/waves.min.js")}}"></script>
 <script src="{{asset("/js/libs/feather.min.js")}}"></script>
 <script src="{{asset("/js/lord-icon-2.1.0.js")}}"></script>
+<script src="{{asset("/js/dataTables.min.js")}}"></script>
+<script src="{{asset("/js/dataTables.bootstrap5.min.js")}}"></script>
 {{--
 <script src="{{asset(" /js/plugins.js")}}"></script> --}}
 

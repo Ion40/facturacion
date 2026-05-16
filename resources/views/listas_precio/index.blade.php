@@ -36,14 +36,14 @@
                 </header>
                 <div class="card-body px-4 bg-light-subtle">
                     <div class="table-responsive p-3 bg-white rounded border shadow-sm">
-                        <table class="table table-nowrap align-middle" id="tablaListasPrecios">
+                        <table class="table table-nowrap align-middle" id="tblListasPrecios">
                             <thead class="table-light text-muted">
                             <tr>
-                                <th scope="col" class="sort" data-sort="nombre">Nombre de la Lista</th>
-                                <th scope="col" class="sort" data-sort="fecha_creacion">Fecha de Creación</th>
-                                <th scope="col" class="sort" data-sort="usuario">Usuario</th>
-                                <th scope="col" class="sort" data-sort="estado">Estado</th>
-                                <th scope="col" class="text-center">Acciones</th>
+                                <th scope="col">Nombre de la Lista</th>
+                                <th scope="col">Creado por</th>
+                                <th scope="col">Estado de la lista</th>
+                                <th scope="col">Fecha de Creación</th>
+
                             </tr>
                             </thead>
                             <tbody class="list form-check-all">
@@ -93,8 +93,8 @@
                                 <i class="ri-toggle-line"></i>
                             </span>
                                 <select class="form-select fw-medium validate" id="id_estado" name="id_estado" required>
-                                    <option value="2" selected>Activo (Disponible para usar)</option>
-                                    <option value="3">Inactivo (Guardar como borrador)</option>
+                                    <option value="1" selected>Activo (Disponible para usar)</option>
+                                    <option value="2">Inactivo (Guardar como borrador)</option>
                                 </select>
                             </div>
                         </div>
@@ -124,6 +124,7 @@
     @push('scripts')
         <script>
             const csrf_token = "{{ csrf_token() }}";
+            const allPriceList = "{{ route("listaPrecio.allPriceList") }}";
             const saveOrUpdate = " {{ route('listaPrecio.create') }}";
         </script>
         <script src="{{ asset('js/custom/listas_precio/index.js') }}"></script>

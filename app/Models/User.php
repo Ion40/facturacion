@@ -34,6 +34,8 @@ class User extends Authenticatable
         'require_password_change' => 'boolean',
     ];
 
+
+
     public function estado(): BelongsTo
     {
         return $this->belongsTo(Estado::class, 'id_estado', 'id_estado');

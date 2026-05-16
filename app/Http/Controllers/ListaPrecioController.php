@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ListaPrecio;
+use Illuminate\Container\Attributes\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -44,6 +45,7 @@ class ListaPrecioController extends Controller
                     $message = 'Lista actualizada correctamente.';
                 } else {
                     $data['created_at'] = now();
+                    $datañ['id_usuario_crea'] = \Illuminate\Support\Facades\Auth::id();
                     ListaPrecio::insert($data);
                     $message = 'Lista agregada correctamente.';
                 }
@@ -56,6 +58,22 @@ class ListaPrecioController extends Controller
         } catch (\Exception $e) {
             Log::error("Error procesando lista de precio: " . $e->getMessage());
             return $this->error("Error procesando lista de precio: " . $e->getMessage());
+        }
+    }
+
+    public function obtenerListasPrecios(){
+        //obtener listas de precios
+        try {
+            $data = ListaPrecio::with(['usuario', 'estado'])->get();
+
+            if ($data->isNotEmpty()) {
+                return $this->success($data);
+            } else {
+                return $this->success([]);
+            }
+        } catch (\Exception $e) {
+            Log::error("Error procesando listas precios " . $e->getMessage());
+            return $this->error("Error al obtener datos de listas de precios " . $e->getMessage());
         }
     }
 }

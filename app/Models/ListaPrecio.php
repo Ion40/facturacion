@@ -13,7 +13,14 @@ class ListaPrecio extends Model
     protected $fillable = [
         'nombre_lista',
         'id_estado',
+        'id_usuario_crea'
     ];
+
+    public function usuario(): BelongsTo
+    {
+        // Si la columna en tu tabla es 'id_usuario_crea' y apunta a 'id' en usuarios
+        return $this->belongsTo(User::class, 'id_usuario_crea', 'id_usuario');
+    }
 
     public function estado(): BelongsTo
     {

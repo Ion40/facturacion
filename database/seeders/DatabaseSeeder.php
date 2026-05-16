@@ -35,7 +35,7 @@ class DatabaseSeeder extends Seeder
                 'nombre' => 'Administrador del Sistema',
                 'password' => Hash::make('admin123'),
                 'id_estado' => $estadoActivo->id_estado, // Usamos la PK id_estado
-                'require_password_change' => false,
+                'require_password_change' => true,
                 'remember_token' => Str::random(10),
             ]
         );
