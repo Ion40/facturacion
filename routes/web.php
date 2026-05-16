@@ -44,7 +44,7 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('ListasPrecio')->controller(ListaPrecioController::class)->group(function () {
         Route::get('/', 'index')->name("listaPrecio");
-        Route::get('/allPriceList', 'obtenerListasPrecios')->name("listaPrecio.allPriceList");
+        Route::post('/allPriceList', 'obtenerListasPrecios')->name("listaPrecio.allPriceList");
         Route::match(['post', 'put'], '/create', 'create')->name("listaPrecio.create");
     });
 });

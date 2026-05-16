@@ -45,7 +45,7 @@ class ListaPrecioController extends Controller
                     $message = 'Lista actualizada correctamente.';
                 } else {
                     $data['created_at'] = now();
-                    $datañ['id_usuario_crea'] = \Illuminate\Support\Facades\Auth::id();
+                    $data['id_usuario_crea'] = \Illuminate\Support\Facades\Auth::id();
                     ListaPrecio::insert($data);
                     $message = 'Lista agregada correctamente.';
                 }
@@ -61,10 +61,16 @@ class ListaPrecioController extends Controller
         }
     }
 
-    public function obtenerListasPrecios(){
+    public function obtenerListasPrecios(Request $request){
         //obtener listas de precios
         try {
-            $data = ListaPrecio::with(['usuario', 'estado'])->get();
+            if ($request->has('id_lista') && !empty($request->input('id_lista'))) {
+                $search = $request->input('id_lista');
+                $data = ListaPrecio::where('id_lista', $search)
+                    ->get();
+            } else {
+                $data = ListaPrecio::with(['usuario', 'estado'])->get();
+            }
 
             if ($data->isNotEmpty()) {
                 return $this->success($data);

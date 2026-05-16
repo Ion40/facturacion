@@ -18,7 +18,7 @@ const initDataTable = () => {
         ajax: async function (data, callback, settings) {
             try {
                 const response = await fetch(allPriceList, {
-                    method: 'GET',
+                    method: 'POST',
                     headers: {
                         'X-Requested-With': 'XMLHttpRequest',
                         'X-CSRF-TOKEN': csrf_token,
@@ -110,14 +110,24 @@ const renderUsuario = (nombreUsuario) => {
 };
 
 const renderEstado = (estado) => {
-    if (!estado) return `<span class="badge bg-light text-dark border">Sin Estado</span>`;
+    if (!estado) {
+        return `<span class="badge rounded-pill bg-dark-subtle text-dark px-2 py-1 fs-11">
+            <i class="ri-question-line align-middle me-1"></i> Sin Estado
+        </span>`;
+    }
 
-    // Velzon maneja los Soft Badges de manera nativa con estas clases exactas:
-    const claseBadge = estado === 'ACTIVO'
-        ? 'bg-success'
-        : 'bg-danger';
+    // Normalizamos el texto a mayúsculas para evitar errores de comparación
+    const estadoUpper = estado.toUpperCase();
 
-    return `<span class="badge ${claseBadge} px-2 py-1 fs-11">${estado}</span>`;
+    if (estadoUpper === 'ACTIVO') {
+        return `<span class="badge rounded-pill bg-success-subtle text-success px-2 py-1 fs-11">
+            <i class="ri-check-double-line align-middle me-1 fs-13"></i> ACTIVO
+        </span>`;
+    } else {
+        return `<span class="badge rounded-pill bg-danger-subtle text-danger px-2 py-1 fs-11">
+            <i class="ri-prohibited-line align-middle me-1 fs-13"></i> INACTIVO
+        </span>`;
+    }
 };
 
 const renderFecha = (fechaISO) => {
@@ -143,14 +153,19 @@ const renderAcciones = (row) => {
 
     // DISEÑO MEJORADO: Botón claro con texto explícito "Opciones" + Flecha indicadora nativa de Velzon
     return `
-    <div class="dropdown d-inline-block">
+    <div class="dropdown d-inline-block text-center w-100">
         <button class="btn btn-soft-secondary btn-sm dropdown-toggle d-inline-flex align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="ri-settings-3-line me-1 fs-14"></i> Opciones
         </button>
         <ul class="dropdown-menu dropdown-menu-end shadow border-0 list-unstyled mb-0" style="min-width: 160px;">
             <li>
                 <a class="dropdown-item d-flex align-items-center py-2 fs-13" href="javascript:void(0);" onclick="verDetallesLista(${idLista})">
-                    <i class="ri-eye-line me-2 text-info fs-16 align-middle"></i> Ver detalles
+                    <i class="ri-eye-fill me-2 text-info fs-16 align-middle"></i> Ver detalles
+                </a>
+            </li>
+            <li>
+                <a class="dropdown-item d-flex align-items-center py-2 fs-13 ${estaInactivo ? 'disabled text-muted' : ''}" href="javascript:void(0);" onclick="editarLista(${idLista})">
+                    <i class="ri-edit-circle-line me-2 primary fs-16 align-middle"></i> Editar Lista
                 </a>
             </li>
             <li>
@@ -169,11 +184,21 @@ const renderAcciones = (row) => {
 };
 
 document.getElementById("btnNewListaPrecio").addEventListener('click', (e) => {
-    showNewListModal();
+    showNewListModal('Crear Nueva Lista de Precios','create');
 })
 
-function showNewListModal() {
+function showNewListModal(modalTitle,operacion) {
+    operacion = operacion || 'edit';
+    document.getElementById("NewListModalLabel").innerText = `${modalTitle}`;
+
     let modal = document.getElementById("NewListModal");
+    let nombreLista = document.getElementById("nombre_lista"),
+        id_lista = document.getElementById("id_lista");
+
+    if (operacion === "create") {
+        nombreLista.value = null;
+        id_lista.value = null;
+    }
 
     if (!modalExplosionMateriales) {
         modalExplosionMateriales = new bootstrap.Modal(modal);
@@ -252,3 +277,45 @@ document.getElementById("btnGuardarLista").addEventListener('click', async (e) =
         }
     }
 });
+
+async function editarLista(idLista) {
+    Swal.fire({
+        title: 'Procesando...',
+        showConfirmButton: false,
+        allowOutsideClick: false,
+        didOpen: () => { Swal.showLoading(); }
+    });
+
+    try {
+        const response = await fetch(allPriceList, {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': csrf_token,
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                id_lista: idLista
+            })
+        });
+
+        const jsonResponse = await response.json();
+        const registros = jsonResponse.body || [];
+
+        if (jsonResponse.code === 200) {
+            document.getElementById("nombre_lista").value = registros[0].nombre_lista || '';
+            document.getElementById("id_lista").value = registros[0].id_lista || '';
+            document.getElementById("id_estado").value = registros[0].id_estado || '';
+
+            showNewListModal('Editar Lista de Precios');
+        } else {
+            throw new Error(jsonResponse.message || 'Error al obtener la lista de precios');
+        }
+
+    } catch (error) {
+        console.error("Error cargando listas de precios:", error);
+    } finally {
+        Swal.close();
+    }
+}

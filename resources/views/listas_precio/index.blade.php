@@ -43,6 +43,7 @@
                                 <th scope="col">Creado por</th>
                                 <th scope="col">Estado de la lista</th>
                                 <th scope="col">Fecha de Creación</th>
+                                <th scope="col">Opciones</th>
 
                             </tr>
                             </thead>
@@ -93,8 +94,8 @@
                                 <i class="ri-toggle-line"></i>
                             </span>
                                 <select class="form-select fw-medium validate" id="id_estado" name="id_estado" required>
-                                    <option value="1" selected>Activo (Disponible para usar)</option>
-                                    <option value="2">Inactivo (Guardar como borrador)</option>
+                                    <option value="2" selected>Activo (Disponible para usar)</option>
+                                    <option value="3">Inactivo (Guardar como borrador)</option>
                                 </select>
                             </div>
                         </div>
