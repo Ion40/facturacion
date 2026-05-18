@@ -51,7 +51,7 @@ const initDataTable = () => {
             {
                 data: 'nombre_lista',
                 name: 'nombre_lista',
-                className: 'align-middle fw-semibold text-body fs-14' // Estilo Velzon para texto principal
+                className: 'align-middle fw-bold text-body fs-14' // Estilo Velzon para texto principal
             },
             {
                 data: 'usuario.nombre',

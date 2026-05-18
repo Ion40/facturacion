@@ -11,7 +11,7 @@ class MovimientoInventario extends Model
     use HasFactory;
 
     // Nombre de la tabla en SQL Server
-    protected $table = 'MovimientosInventario';
+    protected $table = 'movimientos_inventario';
 
     // Llave primaria personalizada
     protected $primaryKey = 'id_movimiento';
@@ -23,14 +23,16 @@ class MovimientoInventario extends Model
         'id_producto',
         'tipo_movimiento',
         'cantidad',
-        'fecha',
+        //'fecha',
         'id_usuario',
         'referencia',
+        'created_at'
     ];
 
     protected $casts = [
         'cantidad' => 'decimal:2',
-        'fecha' => 'datetime',
+        //'fecha' => 'datetime',
+        'created_at' => 'datetime',
     ];
 
     /**
