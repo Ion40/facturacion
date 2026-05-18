@@ -3,9 +3,11 @@
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EstadosController;
 use App\Http\Controllers\FacturacionController;
 use App\Http\Controllers\ListaPrecioController;
 use App\Http\Controllers\PermissionController;
+use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\UsersController;
 use Illuminate\Support\Facades\Route;
@@ -46,5 +48,15 @@ Route::middleware('auth')->group(function () {
         Route::get('/', 'index')->name("listaPrecio");
         Route::post('/allPriceList', 'obtenerListasPrecios')->name("listaPrecio.allPriceList");
         Route::match(['post', 'put'], '/create', 'create')->name("listaPrecio.create");
+    });
+
+    Route::prefix('Estados')->controller(EstadosController::class)->group(function () {
+        Route::post('/obtenerEstados', 'obtenerEstados')->name("estados.obtenerEstados");
+    });
+
+    Route::prefix('Productos')->controller(ProductoController::class)->group(function () {
+        Route::get('/', 'index')->name("productos");
+        Route::post('/previsualizarCodigo', 'previsualizarCodigo')->name("productos.previsualizarCodigo");
+        Route::match(['post', 'put'],'/guardarProducto', 'guardarProducto')->name("productos.guardarProducto");
     });
 });
