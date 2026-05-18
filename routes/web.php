@@ -56,7 +56,10 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('Productos')->controller(ProductoController::class)->group(function () {
         Route::get('/', 'index')->name("productos");
+        Route::post('/obtenerProductos', 'obtenerProductos')->name("productos.obtenerProductos");
         Route::post('/previsualizarCodigo', 'previsualizarCodigo')->name("productos.previsualizarCodigo");
+        Route::post('/cambiarEstado', 'cambiarEstado')->name("productos.cambiarEstado");
+        Route::post('/obtenerKardex', 'obtenerKardex')->name("productos.obtenerKardex");
         Route::match(['post', 'put'],'/guardarProducto', 'guardarProducto')->name("productos.guardarProducto");
     });
 });

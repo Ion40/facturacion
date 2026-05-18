@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Categoria;
+use App\Models\Estado;
 use App\Models\Producto;
 use App\Models\UnidadesMedida;
 use App\Services\CodigoProductoService;
@@ -56,7 +57,6 @@ class ProductoController extends Controller
                     'id_unidad'    => $id_unidad,
                     'id_categoria' => $id_categoria,
                     'costo_actual' => $costo_actual,
-                    'id_estado'    => $id_estado,
                 ];
 
                 if ($id_producto) {
@@ -73,6 +73,7 @@ class ProductoController extends Controller
 
                 } else {
                     // --- MODO CREACIÓN ---
+                    $dataProducto['id_estado'] = $id_estado;
                     $dataProducto['created_at'] = now();
                     $dataProducto['stock_actual'] = $stock_actual; // Se asigna el stock inicial de apertura
 
@@ -144,6 +145,139 @@ class ProductoController extends Controller
             return $this->success(['codigo' => $codigoSugerido]);
         } catch (\Exception $e) {
             return $this->error($e->getMessage());
+        }
+    }
+
+    public function obtenerProductos(Request $request)
+    {
+        try {
+            $filtroCategoria = $request->input('filtroCategoria');
+            $id_producto = $request->input('id_producto');
+
+            $query = Producto::with(['categoria', 'unidad', 'estado']);
+
+            if ($filtroCategoria) {
+                $query->where('id_categoria', $filtroCategoria);
+            }
+
+            if ($id_producto) {
+                $query->where('id_producto', $id_producto);
+            }
+
+            $productos = $query->orderBy('id_producto', 'desc')->get();
+
+            return $this->success($productos);
+        } catch (\Exception $e) {
+            return $this->error("Error al obtener la lista de productos: ".$e->getMessage());
+        }
+    }
+
+    public function cambiarEstado(Request $request)
+    {
+        $id_producto = $request->input('id_producto');
+        $nuevo_estado = strtoupper($request->input('estado'));
+
+        if (empty($id_producto) || empty($nuevo_estado)) {
+            return $this->error("Faltan parámetros requeridos: id_producto y estado.", 400);
+        }
+
+        try {
+            // 2. Buscar el ID del estado correspondiente (ACTIVO / INACTIVO) en tu tabla de estados
+            $estado = Estado::where('nombre_estado', $nuevo_estado)
+                ->first();
+
+            if (!$estado) {
+                return $this->error("El estado {$nuevo_estado} no existe.", 404);
+            }
+
+            // 3. Actualizar el producto con el nuevo id_estado
+            $actualizado = Producto::where('id_producto', $id_producto)
+                ->update([
+                    'id_estado' => $estado->id_estado,
+                    'updated_at' => now() // Si usas timestamps
+                ]);
+
+            if ($actualizado) {
+                $msg = $nuevo_estado === 'INACTIVO'
+                    ? 'El producto ha sido deshabilitado con éxito.'
+                    : 'El producto ha sido activado con éxito.';
+
+                return $this->success([$msg]);
+            }
+
+            return $this->error("Ocurrio un error al actualizar el producto.", 500);
+
+        } catch (\Exception $e) {
+            return $this->error($e->getMessage());
+        }
+    }
+
+    public function obtenerKardex(Request $request)
+    {
+        $id_producto = $request->input('id_producto');
+
+        if (empty($id_producto)) {
+            return $this->error("Falta el parámetro requerido: id_producto.", 400);
+        }
+
+        try {
+            // 1. Obtener el producto con todos sus movimientos y el usuario que los registró
+            // Ordenamos cronológicamente de forma ascendente para estructurar el libro de balance
+            $producto = Producto::with(['movimientos' => function($query) {
+                $query->with('usuario:id_usuario,nombre')->orderBy('created_at', 'asc');
+            }])->find($id_producto);
+
+            if (!$producto) {
+                return $this->error('El producto solicitado no existe.', 404);
+            }
+
+            $movimientos = [];
+            $balanceAcumulado = 0.00;
+            $costoFijo = (float) $producto->costo_actual; // Extraído directamente de tu modelo Producto
+
+            // 2. Iterar sobre la relación para calcular el histórico del Kárdex
+            foreach ($producto->movimientos as $mov) {
+                $cantidad = (float) $mov->cantidad;
+                $tipo = strtoupper($mov->tipo_movimiento);
+                $entrada = 0.00;
+                $salida = 0.00;
+
+                if ($tipo === 'ENTRADA' || $tipo === 'COMPRA') {
+                    $balanceAcumulado += $cantidad;
+                    $entrada = $cantidad;
+                } else if ($tipo === 'SALIDA' || $tipo === 'VENTA') {
+                    $balanceAcumulado -= $cantidad;
+                    $salida = $cantidad;
+                }
+
+                $movimientos[] = [
+                    'fecha'                => $mov->created_at ? $mov->created_at->format('d/m/Y h:i A') : '-',
+                    'tipo_movimiento'      => $tipo,
+                    'documento_referencia' => $mov->referencia ?? '-',
+                    'entrada'              => $entrada, // Nueva propiedad
+                    'salida'               => $salida,  // Nueva propiedad
+                    'costo_unitario'       => (float) $producto->costo_actual,
+                    'stock_resultado'      => $balanceAcumulado, // Representa el Stock Actual en ese instante
+                    'usuario_registra'     => $mov->usuario ? $mov->usuario->nombre : 'Sistema'
+                ];
+            }
+
+            // 3. Invertimos el array para que en la interfaz aparezca el movimiento más nuevo arriba
+            $movimientos = array_reverse($movimientos);
+
+            // Retornamos las colecciones usando tus métodos helper
+            return $this->success([
+                'producto' => [
+                    'id_producto'  => $producto->id_producto,
+                    'codigo'       => $producto->codigo,
+                    'descripcion'  => $producto->descripcion,
+                    'stock_actual' => $producto->stock_actual
+                ],
+                'movimientos' => $movimientos
+            ]);
+
+        } catch (\Exception $e) {
+            return $this->error("Error al procesar el Kárdex: " . $e->getMessage(), 500);
         }
     }
 }
