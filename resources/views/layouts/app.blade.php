@@ -316,6 +316,12 @@
                             <span>Listas de precios</span>
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a data-key="t-productos" class="nav-link menu-link" href="{{ route('productos') }}">
+                            <i class="ri-product-hunt-line"></i>
+                            <span>Productos</span>
+                        </a>
+                    </li>
                 </ul>
             </div>
             <!-- Sidebar -->
