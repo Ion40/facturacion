@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Estado;
 use App\Models\ListaPrecio;
+use App\Models\Producto;
 use Illuminate\Container\Attributes\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,18 +17,26 @@ class ListaPrecioController extends Controller
         return view('listas_precio.index');
     }
 
+    public function asignarProductos($idListaPrecio)
+    {
+        $data = ListaPrecio::with(['usuario', 'estado'])->find($idListaPrecio);
+        return view('listas_precio.asignar_lista_precio', compact('data'));
+    }
+
     public function create(Request $request)
     {
         try {
-
             $id_lista = $request->input('id_lista');
             $nombre_lista = $request->input('nombre_lista');
             $id_estado = $request->input('id_estado');
 
             $nombre_buscar = trim(mb_strtolower($nombre_lista, 'UTF-8'));
 
-            //validar si ya existe una lista de precio igual
+            // Validar si ya existe una lista de precio igual (excluyendo la actual si es una edición)
             $existe_lista = ListaPrecio::whereRaw('LOWER(nombre_lista) = ?', [$nombre_buscar])
+                ->when($id_lista, function ($query, $id_lista) {
+                    return $query->where('id_lista', '!=', $id_lista);
+                })
                 ->first();
 
             if ($existe_lista) {
@@ -36,7 +46,7 @@ class ListaPrecioController extends Controller
             $result = DB::transaction(function () use ($id_lista, $nombre_lista, $id_estado) {
                 $data = [
                     'nombre_lista' => $nombre_lista,
-                    'id_estado' => $id_estado
+                    'id_estado'    => $id_estado
                 ];
 
                 if ($id_lista) {
@@ -45,7 +55,7 @@ class ListaPrecioController extends Controller
                     $message = 'Lista actualizada correctamente.';
                 } else {
                     $data['created_at'] = now();
-                    $data['id_usuario_crea'] = \Illuminate\Support\Facades\Auth::id();
+                    $data['id_usuario_crea'] = Auth::id();
                     ListaPrecio::insert($data);
                     $message = 'Lista agregada correctamente.';
                 }
@@ -80,6 +90,103 @@ class ListaPrecioController extends Controller
         } catch (\Exception $e) {
             Log::error("Error procesando listas precios " . $e->getMessage());
             return $this->error("Error al obtener datos de listas de precios " . $e->getMessage());
+        }
+    }
+
+    /**
+     * NUEVO: Obtiene los productos asignados a la lista y los disponibles en el catálogo global
+     */
+    public function obtenerDetalleLista(Request $request)
+    {
+        $id_lista = $request->input('id_lista');
+
+        if (empty($id_lista)) {
+            return $this->error("Falta el parámetro requerido: id_lista.", 400);
+        }
+
+        try {
+            // 1. Obtener los productos que ya pertenecen a esta lista con su margen (tabla pivote)
+            $lista = ListaPrecio::with(['productos' => function($query) {
+                $query->select('productos.id_producto', 'codigo', 'descripcion', 'costo_actual');
+            }])->find($id_lista);
+
+            if (!$lista) {
+                return $this->error('La lista de precios solicitada no existe.', 404);
+            }
+
+            // Formatear los productos asignados de forma limpia para la UI
+            $asignados = $lista->productos->map(function($prod) {
+                return [
+                    'id_producto'     => $prod->id_producto,
+                    'codigo'          => $prod->codigo,
+                    'descripcion'     => $prod->descripcion,
+                    'costo_actual'    => (float) $prod->costo_actual,
+                    'margen_ganancia' => (float) $prod->pivot->margen_ganancia
+                ];
+            });
+
+            // 2. Catálogo excluyente: Obtener productos activos que NO estén en esta lista todavía
+            $idAsignados = $lista->productos->pluck('id_producto')->toArray();
+
+            $activo = Estado::where('nombre_estado', 'ACTIVO')->first();
+
+            $disponibles = Producto::select('id_producto', 'codigo', 'descripcion', 'costo_actual')
+                ->whereNotIn('id_producto', $idAsignados)
+                ->where('id_estado', $activo->id_estado)
+                ->get();
+
+            return $this->success([
+                'asignados'   => $asignados,
+                'disponibles' => $disponibles
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error("Error al obtener detalle de lista de precios: " . $e->getMessage());
+            return $this->error("Error al obtener la composición de la lista: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * NUEVO: Sincroniza de manera masiva los márgenes de ganancia en la tabla intermedia (PreciosPorLista)
+     */
+    public function guardarMargenes(Request $request)
+    {
+        $id_lista = $request->input('id_lista');
+        $articulos = $request->input('articulos', []); // Array de objetos [{id_producto: X, margen: Y}]
+
+        if (empty($id_lista)) {
+            return $this->error("Falta el parámetro requerido: id_lista.", 400);
+        }
+
+        try {
+            $lista = ListaPrecio::find($id_lista);
+            if (!$lista) {
+                return $this->error('La lista de precios solicitada no existe.', 404);
+            }
+
+            $result = DB::transaction(function () use ($lista, $articulos) {
+                // Estructurar la información para el método sync() de Eloquent
+                $syncData = [];
+                foreach ($articulos as $art) {
+                    $syncData[$art['id_producto']] = [
+                        'margen_ganancia' => (float) $art['margen']
+                    ];
+                }
+
+                // sync() se encarga de:
+                // 1. Eliminar de 'PreciosPorLista' los que ya no vengan en el array.
+                // 2. Insertar los nuevos registros vinculados.
+                // 3. Actualizar el campo 'margen_ganancia' si el producto ya existía.
+                $lista->productos()->sync($syncData);
+
+                return ['message' => 'Tarifas y márgenes de ganancia actualizados correctamente.'];
+            });
+
+            return $this->success($result);
+
+        } catch (\Exception $e) {
+            Log::error("Error al guardar márgenes de la lista de precios: " . $e->getMessage());
+            return $this->error("Error al procesar la actualización de precios: " . $e->getMessage());
         }
     }
 }

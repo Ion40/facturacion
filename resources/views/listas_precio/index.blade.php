@@ -127,6 +127,7 @@
             const csrf_token = "{{ csrf_token() }}";
             const allPriceList = "{{ route("listaPrecio.allPriceList") }}";
             const saveOrUpdate = " {{ route('listaPrecio.create') }}";
+            const asignarProd = " {{ route('listaPrecio.asignar_productos', ':idListaPrecio') }}";
         </script>
         <script src="{{ asset('js/custom/listas_precio/index.js') }}"></script>
     @endpush

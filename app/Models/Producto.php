@@ -65,9 +65,13 @@ class Producto extends Model
      */
     public function listasPrecios(): BelongsToMany
     {
-        return $this->belongsToMany(ListaPrecio::class, 'PreciosPorLista', 'id_producto', 'id_lista')
-            ->withPivot('margen_ganancia')
-            ->withTimestamps();
+        return $this->belongsToMany(
+            ListaPrecio::class,
+            'precios_por_lista',
+            'id_producto',
+            'id_lista'
+        )
+            ->withPivot('margen_ganancia');
     }
 
     public function movimientos(): HasMany

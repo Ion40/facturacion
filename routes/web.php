@@ -46,7 +46,10 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('ListasPrecio')->controller(ListaPrecioController::class)->group(function () {
         Route::get('/', 'index')->name("listaPrecio");
+        Route::get('/asignar_productos/{idListaPrecio}', 'asignarProductos')->name("listaPrecio.asignar_productos");
         Route::post('/allPriceList', 'obtenerListasPrecios')->name("listaPrecio.allPriceList");
+        Route::post('/obtenerDetalleLista', 'obtenerDetalleLista')->name("listaPrecio.obtenerDetalleLista");
+        Route::post('/guardarMargenes', 'guardarMargenes')->name("listaPrecio.guardarMargenes");
         Route::match(['post', 'put'], '/create', 'create')->name("listaPrecio.create");
     });
 

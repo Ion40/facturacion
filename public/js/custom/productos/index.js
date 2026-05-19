@@ -217,8 +217,8 @@ const renderCodigo = (codigo) => {
             </span>`;
 };
 
-let NewProductoModal;
-let KardexMovimientosModal;
+let NewProductoModal = null;
+let KardexMovimientosModal = null;
 
 function showNewProductoModal() {
     const modal = document.getElementById("NewProductoModal");
