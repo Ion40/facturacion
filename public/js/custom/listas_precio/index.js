@@ -319,3 +319,21 @@ async function editarLista(idLista) {
         Swal.close();
     }
 }
+
+/**
+ * Redirige al usuario a la pantalla de asignación masiva de productos
+ * inyectando el ID directamente en el segmento de la ruta de Laravel.
+ *
+ * @param {number} idLista - ID único de la lista de precios
+ */
+const agregarProductosLista = (idLista) => {
+    const url = asignarProd.replace(':idListaPrecio', idLista);
+
+    if (!idLista) {
+        console.error("No se proporcionó un ID de lista válido.");
+        return;
+    }
+
+    // Redirección limpia adaptada al parámetro de ruta de Laravel
+    window.location.href = `${url}`;
+};
