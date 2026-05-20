@@ -169,7 +169,7 @@ const renderAcciones = (row) => {
                 </a>
             </li>
             <li>
-                <a class="dropdown-item d-flex align-items-center py-2 fs-13 ${estaInactivo ? 'disabled text-muted' : ''}" href="javascript:void(0);" onclick="agregarProductosLista(${idLista})">
+                <a class="dropdown-item d-flex align-items-center py-2 fs-13 ${estaInactivo ? 'disabled text-muted' : ''}" href="javascript:void(0);" onclick="agregarProductosLista('${idLista}')">
                     <i class="ri-add-circle-line me-2 text-success fs-16 align-middle"></i> Agregar productos
                 </a>
             </li>

@@ -10,6 +10,7 @@ use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\UsersController;
+use App\Http\Controllers\VentaController;
 use Illuminate\Support\Facades\Route;
 // Rutas públicas
 
@@ -64,5 +65,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/cambiarEstado', 'cambiarEstado')->name("productos.cambiarEstado");
         Route::post('/obtenerKardex', 'obtenerKardex')->name("productos.obtenerKardex");
         Route::match(['post', 'put'],'/guardarProducto', 'guardarProducto')->name("productos.guardarProducto");
+    });
+
+    Route::prefix('Ventas')->controller(VentaController::class)->group(function () {
+        Route::get('/', 'index')->name("ventas");
+        Route::get('/obtenerListaPrecios', 'obtenerListaPrecios')->name("ventas.obtenerListaPrecios");
+        Route::get('/obtenerProductosPorLista', 'obtenerProductosPorLista')->name("ventas.obtenerProductosPorLista");
+
     });
 });

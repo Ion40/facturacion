@@ -322,6 +322,12 @@
                             <span>Productos</span>
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a data-key="t-facturacion" class="nav-link menu-link" href="{{ route('ventas') }}">
+                            <i class="ri-product-hunt-line"></i>
+                            <span>Facturación</span>
+                        </a>
+                    </li>
                 </ul>
             </div>
             <!-- Sidebar -->
