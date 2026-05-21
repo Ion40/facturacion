@@ -95,7 +95,8 @@ function cargarProductosDelCatalogo(idLista, buscar = '') {
                              data-descripcion="${producto.descripcion}"
                              data-costo="${costo}"
                              data-margen="${margen}"
-                             data-stock="${stock}">
+                             data-stock="${stock}"
+                             data-precio_venta="${precioVentaCalculado.toFixed(2)}">
                             <div class="card-body p-3 d-flex flex-column justify-content-between" style="min-width: 0;">
                                 <div>
                                     <!-- Cabecera adaptativa: flex-wrap evita que colisionen en espacios críticos -->
@@ -116,11 +117,11 @@ function cargarProductosDelCatalogo(idLista, buscar = '') {
                                 <!-- Sección inferior protegida contra encogimientos -->
                                 <div class="d-flex justify-content-between align-items-end mt-3 pt-2 border-top border-light gap-2">
                                     <div class="text-start" style="min-width: 0; flex-shrink: 1;">
-                                        <small class="text-muted d-block text-uppercase tracking-wider text-truncate" style="font-size: 9px;">Margen</small>
-                                        <span class="badge bg-info-subtle text-info fw-medium fs-10 text-truncate d-inline-block w-100">+${parseInt(margen)}% Ganancia</span>
+                                        <small class="text-muted d-block text-uppercase tracking-wider text-truncate" style="font-size: 10px;">Margen</small>
+                                        <span class="badge bg-info-subtle text-info fw-medium fs-12 text-truncate d-inline-block w-100">+${parseInt(margen)}% Ganancia</span>
                                     </div>
                                     <div class="text-end" style="flex-shrink: 0;">
-                                        <small class="text-muted d-block text-uppercase tracking-wider" style="font-size: 9px;">P. Venta</small>
+                                        <small class="text-muted d-block text-uppercase tracking-wider" style="font-size: 10px;">P. Venta</small>
                                         <h5 class="text-success fw-bold fs-16 mb-0 text-nowrap">C$${precioVentaCalculado.toFixed(2)}</h5>
                                     </div>
                                 </div>
@@ -142,6 +143,7 @@ $(document).on('click', '.item-producto', function() {
     let costo = parseFloat($(this).data('costo'));
     let margen = parseFloat($(this).data('margen'));
     let stockMax = parseFloat($(this).data('stock'));
+    let precio_venta = parseFloat($(this).data('precio_venta'));
 
     let productoExistente = carritoVenta.find(item => item.id_producto === id_producto);
 
@@ -164,7 +166,8 @@ $(document).on('click', '.item-producto', function() {
             costo: costo,
             margen: margen,
             cantidad: 1,
-            stock_max: stockMax
+            stock_max: stockMax,
+            precio_venta: precio_venta
         });
     }
 
@@ -285,3 +288,120 @@ $('#btn_cancelar_venta').on('click', function() {
         $('#pos_cliente_input').val('Cliente Eventual');
     }
 });
+
+async function procesarCobroPOS() {
+    //Validar que existan productos agregados a la factura
+    if (typeof carritoVenta === 'undefined' || carritoVenta.length === 0) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Carrito Vacío',
+            text: 'Agrega al menos un producto para procesar el pago.',
+            confirmButtonColor: '#3085d6'
+        });
+        return;
+    }
+
+    // 2. Validar que se haya seleccionado una lista de precios
+    const idListaPrecio = $('#select_lista_precio').val();
+    if (!idListaPrecio) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Lista de Precios Requerida',
+            text: 'Por favor, seleccione una lista de precios válida antes de cobrar.',
+            confirmButtonColor: '#405189'
+        });
+        return;
+    }
+
+    // 3. Obtener el nombre del cliente (asigna el fallback si el input está vacío)
+    const nombreCliente = $('#pos_cliente_input').val().trim() || 'Cliente Eventual';
+
+    // 4. Mapear el carrito para enviar estrictamente lo que pide el backend validar
+    const productosPayload = carritoVenta.map(item => {
+        let precio = parseFloat(item.precio_venta || item.precio) * parseFloat(item.cantidad); // Calcula el precio total por cantidad para cada producto
+        return {
+            id_producto: item.id_producto,
+            cantidad: parseFloat(item.cantidad),
+            precio: precio // Ajusta según el nombre en tu objeto js
+        };
+    });
+
+    // Mostrar un loader de SweetAlert2 para evitar clics repetidos (Double-Submit)
+    Swal.fire({
+        title: 'Procesando Factura...',
+        text: 'Por favor espere mientras se registra la venta en el sistema.',
+        allowOutsideClick: false,
+        didOpen: () => {
+            Swal.showLoading();
+        }
+    });
+
+    try {
+        // Enviar la petición al endpoint de Laravel
+        // Recuerda que 'urlProcesarVenta' debe ser inyectada en tu Blade o definida globalmente
+        const response = await fetch(procesarVenta, { // Cambia esto por tu ruta real o variable global
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': csrf_token, // Asegúrate de tener mapeado tu token CSRF global
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                id_lista_aplicada: parseInt(idListaPrecio),
+                cliente: nombreCliente,
+                productos: productosPayload
+            })
+        });
+
+        const resultado = await response.json();
+        const data = resultado.body;
+
+        if (!response.ok || resultado.code !== 200) {
+            // Manejo de errores controlados devueltos por el backend (ej: "Stock insuficiente")
+            throw new Error(resultado.message || 'Error desconocido en el servidor.');
+        }
+
+        // 5. ¡ÉXITO! La factura se generó correctamente
+        Swal.fire({
+            icon: 'success',
+            title: '¡Venta Procesada!',
+            text: `La factura ${resultado.body?.no_factura || ''} ha sido registrada con éxito.`,
+            confirmButtonColor: '#0ab39c'
+        });
+
+        // 6. Limpiar la interfaz del POS para la siguiente venta
+        limpiarInterfazPOS();
+        cargarProductosDelCatalogo(idListaPrecio); // Recarga el catálogo para actualizar stocks y precios
+
+    } catch (error) {
+        // Manejo de fallos de red o excepciones del backend
+        Swal.fire({
+            icon: 'error',
+            title: 'Error de Facturación',
+            text: error.message,
+            confirmButtonColor: '#f06548'
+        });
+    }
+}
+
+function limpiarInterfazPOS() {
+    carritoVenta = []; // Vaciar el array del carrito
+    if (typeof renderizarTablaFactura === 'function') {
+        renderizarTablaFactura(); // Redibuja la tabla (mostrará el aviso de "No hay artículos")
+    }
+    $('#pos_cliente_input').val('Cliente Eventual');
+    $('#pos_search_input').val('').focus();
+}
+
+document.getElementById('btn_procesar_pago').addEventListener('click', async function(e) {
+    e.preventDefault();
+    await procesarCobroPOS();
+})
+
+document.addEventListener('keydown', async (e) => {
+    if (e.key === 'F10') {
+        e.preventDefault();
+        await procesarCobroPOS();
+    }
+})

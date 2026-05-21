@@ -2,11 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DetalleVenta;
 use App\Models\Estado;
 use App\Models\ListaPrecio;
+use App\Models\MovimientoInventario;
 use App\Models\Producto;
+use App\Models\Venta;
+use Carbon\Carbon;
+use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class VentaController extends Controller
@@ -15,15 +21,22 @@ class VentaController extends Controller
         return view('venta.index');
     }
 
+    public function listaVentas() {
+        $estados = Estado::whereIn('nombre_estado', ['FACTURADA', 'ANULADA'])->pluck('id_estado', 'nombre_estado');
+        return view('venta.listaVentas', compact('estados'));
+    }
+
     public function obtenerListaPrecios(Request $request): JsonResponse
     {
         $buscar = $request->get('term');
+
+        $activo = Estado::where('nombre_estado', 'ACTIVO')->first();
 
         $listas = ListaPrecio::select('id_lista as id', 'nombre_lista as text')
             ->when($buscar, function ($query, $buscar) {
                 return $query->where('nombre_lista', 'LIKE', '%' . $buscar . '%');
             })
-            ->where('id_estado', 1) // Opcional: Solo traer listas activas si manejas estados
+            ->where('id_estado', $activo->id_estado) // Opcional: Solo traer listas activas si manejas estados
             ->limit(10) // Limitar resultados por rendimiento
             ->get();
 
@@ -74,5 +87,172 @@ class VentaController extends Controller
             ->get();
 
         return response()->json($productos);
+    }
+
+    /**
+     * Procesa y liquida una venta en el POS
+     * */
+    public function procesarVenta(Request $request) {
+        //Validar la estructura mínima requerida para facturar
+        $request->validate([
+            'id_lista_aplicada' => 'required|integer',
+            'cliente'           => 'nullable|string|max:150',
+            'productos'         => 'required|array|min:1',
+            'productos.*.id_producto' => 'required|integer',
+            'productos.*.cantidad'   => 'required|numeric|gt:0',
+            'productos.*.precio'     => 'required|numeric|gte:0',
+        ]);
+
+        DB::beginTransaction();
+
+        try {
+            $productosCarrito = $request->input('productos');
+            $totalVenta = 0;
+
+            // Calcular el total real en el backend para evitar alteraciones del frontend
+            foreach ($productosCarrito as $item) {
+                $totalVenta += $item['cantidad'] * $item['precio'];
+            }
+
+            // Generar el consecutivo de factura de forma interna (ej: 'FAC-00001')
+            $ultimoId = Venta::max('id_venta') ?? 0;
+            $noFactura = 'FAC-' . str_pad($ultimoId + 1, 6, '0', STR_PAD_LEFT);
+
+            $estado = Estado::where("nombre_estado", 'FACTURADA')->first();
+
+            // Crear la cabecera de la Venta
+            $venta = Venta::create([
+                'no_factura'        => $noFactura,
+                'cliente'           => $request->input('cliente') ?? 'Cliente Eventual',
+                'id_lista_aplicada' => $request->input('id_lista_aplicada'),
+                'id_usuario'        => Auth::id() ?? 1,
+                'id_estado'         => $estado->id_estado,
+                'total_venta'       => $totalVenta,
+                'fecha_venta'       => now(),
+            ]);
+
+            //Procesar el desglose de productos y sus movimientos de inventario
+            foreach ($productosCarrito as $item) {
+                //Validar stock del producto antes de descontar
+                $producto = Producto::find($item['id_producto']);
+                if (!$producto) {
+                    throw new Exception("El producto con ID {$producto->codigo} ya no existe en el catálogo.");
+                }
+
+                if ($producto->stock_actual < $item['cantidad']) {
+                    throw new Exception("Stock insuficiente para el producto '{$producto->descripcion}'.
+                    Stock actual: {$producto->stock_actual}, cantidad solicitada: {$item['cantidad']}.");
+                }
+
+                //Insertar el detalle de la factura
+                DetalleVenta::create([
+                    'id_venta'        => $venta->id_venta,
+                    'id_producto'     => $item['id_producto'],
+                    'cantidad'        => $item['cantidad'],
+                    'precio_aplicado' => $item['precio'],
+                ]);
+
+                // Registrar el movimiento de Kardex / Inventario como SALIDA
+                MovimientoInventario::create([
+                    'id_producto'     => $item['id_producto'],
+                    'tipo_movimiento' => 'SALIDA',
+                    'cantidad'        => $item['cantidad'],
+                    'id_usuario'      => Auth::id() ?? 1,
+                    'referencia'      => "VENTA DE MERCADERÍA - FACTURA N° {$noFactura}",
+                    'created_at'      => now()
+                ]);
+
+                // restar el stock
+                $producto->decrement('stock_actual', $item['cantidad']);
+            }
+
+            DB::commit();
+
+            return $this->success($venta);
+
+        } catch (Exception $e) {
+            DB::rollBack();
+            return $this->error("Error al procesar la venta: " . $e->getMessage());
+        }
+    }
+
+    public function mostrarVentas(Request $request) {
+        try {
+            // 1. Establecer rango de fechas inicial por defecto (el día de hoy)
+            $fechaInicio = Carbon::today()->startOfDay();
+            $fechaFin = Carbon::today()->endOfDay();
+
+            // 2. Procesar el rango de fechas dinámico si viene desde el frontend (Flatpickr)
+            if ($request->filled('rango_fechas')) {
+                // Flatpickr envía: "21-05-2026 al 25-05-2026"
+                $fechas = explode(' al ', $request->get('rango_fechas'));
+
+                if (count($fechas) === 2) {
+                    $fechaInicio = Carbon::createFromFormat('d-m-Y', trim($fechas[0]))->startOfDay();
+                    $fechaFin = Carbon::createFromFormat('d-m-Y', trim($fechas[1]))->endOfDay();
+                }
+            }
+
+            // 3. Obtener IDs de los estados desde la base de datos
+            $estados = Estado::whereIn('nombre_estado', ['FACTURADA', 'ANULADA'])
+                ->pluck('id_estado', 'nombre_estado');
+
+            $idFacturada = $estados->get('FACTURADA', 0);
+            $idAnulada   = $estados->get('ANULADA', 0);
+
+            // 4. Obtener las ventas del periodo seleccionado para las Métricas de las Cards
+            // NOTA: Si prefieres que las métricas SIEMPRE sean de hoy fijo sin importar el Flatpickr,
+            // cambia [$fechaInicio, $fechaFin] por [Carbon::today()->startOfDay(), Carbon::today()->endOfDay()]
+
+            //$ventasPeriodo = Venta::whereBetween('created_at', [$fechaInicio, $fechaFin])->get();
+            $ventasPeriodo = Venta::whereBetween('created_at', [Carbon::today()->startOfDay(), Carbon::today()->endOfDay()])->get();
+
+            // Filtrar la colección en memoria para ahorrar queries a la BD
+            $facturadas = $ventasPeriodo->where('id_estado', $idFacturada);
+            $anuladas   = $ventasPeriodo->where('id_estado', $idAnulada);
+
+            $metricas = [
+                'total_facturado'  => number_format($facturadas->sum('total_venta'), 2, '.', ''),
+                'count_facturadas' => $facturadas->count(),
+                'total_anulado'    => number_format($anuladas->sum('total_venta'), 2, '.', ''),
+                'count_anuladas'   => $anuladas->count(),
+            ];
+
+            // 5. Preparar la consulta base para el listado de la Tabla
+            $query = Venta::with(['estado', 'listaPrecio']) // Agregamos cliente por si acaso
+            ->whereBetween('created_at', [$fechaInicio, $fechaFin]);
+
+            // 6. Filtrar por el Tab de Estado seleccionado
+            if ($request->filled('id_estado')) {
+                $query->where('id_estado', $request->get('id_estado'));
+            }
+
+            // 7. Filtrar por el Input de Búsqueda Personalizado
+            if ($request->filled('buscar')) {
+                $busqueda = $request->get('buscar');
+                $query->where(function ($q) use ($busqueda) {
+                    $q->where('no_factura', 'LIKE', "%{$busqueda}%")
+                        ->orWhere('cliente', 'LIKE', "%{$busqueda}%")
+                        ->orWhereHas('listaPrecio', function ($q2) use ($busqueda) {
+                            $q2->where('nombre_lista', 'LIKE', "%{$busqueda}%");
+                        })->orWhereHas('estado', function ($q3) use ($busqueda) {
+                            $q3->where('nombre_estado', 'LIKE', "%{$busqueda}%");
+                        });
+                });
+            }
+
+            // 8. Ejecutar la consulta ordenada por lo más reciente
+            $listaVentas = $query->latest()->get();
+
+            $resultado = [
+                'metricas'    => $metricas,
+                'listaVentas' => $listaVentas,
+            ];
+
+            return $this->success($resultado);
+
+        } catch (Exception $e) {
+            return $this->error("Error al mostrar las ventas: " . $e->getMessage());
+        }
     }
 }

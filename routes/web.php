@@ -69,8 +69,12 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('Ventas')->controller(VentaController::class)->group(function () {
         Route::get('/', 'index')->name("ventas");
+        Route::get('/listaVentas', 'listaVentas')->name("ventas.listaVentas");
         Route::get('/obtenerListaPrecios', 'obtenerListaPrecios')->name("ventas.obtenerListaPrecios");
         Route::get('/obtenerProductosPorLista', 'obtenerProductosPorLista')->name("ventas.obtenerProductosPorLista");
+        Route::post('/procesarVenta', 'procesarVenta')->name("ventas.procesarVenta");
+
+        Route::get('/mostrarVentas', 'mostrarVentas')->name("ventas.mostrarVentas");
 
     });
 });

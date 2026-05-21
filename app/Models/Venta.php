@@ -20,6 +20,7 @@ class Venta extends Model
     // Campos habilitados para asignación masiva
     protected $fillable = [
         'no_factura',
+        'cliente',
         'id_lista_aplicada',
         'id_usuario',
         'id_estado',
