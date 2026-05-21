@@ -318,14 +318,20 @@
                     </li>
                     <li class="nav-item">
                         <a data-key="t-productos" class="nav-link menu-link" href="{{ route('productos') }}">
-                            <i class="ri-product-hunt-line"></i>
+                            <i class="ri-box-2-fill"></i>
                             <span>Productos</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a data-key="t-facturacion" class="nav-link menu-link" href="{{ route('ventas') }}">
-                            <i class="ri-product-hunt-line"></i>
+                            <i class="ri-hand-coin-line"></i>
                             <span>Facturación</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a data-key="t-lista-facturacion" class="nav-link menu-link" href="{{ route('ventas.listaVentas') }}">
+                            <i class="ri-shopping-bag-3-line"></i>
+                            <span>Lista de Facturas</span>
                         </a>
                     </li>
                 </ul>
@@ -401,6 +407,7 @@
 
 <!-- flatpickr -->
 <script src="{{asset("/js/libs/flatpickr.js")}}"></script>
+<script src="{{asset("/js/libs/flatpickr-es/es.js")}}"></script>
 
 <!-- SweetAlert2 -->
 <script src="{{asset("/js/libs/sweetalert2.min.js")}}"></script>

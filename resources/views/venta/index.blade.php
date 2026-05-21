@@ -64,7 +64,8 @@
 </style>
 
 <x-app-layout>
-    <x-page-title title="Punto de Venta" breadcrumb="Facturación" breadcrumb_action="Terminal POS"/>
+    <x-page-title title="Sistema de Facturación
+" breadcrumb="Facturación" breadcrumb_action="Terminal POS"/>
 
     <section>
         <div class="row layout-wrapper">
@@ -77,7 +78,8 @@
                         </h6>
                         <!-- Selector rápido de Lista de Precios -->
                         <div style="width: 200px;">
-                            <select class="form-control form-control-sm" id="select_lista_precio" name="id_lista_aplicada">
+                            <select class="form-control form-control-sm border-warning" id="select_lista_precio" name="id_lista_aplicada">
+                                <option value="">-- Seleccione Lista --</option>
                                 @if(isset($lista_defecto))
                                     <option value="{{ $lista_defecto->id_lista }}" selected>{{ $lista_defecto->nombre_lista }}</option>
                                 @endif
@@ -100,10 +102,31 @@
                         <!-- Contenedor con Scroll para las Tarjetas de Productos -->
                         <div class="flex-grow-1 overflow-y-auto px-1" id="contenedor_catalogo_pos">
                             <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-2" id="grid_productos_pos">
-                                <div class="col-12 text-center py-5 text-muted">
-                                    <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
-                                    <p class="mb-0 fs-12">Cargando inventario...</p>
-                                </div>
+                                @if(!isset($lista_defecto))
+                                    <!-- ALERT DE ADVERTENCIA INICIAL -->
+                                    <div class="col-12 w-100" id="alert_lista_requerida">
+                                        <div class="alert alert-warning alert-additional border-warning border-dashed fade show mt-2 p-3" role="alert">
+                                            <div class="d-flex align-items-center mb-2">
+                                                <div class="alert-icon me-2">
+                                                    <i class="ri-error-warning-fill text-warning fs-20 animate-pulse"></i>
+                                                </div>
+                                                <div class="flex-grow-1">
+                                                    <h6 class="alert-heading fw-bold text-warning mb-0 fs-13">Acción Requerida</h6>
+                                                </div>
+                                            </div>
+                                            <div class="alert-content">
+                                                <p class="mb-0 fs-12 fw-semibold text-dark">
+                                                    Para visualizar el catálogo de inventario y poder escanear artículos, por favor <strong>seleccione una lista de precios</strong> en el menú desplegable de la esquina superior derecha.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @else
+                                    <div class="col-12 text-center py-5 text-muted">
+                                        <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
+                                        <p class="mb-0 fs-12">Cargando inventario...</p>
+                                    </div>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -199,6 +222,7 @@
             const csrf_token = "{{ csrf_token() }}";
             const urlListaPrecio = "{{ route('ventas.obtenerListaPrecios') }}";
             const urlPrecioPorLista = "{{ route('ventas.obtenerProductosPorLista') }}";
+            const procesarVenta = "{{ route('ventas.procesarVenta') }}";
         </script>
         <script src="{{ asset('js/custom/venta/index.js') }}"></script>
     @endpush
