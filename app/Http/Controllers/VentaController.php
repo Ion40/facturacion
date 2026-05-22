@@ -255,4 +255,77 @@ class VentaController extends Controller
             return $this->error("Error al mostrar las ventas: " . $e->getMessage());
         }
     }
+
+    public function obtenerDetallesVenta($id) {
+        try {
+            $venta = Venta::with(['detalles.producto', 'estado', 'usuario', 'listaPrecio'])
+                ->findOrFail($id);
+
+            return $this->success($venta);
+        } catch (Exception $e) {
+            return $this->error("Error al mostrar el detalle de la venta: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * Anula la venta y revierte el stock físico incrementándolo de nuevo.
+     */
+    public function anularVenta($id)
+    {
+        DB::beginTransaction();
+
+        try {
+            // Cargamos la venta con sus relaciones usando las FKs correctas
+            $venta = Venta::with(['detalles.producto', 'estado'])->findOrFail($id);
+
+            // 1. Evitar re-anulación
+            if ($venta->estado && $venta->estado->nombre_estado === 'ANULADA') {
+                return $this->error("Esta factura ya se encuentra anulada");
+            }
+
+            // 2. Localizar el ID del estado Anulado en tu sistema
+            $estadoAnulado = Estado::where('nombre_estado', 'ANULADA')->first();
+            if (!$estadoAnulado) {
+                throw new Exception("El estado 'ANULADA' no está parametrizado en el sistema.");
+            }
+
+            // 3. Revertir inventario por cada artículo facturado
+            foreach ($venta->detalles as $detalle) {
+                $producto = $detalle->producto;
+
+                if ($producto) {
+                    $producto->stock_actual += $detalle->cantidad;
+                    $producto->save();
+
+                    // Registramos la devolución física en el kárdex
+                    MovimientoInventario::create([
+                        'id_producto'     => $producto->id_producto,
+                        'tipo_movimiento' => 'ENTRADA',
+                        'cantidad'        => $detalle->cantidad,
+                        'id_usuario'      => Auth::id() ?? 1, // Fallback por si corres pruebas sin sesión
+                        'referencia'      => 'ANUL. FACT: ' . $venta->no_factura,
+                        'created_at'      => now()
+                    ]);
+                }
+            }
+
+            // 4. Actualizar el estado de la cabecera de la venta utilizando tu FK 'id_estado'
+            $venta->id_estado = $estadoAnulado->id_estado;
+            $venta->save();
+
+            DB::commit();
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => "La factura {$venta->no_factura} fue anulada y el stock se restableció correctamente."
+            ], 200);
+
+        } catch (Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Ocurrió un problema al anular la venta: ' . $e->getMessage()
+            ], 500);
+        }
+    }
 }

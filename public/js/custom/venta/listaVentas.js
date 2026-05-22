@@ -177,19 +177,9 @@ function initTablaVentas() {
             },
             {
                 data: null,
-                className: 'text-center pe-3',
+                className: 'text-center',
                 orderable: false,
-                render: function (data, type, row) {
-                    return `
-                        <div class="d-flex gap-1 justify-content-center">
-                            <button class="btn btn-sm btn-soft-primary btn-icon waves-effect waves-light"
-                                    onclick="abrirModalDetalle(${row.id_venta})"
-                                    title="Ver Detalles">
-                                <i class="ri-eye-line fs-14"></i>
-                            </button>
-                        </div>
-                    `;
-                }
+                render: (data, type, row) => renderAcciones(row)
             }
         ],
         dom: 'rt<"d-none">p',
@@ -217,6 +207,39 @@ const renderCliente = (nombreCliente) => {
             </span>`;
 };
 
+const renderAcciones = (row) => {
+    const esAnulada = row.estado?.nombre_estado === 'ANULADA';
+
+    return `
+        <div class="dropdown d-inline-block">
+            <button class="btn btn-soft-secondary btn-sm dropdown-toggle d-inline-flex align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="ri-equalizer-line me-1 fs-13"></i> Gestión
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <!-- Ver Detalles -->
+                <li>
+                    <a class="dropdown-item" href="javascript:void(0);" onclick="abrirModalDetalle(${row.id_venta})">
+                        <i class="ri-eye-line align-bottom me-2 text-muted fs-16"></i> Ver Detalles
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="javascript:void(0);" onclick="reimprimirFactura(${row.id_venta})">
+                        <i class="ri-printer-line align-bottom me-2 text-muted fs-16"></i> Reimprimir Factura
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <a class="dropdown-item text-danger ${esAnulada ? 'disabled text-muted' : ''}"
+                       href="javascript:void(0);"
+                       onclick="${esAnulada ? '' : `anularFactura(${row.id_venta})`}">
+                        <i class="ri-close-circle-line align-bottom me-2 ${esAnulada ? 'text-muted' : 'text-danger'} fs-16"></i> Anular Factura
+                    </a>
+                </li>
+            </ul>
+        </div>
+    `;
+};
+
 function actualizarCardsMetricas(metrics) {
     if (!metrics) return;
 
@@ -228,4 +251,165 @@ function actualizarCardsMetricas(metrics) {
 
     $('#metric_total_anulado').text('C$' + totalAnulado.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
     $('#metric_count_anuladas').text((metrics.count_anuladas || 0) + ' Anuladas');
+}
+
+
+/**
+ * Abre el modal y carga los detalles de la venta desde el servidor
+ * @param {Number} idVenta
+ */
+async function abrirModalDetalle(idVenta) {
+    try {
+        const url = detalleVentas.replace(':id', idVenta);
+        // En Velzon/Bootstrap 5, obtenemos la instancia del modal mediante el componente Blade
+        const modalElement = document.getElementById('modal_detalle_factura');
+        const modalInstance = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+        // Limpiar contenedor antes de inyectar datos nuevos (Feedback visual)
+        document.getElementById('tbody_modal_detalles').innerHTML = `
+            <tr>
+                <td colspan="4" class="text-center py-3">
+                    <div class="spinner-border text-primary spinner-border-sm" role="status"></div> Cargando detalles...
+                </td>
+            </tr>`;
+
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: FETCH_HEADERS
+        });
+
+        if (!response.ok) throw new Error('Error al obtener los detalles de la venta.');
+
+        const json = await response.json();
+        const venta = json.body;
+
+        // 1. Mapear datos en las Cards superiores
+        document.getElementById('modal_titulo_factura').textContent = renderCodigo(venta.no_factura).replace(/<[^>]*>/g, ''); // Texto plano
+        document.getElementById('det_cliente').textContent = venta.cliente || 'Sin asignar';
+        document.getElementById('det_usuario').textContent = venta.usuario?.name || venta.usuario?.username || 'Sistema';
+
+        // Formatear Fecha
+        let fecha = new Date(venta.created_at);
+        document.getElementById('det_fecha').textContent = fecha.toLocaleString('es-ES', {
+            day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true
+        });
+
+        // 2. Renderizar filas de los artículos
+        const tbody = document.getElementById('tbody_modal_detalles');
+        tbody.innerHTML = '';
+
+        if (!venta.detalles || venta.detalles.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-2">No se encontraron artículos.</td></tr>`;
+        } else {
+            venta.detalles.forEach(item => {
+                let precio = parseFloat(item.precio_aplicado) || 0;
+                let subtotal = parseFloat(item.cantidad) * parseFloat(item.precio_aplicado) || 0;
+                let cantidad = parseFloat(item.cantidad) || 0;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="ps-3">
+                            <span class="fw-medium text-dark">${item.producto?.descripcion || 'Producto Desconocido'}</span>
+                            <small class="text-muted d-block">${item.producto?.codigo || ''}</small>
+                        </td>
+                        <td class="text-center fw-semibold">${cantidad}</td>
+                        <td class="text-end">C$${precio.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                        <td class="text-end fw-bold text-dark">C$${subtotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // 3. Total Liquidado
+        let total = parseFloat(venta.total_venta) || 0;
+        document.getElementById('det_total').textContent = `C$${total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+        // 4. Configurar botones de acción en el footer
+        const btnAnular = document.getElementById('btn_anular_factura');
+        btnAnular.setAttribute('data-id', venta.id_venta);
+
+        // Deshabilitar botón si ya está anulada
+        if (venta.estado?.nombre_estado === 'ANULADA') {
+            btnAnular.classList.add('disabled');
+            btnAnular.disabled = true;
+            btnAnular.title = "Esta venta ya se encuentra anulada.";
+        } else {
+            btnAnular.classList.remove('disabled');
+            btnAnular.disabled = false;
+            btnAnular.title = "Anular esta venta";
+            // Evento dinámico para el botón interno del modal
+            btnAnular.onclick = () => anularFactura(venta.id_venta, modalInstance);
+        }
+
+        // Configurar botón de impresión
+        document.getElementById('btn_reimprimir_ticket').onclick = () => reimprimirFactura(venta.id_venta);
+
+        // Mostrar el modal
+        modalInstance.show();
+
+    } catch (error) {
+        console.error(error);
+        Swal.fire({
+            icon: 'error',
+            title: '¡Error!',
+            text: 'No se pudo cargar la información de la venta.',
+            confirmButtonClass: 'btn btn-primary w-xs mt-2',
+            buttonsStyling: false
+        });
+    }
+}
+
+/**
+ * Gestiona la solicitud de anulación de la venta mediante SweetAlert2
+ * @param {Number} idVenta
+ * @param {Object|null} modalInstance Instancia opcional de Bootstrap Modal para cerrarlo tras anular
+ */
+function anularFactura(idVenta, modalInstance = null) {
+    Swal.fire({
+        title: '¿Estás seguro de anular esta venta?',
+        text: "Esta acción devolverá las existencias al inventario de forma automática y no se puede deshacer.",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#f06548', // btn-danger de Velzon
+        cancelButtonColor: '#212529',  // btn-dark
+        confirmButtonText: 'Sí, anular venta',
+        cancelButtonText: 'Cancelar',
+        showLoaderOnConfirm: true,
+        preConfirm: async () => {
+            try {
+                const url = anularVenta.replace(':id', idVenta);
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: FETCH_HEADERS
+                });
+
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.message || 'Error al procesar la anulación.');
+                return result;
+            } catch (error) {
+                Swal.showValidationMessage(`Petición fallida: ${error.message}`);
+            }
+        },
+        allowOutsideClick: () => !Swal.isLoading()
+    }).then((result) => {
+        if (result.isConfirmed) {
+            Swal.fire({
+                title: '¡Anulada!',
+                text: result.value.message || 'La venta ha sido anulada con éxito.',
+                icon: 'success',
+                confirmButtonClass: 'btn btn-primary w-xs mt-2',
+                buttonsStyling: true
+            });
+
+            // Cerrar modal si estaba abierto
+            if (modalInstance) modalInstance.hide();
+
+            // Recargar el DataTable para reflejar el cambio de estado y métricas
+            if (tablaVentas) tablaVentas.ajax.reload();
+        }
+    });
+}
+
+function reimprimirFactura(idVenta) {
+    window.open(`/ventas/imprimir/${idVenta}`, '_blank');
 }
