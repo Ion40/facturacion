@@ -7,7 +7,7 @@
 
 <head>
     <meta charset="utf-8"/>
-    <meta name="csrf_token" content="{{ csrf_token() }}"/>
+    <meta name="csrf-token" content="{{ csrf_token() }}"/>
     <title>{{ config('app.name', 'Laravel') }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- App favicon -->
@@ -375,6 +375,42 @@
 
 </div>
 
+
+<x-modal id="modal_impresion_factura" title="Previsualización de Impresión (Ticket)" size="md">
+    <div class="row justify-content-center">
+        <div class="col-12 d-flex flex-column align-items-center">
+
+            <!-- Indicador superior sutil estilo Velzon -->
+            <!--<div class="text-center mb-3">
+            <span class="badge bg-dark-subtle text-dark fs-11 text-uppercase tracking-wide px-3 py-1.5">
+                <i class="ri-eye-line me-1 align-middle"></i> Formato de Cinta Térmica 80mm
+            </span>
+            </div>-->
+
+            <!-- Contenedor del Papel Térmico con sombra para simular el rollo de papel -->
+            <div class="border shadow p-4 bg-white w-100"
+                 id="contenedor_ticket_renderizado"
+                 style="max-height: 60px; min-height: 450px; max-height: 550px; overflow-y: auto; overflow-x: hidden; border-radius: 4px;">
+                <div class="text-center text-muted py-5 font-mono fs-12">
+                    <div class="spinner-border text-primary spinner-border-sm mb-2" role="status"></div>
+                    <br>Generando estructura de impresión...
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Footer del Modal -->
+    <x-slot name="footer">
+        <div class="d-flex justify-content-end gap-2 w-100">
+            <button type="button" class="btn btn-sm btn-light border fw-semibold px-3" data-bs-dismiss="modal">Cancelar</button>
+            <button type="button" class="btn btn-sm btn-primary shadow-sm px-4 waves-effect waves-light" onclick="ejecutarImpresionFisica()">
+                <i class="ri-printer-fill align-middle me-1 fs-14"></i> Imprimir
+            </button>
+        </div>
+    </x-slot>
+</x-modal>
+
 <!-- JAVASCRIPT -->
 
 <!-- Layout config Js -->
@@ -513,6 +549,8 @@
 
     const header = {'X-CSRF-TOKEN': "{{csrf_token()}}"};
 </script>
+
+<script src="{{ asset("/js/impresion-global.js")  }}"></script>
 <!--  -->
 @stack('scripts')
 </body>

@@ -366,13 +366,14 @@ async function procesarCobroPOS() {
         Swal.fire({
             icon: 'success',
             title: '¡Venta Procesada!',
-            text: `La factura ${resultado.body?.no_factura || ''} ha sido registrada con éxito.`,
+            text: `La factura ${resultado.body?.data?.no_factura || ''} ha sido registrada con éxito.`,
             confirmButtonColor: '#0ab39c'
         });
 
         // 6. Limpiar la interfaz del POS para la siguiente venta
         limpiarInterfazPOS();
         cargarProductosDelCatalogo(idListaPrecio); // Recarga el catálogo para actualizar stocks y precios
+        reimprimirRegistroTermico(resultado.body?.id_venta, previsualizarTicket)
 
     } catch (error) {
         // Manejo de fallos de red o excepciones del backend
@@ -384,6 +385,7 @@ async function procesarCobroPOS() {
         });
     }
 }
+
 
 function limpiarInterfazPOS() {
     carritoVenta = []; // Vaciar el array del carrito

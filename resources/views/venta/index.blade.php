@@ -223,6 +223,8 @@
             const urlListaPrecio = "{{ route('ventas.obtenerListaPrecios') }}";
             const urlPrecioPorLista = "{{ route('ventas.obtenerProductosPorLista') }}";
             const procesarVenta = "{{ route('ventas.procesarVenta') }}";
+
+            const previsualizarTicket = "{{ route("ventas.previsualizarTicket", ':id')  }}";
         </script>
         <script src="{{ asset('js/custom/venta/index.js') }}"></script>
     @endpush

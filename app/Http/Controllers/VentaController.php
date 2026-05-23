@@ -115,8 +115,14 @@ class VentaController extends Controller
             }
 
             // Generar el consecutivo de factura de forma interna (ej: 'FAC-00001')
-            $ultimoId = Venta::max('id_venta') ?? 0;
-            $noFactura = 'FAC-' . str_pad($ultimoId + 1, 6, '0', STR_PAD_LEFT);
+            $ultimaFactura = Venta::orderBy('id_venta', 'desc')->first();
+            $siguienteNumero = 1;
+
+            if ($ultimaFactura && preg_match('/FAC-(\d+)/', $ultimaFactura->no_factura, $matches)) {
+                $siguienteNumero = intval($matches[1]) + 1;
+            }
+
+            $noFactura = 'FAC-' . str_pad($siguienteNumero, 6, '0', STR_PAD_LEFT);
 
             $estado = Estado::where("nombre_estado", 'FACTURADA')->first();
 
@@ -168,7 +174,13 @@ class VentaController extends Controller
 
             DB::commit();
 
-            return $this->success($venta);
+            $return = [
+                'message' => 'Venta registrada correctamente.',
+                'data'   => $venta,
+                'id_venta' => $venta->id_venta
+            ];
+
+            return $this->success($return);
 
         } catch (Exception $e) {
             DB::rollBack();
@@ -327,5 +339,58 @@ class VentaController extends Controller
                 'message' => 'Ocurrió un problema al anular la venta: ' . $e->getMessage()
             ], 500);
         }
+    }
+
+    public function previsualizarTicket($id)
+    {
+        // Carga con las relaciones exactas de tus modelos
+        $venta = Venta::with([
+            'detalles.producto.unidad',
+            'usuario',
+            'estado'
+        ])->findOrFail($id);
+
+        // Mapeamos el desglose de productos usando tus nombres de columnas
+        $itemsMapeados = $venta->detalles->map(function ($detalle) {
+            return [
+                'codigo'      => $detalle->producto->codigo ?? '',
+                'descripcion' => $detalle->producto->descripcion ?? 'PRODUCTO SIN NOMBRE',
+                'unidad'      => $detalle->producto->unidad->descripcion ?? 'UND', // Ajustar según tu tabla unidades
+                'cantidad'    => (float) $detalle->cantidad,
+                'precio'      => (float) $detalle->precio_aplicado,
+                'total'       => (float) $detalle->subtotal, // Usamos tu Accessor dinámico 'subtotal'
+            ];
+        })->toArray();
+
+        // Estructura limpia adaptada a tus campos de base de datos
+        $ticketData = [
+            'empresa' => [
+                'nombre'    => 'SISTEMA DE PRODUCCIÓN & VENTAS',
+                'direccion' => 'Planta Central - Módulo Deshuese',
+                'ruc'       => 'J0310000123456',
+                'telefono'  => '2244-8888',
+            ],
+            'factura' => [
+                'numero'          => $venta->no_factura ?? 'PROV-' . $venta->id_venta,
+                'cliente'         => strtoupper($venta->cliente ?? 'CONSUMIDOR FINAL'),
+                'fecha'           => $venta->fecha_venta ? $venta->fecha_venta->format('d/m/Y h:i A') : $venta->created_at->format('d/m/Y h:i A'),
+                'facturador'      => $venta->usuario->nombre ?? 'Cajero Core',
+                'estado'          => $venta->estado->nombre_estado ?? 'VIGENTE',
+                'lista_precios'   => $venta->listaPrecio->nombre_lista ?? 'General',
+                'total_unidades'  => $venta->detalles->sum('cantidad'),
+                'total_items'     => $venta->detalles->count(),
+            ],
+            'items' => $itemsMapeados,
+            'totales' => [
+                // Al no haber IVA desglosado en fillable, asumimos total como neto o manejamos el cálculo respectivo
+                'subtotal'    => (float) $venta->total_venta,
+                'total_pagar' => (float) $venta->total_venta,
+            ]
+        ];
+
+        // Retornamos el HTML renderizado del componente para que el JS lo inyecte en el modal
+        $html = view('facturas.ticket_print', compact('ticketData'))->render();
+
+        return response()->json(['html' => $html]);
     }
 }

@@ -77,5 +77,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/mostrarVentas', 'mostrarVentas')->name("ventas.mostrarVentas");
         Route::get('/detalle_ventas/{id}', 'obtenerDetallesVenta')->name("ventas.obtenerDetallesVenta");
         Route::post('/anularVenta/{id}', 'anularVenta')->name("ventas.anularVenta");
+        Route::post('/previsualizarTicket/{id}', 'previsualizarTicket')->name("ventas.previsualizarTicket");
     });
 });
