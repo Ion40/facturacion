@@ -310,6 +310,7 @@
                             <span>Usuarios</span>
                         </a>
                     </li>
+                    <li class="menu-title"><span data-key="t-Productos">Productos</span></li>
                     <li class="nav-item">
                         <a data-key="t-listas-precios" class="nav-link menu-link" href="{{ route('listaPrecio') }}">
                             <i class="ri-price-tag-line"></i>
@@ -322,6 +323,7 @@
                             <span>Productos</span>
                         </a>
                     </li>
+                    <li class="menu-title"><span data-key="t-Facturacion">Facturación</span></li>
                     <li class="nav-item">
                         <a data-key="t-facturacion" class="nav-link menu-link" href="{{ route('ventas') }}">
                             <i class="ri-hand-coin-line"></i>
@@ -332,6 +334,13 @@
                         <a data-key="t-lista-facturacion" class="nav-link menu-link" href="{{ route('ventas.listaVentas') }}">
                             <i class="ri-shopping-bag-3-line"></i>
                             <span>Lista de Facturas</span>
+                        </a>
+                    </li>
+                    <li class="menu-title"><span data-key="t-Compras">Compras</span></li>
+                    <li class="nav-item">
+                        <a data-key="t-lista-facturacion" class="nav-link menu-link" href="{{ route('compras') }}">
+                            <i class="ri-shopping-cart-line"></i>
+                            <span>Registrar Compras</span>
                         </a>
                     </li>
                 </ul>

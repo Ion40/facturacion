@@ -7,6 +7,7 @@ use App\Models\Estado;
 use App\Models\Producto;
 use App\Models\UnidadesMedida;
 use App\Services\CodigoProductoService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -18,6 +19,30 @@ class ProductoController extends Controller
         $categorias = Categoria::all();
         $unidades = UnidadesMedida::all();
         return view('productos.index', compact('categorias', 'unidades'));
+    }
+
+    public function obtenerProductosSelect2(Request $request): JsonResponse
+    {
+        $buscar = $request->get('term');
+        $activo = Estado::where('nombre_estado', 'ACTIVO')->first();
+
+        $listas = Producto::select('id_producto as id', 'descripcion as text', 'codigo', 'id_categoria', 'id_unidad')
+            // Cargamos las relaciones trayendo solo las columnas necesarias para no saturar el JSON
+            ->with([
+                'categoria:id_categoria,nombre_categoria',
+                'unidad:id_unidad,descripcion' // Ajusta si tu relación o columna se llama distinto
+            ])
+            ->when($buscar, function ($query, $buscar) {
+                return $query->where('descripcion', 'LIKE', '%' . $buscar . '%')
+                    ->orWhere('codigo', 'LIKE', '%' . $buscar . '%');
+            })
+            ->where('id_estado', $activo->id_estado)
+            ->limit(10)
+            ->get();
+
+        return response()->json([
+            'results' => $listas
+        ]);
     }
 
     public function guardarProducto(Request $request)

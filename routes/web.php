@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\CompraController;
 use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EstadosController;
@@ -60,6 +61,7 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('Productos')->controller(ProductoController::class)->group(function () {
         Route::get('/', 'index')->name("productos");
+        Route::get('/obtenerProductosSelect2', 'obtenerProductosSelect2')->name("productos.obtenerProductosSelect2");
         Route::post('/obtenerProductos', 'obtenerProductos')->name("productos.obtenerProductos");
         Route::post('/previsualizarCodigo', 'previsualizarCodigo')->name("productos.previsualizarCodigo");
         Route::post('/cambiarEstado', 'cambiarEstado')->name("productos.cambiarEstado");
@@ -78,5 +80,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/detalle_ventas/{id}', 'obtenerDetallesVenta')->name("ventas.obtenerDetallesVenta");
         Route::post('/anularVenta/{id}', 'anularVenta')->name("ventas.anularVenta");
         Route::post('/previsualizarTicket/{id}', 'previsualizarTicket')->name("ventas.previsualizarTicket");
+    });
+
+    Route::prefix('Compras')->controller(CompraController::class)->group(function () {
+        Route::get('/', 'index')->name("compras");
     });
 });
