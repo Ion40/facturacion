@@ -223,7 +223,7 @@ const renderAcciones = (row) => {
                     </a>
                 </li>
                 <li>
-                    <a class="dropdown-item" href="javascript:void(0);" onclick="reimprimirFactura(${row.id_venta})">
+                    <a class="dropdown-item" href="javascript:void(0);" onclick="imprimir(${row.id_venta})">
                         <i class="ri-printer-line align-bottom me-2 text-muted fs-16"></i> Reimprimir Factura
                     </a>
                 </li>
@@ -283,6 +283,52 @@ async function abrirModalDetalle(idVenta) {
         const json = await response.json();
         const venta = json.body;
 
+        // --- CONTROL VISUAL DE ANULACIÓN (Velzon Premium Style) ---
+        const esAnulada = venta.estado && venta.estado.nombre_estado === 'ANULADA';
+        const contenedorAlerta = document.getElementById('modal_alerta_anulada');
+        const cardInfo = document.getElementById('card_info_factura');
+        const avatarInfo = document.getElementById('avatar_info_factura');
+        const rowTotal = document.getElementById('row_total_liquidacion');
+        const labelTotal = document.getElementById('label_total_liquidacion');
+        const btnAnular = document.getElementById('btn_anular_factura');
+
+        if (esAnulada) {
+            // Inyectar banner estilizado de alerta
+            contenedorAlerta.innerHTML = `
+                <div class="alert alert-danger alert-solid alert-label-icon label-arrow fade show shadow-sm mb-4" role="alert">
+                    <i class="ri-error-warning-fill label-icon align-middle fs-16 me-2"></i>
+                    <strong class="text-uppercase">Documento Invalidado:</strong> Esta factura fue marcada como <strong>ANULADA</strong>. Los movimientos de inventario asociados han sido revertidos.
+                </div>
+            `;
+            // Esconder botón por completo si ya fue anulada
+            btnAnular.classList.add('d-none');
+
+            // Mutar componentes superiores a peligro (Rojo)
+            cardInfo.className = "card border-start border-start-width-3 border-danger card-animate shadow-sm h-100 mb-0";
+            avatarInfo.className = "avatar-title bg-danger-subtle text-danger rounded-2 fs-3 shadow-sm";
+
+            // Cambiar bloque de liquidación inferior
+            rowTotal.className = "table-active bg-danger-subtle rounded-2";
+            labelTotal.className = "text-danger fw-bold py-2.5 ps-3 fs-12 text-uppercase tracking-wider";
+            document.getElementById('det_total').className = "text-end text-danger fw-black fs-18 pe-3";
+        } else {
+            // Limpiar banners anteriores
+            contenedorAlerta.innerHTML = '';
+            btnAnular.classList.remove('d-none');
+
+            // Restaurar a sus colores estándar de operación (Azul/Primary)
+            cardInfo.className = "card border-start border-start-width-3 border-primary card-animate shadow-sm h-100 mb-0";
+            avatarInfo.className = "avatar-title bg-primary-subtle text-primary rounded-2 fs-3 shadow-sm";
+
+            rowTotal.className = "table-active bg-primary-subtle rounded-2";
+            labelTotal.className = "text-primary fw-bold py-2.5 ps-3 fs-12 text-uppercase tracking-wider";
+            document.getElementById('det_total').className = "text-end text-primary fw-black fs-18 pe-3";
+
+            // Asignar el evento dinámico de anulación solo si está activa
+            btnAnular.onclick = () => anularFactura(venta.id_venta, modalInstance);
+        }
+        // -----------------------------------------------------------
+
         // 1. Mapear datos en las Cards superiores
         document.getElementById('modal_titulo_factura').textContent = renderCodigo(venta.no_factura).replace(/<[^>]*>/g, ''); // Texto plano
         document.getElementById('det_cliente').textContent = venta.cliente || 'Sin asignar';
@@ -324,24 +370,8 @@ async function abrirModalDetalle(idVenta) {
         let total = parseFloat(venta.total_venta) || 0;
         document.getElementById('det_total').textContent = `C$${total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-        // 4. Configurar botones de acción en el footer
-        const btnAnular = document.getElementById('btn_anular_factura');
+        // 4. Configurar el set final de atributos para acciones
         btnAnular.setAttribute('data-id', venta.id_venta);
-
-        // Deshabilitar botón si ya está anulada
-        if (venta.estado?.nombre_estado === 'ANULADA') {
-            btnAnular.classList.add('disabled');
-            btnAnular.disabled = true;
-            btnAnular.title = "Esta venta ya se encuentra anulada.";
-        } else {
-            btnAnular.classList.remove('disabled');
-            btnAnular.disabled = false;
-            btnAnular.title = "Anular esta venta";
-            // Evento dinámico para el botón interno del modal
-            btnAnular.onclick = () => anularFactura(venta.id_venta, modalInstance);
-        }
-
-        // Configurar botón de impresión
         document.getElementById('btn_reimprimir_ticket').onclick = () => reimprimirFactura(venta.id_venta);
 
         // Mostrar el modal
@@ -410,6 +440,6 @@ function anularFactura(idVenta, modalInstance = null) {
     });
 }
 
-function reimprimirFactura(idVenta) {
-    window.open(`/ventas/imprimir/${idVenta}`, '_blank');
+function imprimir(idVenta) {
+    reimprimirRegistroTermico(idVenta, previsualizarTicket)
 }

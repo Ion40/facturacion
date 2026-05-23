@@ -294,18 +294,21 @@
         <div class="row">
             <div class="col-12">
 
+                <!-- Contenedor dinámico para Banner de Anulación Premium (Velzon Style) -->
+                <div id="modal_alerta_anulada"></div>
+
                 <!-- Dashboard de Datos de Facturación (Velzon Invoice Style) -->
                 <div class="row g-3 mb-4">
 
-                    <!-- Tarjeta: Info Factura -->
+                    <!-- Tarjeta: Info Factura (Se añade ID para poder cambiar el borde dinámicamente) -->
                     <div class="col-xl-3 col-sm-6">
-                        <div class="card border-start border-start-width-3 border-primary card-animate shadow-sm h-100 mb-0">
+                        <div id="card_info_factura" class="card border-start border-start-width-3 border-primary card-animate shadow-sm h-100 mb-0">
                             <div class="card-body p-3">
                                 <div class="d-flex align-items-center">
                                     <div class="avatar-sm flex-shrink-0">
-                                    <span class="avatar-title bg-primary-subtle text-primary rounded-2 fs-3 shadow-sm">
-                                        <i class="ri-file-text-line"></i>
-                                    </span>
+                                <span class="avatar-title bg-primary-subtle text-primary rounded-2 fs-3 shadow-sm" id="avatar_info_factura">
+                                    <i class="ri-file-text-line"></i>
+                                </span>
                                     </div>
                                     <div class="flex-grow-1 ms-3 overflow-hidden">
                                         <span class="text-uppercase fw-bold text-muted fs-11 tracking-wider d-block mb-1">No. Documento</span>
@@ -322,9 +325,9 @@
                             <div class="card-body p-3">
                                 <div class="d-flex align-items-center">
                                     <div class="avatar-sm flex-shrink-0">
-                                    <span class="avatar-title bg-info-subtle text-info rounded-2 fs-3 shadow-sm">
-                                        <i class="ri-user-star-line"></i>
-                                    </span>
+                                <span class="avatar-title bg-info-subtle text-info rounded-2 fs-3 shadow-sm">
+                                    <i class="ri-user-star-line"></i>
+                                </span>
                                     </div>
                                     <div class="flex-grow-1 ms-3 overflow-hidden">
                                         <span class="text-uppercase fw-bold text-muted fs-11 tracking-wider d-block mb-1">Cliente / Cuenta Beneficiaria</span>
@@ -341,9 +344,9 @@
                             <div class="card-body p-3">
                                 <div class="d-flex align-items-center">
                                     <div class="avatar-sm flex-shrink-0">
-                                    <span class="avatar-title bg-success-subtle text-success rounded-2 fs-3 shadow-sm">
-                                        <i class="ri-calendar-check-line"></i>
-                                    </span>
+                                <span class="avatar-title bg-success-subtle text-success rounded-2 fs-3 shadow-sm">
+                                    <i class="ri-calendar-check-line"></i>
+                                </span>
                                     </div>
                                     <div class="flex-grow-1 ms-3 overflow-hidden">
                                         <span class="text-uppercase fw-bold text-muted fs-11 tracking-wider d-block mb-1">Auditoría de Venta</span>
@@ -369,7 +372,7 @@
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
-                            <table class="table table-hover table-centered align-middle table-nowrap table-sm mb-0" style="width:100%">
+                            <table class="table table-striped table-centered align-middle table-nowrap table-sm mb-0" style="width:100%">
                                 <thead class="table-light text-muted border-bottom border-light fs-11 text-uppercase tracking-wider">
                                 <tr>
                                     <th scope="col" class="py-2.5 ps-4">Descripción del Artículo</th>
@@ -396,8 +399,8 @@
                                     <td class="text-muted fw-semibold py-2">Moneda de Transacción:</td>
                                     <td class="text-end fw-bold text-dark py-2">Córdobas (NIO)</td>
                                 </tr>
-                                <tr class="table-active bg-primary-subtle rounded-2">
-                                    <td class="text-primary fw-bold py-2.5 ps-3 fs-12 text-uppercase tracking-wider">Total Neto Liquidado</td>
+                                <tr class="table-active bg-primary-subtle rounded-2" id="row_total_liquidacion">
+                                    <td class="text-primary fw-bold py-2.5 ps-3 fs-12 text-uppercase tracking-wider" id="label_total_liquidacion">Total Neto Liquidado</td>
                                     <td class="text-end text-primary fw-black fs-18 pe-3" id="det_total">C$0.00</td>
                                 </tr>
                                 </tbody>
@@ -434,6 +437,7 @@
             const mostrarVentas = "{{ route("ventas.mostrarVentas") }}";
             const detalleVentas = "{{ route("ventas.obtenerDetallesVenta", ':id')  }}";
             const anularVenta = "{{ route("ventas.anularVenta", ':id')  }}";
+            const previsualizarTicket = "{{ route("ventas.previsualizarTicket", ':id')  }}";
         </script>
         <script src="{{ asset('js/custom/venta/listaVentas.js') }}"></script>
     @endpush

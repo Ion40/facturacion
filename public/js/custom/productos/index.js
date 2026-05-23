@@ -494,8 +494,6 @@ async function cambiarEstadoProducto(idProducto, nuevoEstado) {
     }
 }
 
-
-
 /**
  * Abre el modal de Kárdex cargando dinámicamente el listado de movimientos
  * @param {number} idProducto - ID único del producto a auditar
