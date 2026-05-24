@@ -1,5 +1,12 @@
 let carritoCompra = [];
 
+const FETCH_HEADERS = {
+    'X-Requested-With': 'XMLHttpRequest',
+    'X-CSRF-TOKEN': csrf_token,
+    'Accept': 'application/json',
+    'Content-Type': 'application/json'
+};
+
 $(document).ready(function () {
     // Inicializar Select2 Híbrido para Productos
     $('#id_producto_select').select2({
@@ -109,7 +116,7 @@ function agregarProductoAlCarrito() {
         descripcion = dataSelect2.text.toUpperCase();
         codigo = dataSelect2.codigo || 'S/C';
         nombreCategoria = dataSelect2.categoria ? dataSelect2.categoria.nombre_categoria.toUpperCase() : 'SIN CAT';
-        nombreUnidad = dataSelect2.unidad_medida ? dataSelect2.unidad_medida.descripcion.toUpperCase() : 'S/U';
+        nombreUnidad = dataSelect2.unidad ? dataSelect2.unidad.descripcion.toUpperCase() : 'SIN UM';
     }
 
     const subtotal = cantidad * costoUnitario;
@@ -167,10 +174,11 @@ function renderizarTablaDetalle() {
     carritoCompra.forEach((item, index) => {
         totalAcumulado += item.subtotal;
         const tr = document.createElement('tr');
-        const badgeCategoria = `<span class="badge ${item.es_nuevo ? 'bg-primary-subtle text-primary' : 'bg-light text-muted'} fs-10 text-uppercase">${item.nombre_categoria}</span>`;
+        const badgeCategoria = `<span class="badge ${item.es_nuevo ? 'bg-success-subtle text-success' : 'bg-primary-subtle text-primary'} fs-10 text-uppercase">${item.nombre_categoria}</span>`;
+        const codProducto = `<span class="badge ${item.es_nuevo ? 'bg-success-subtle text-success' : 'bg-primary-subtle text-primary'} fs-10 text-uppercase">${item.codigo}</span>`;
 
         tr.innerHTML = `
-            <td class="fw-medium text-muted fs-12">${item.codigo}</td>
+            <td class="fw-medium text-muted fs-12">${codProducto}</td>
             <td class="text-uppercase text-dark fs-12">${item.descripcion} <br><small class="text-muted">${item.nombre_unidad}</small></td>
             <td>${badgeCategoria}</td>
             <td class="text-end fs-12">${item.cantidad.toFixed(2)}</td>
@@ -208,10 +216,17 @@ function guardarCompraSistema() {
         return;
     }
 
+    const inputProveedor = document.getElementById('proveedor_input');
+    const codigo_factura_input = document.getElementById('codigo_factura_input');
     const inputTotal = document.getElementById('total_compra_final');
+
+    if (!validateField(inputProveedor)) return;
+    if (!validateField(codigo_factura_input)) return;
     if (!validateField(inputTotal)) return;
 
     const payload = {
+        codigo_factura: codigo_factura_input.value.trim(),
+        proveedor_nombre: inputProveedor.value.trim(),
         total_compra: parseFloat(inputTotal.value),
         productos: carritoCompra
     };
@@ -223,18 +238,22 @@ function guardarCompraSistema() {
         showCancelButton: true,
         confirmButtonClass: 'btn btn-sm btn-primary text-uppercase px-3 me-2',
         cancelButtonClass: 'btn btn-sm btn-light text-uppercase border px-3',
-        buttonsStyling: false,
+        buttonsStyling: true,
         confirmButtonText: 'Sí, procesar',
-        cancelButtonText: 'Cancelar'
+        cancelButtonText: 'Cancelar',
+        allowOutsideClick: () => !Swal.isLoading()
     }).then((result) => {
         if (result.isConfirmed) {
-            fetch("{{ route('compras.store') }}", {
+            Swal.fire({
+                title: 'Registro de compras...',
+                html: 'Procesando la información, por favor espere.',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            fetch(guardarCompra, {
                 method: 'POST',
-                headers: {
-                    ...header,
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                },
+                headers:FETCH_HEADERS,
                 body: JSON.stringify(payload)
             })
                 .then(response => {
@@ -242,13 +261,13 @@ function guardarCompraSistema() {
                     return response.json();
                 })
                 .then(data => {
-                    if (data.res === true) {
-                        Swal.fire('¡Éxito!', data.message, 'success');
-                        const urlPrevisualizar = "{{ route('compras.previsualizarTicket', ':id') }}";
-                        reimprimirRegistroTermico(data.id_compra, urlPrevisualizar);
+                    if (data.code === 200) {
+                        Swal.fire('¡Éxito!', data.body.message, 'success');
+                        //const urlPrevisualizar = "{{ route('compras.previsualizarTicket', ':id') }}";
+                        //reimprimirRegistroTermico(data.id_compra, urlPrevisualizar);
                         limpiarMóduloCompra();
                     } else {
-                        Swal.fire('Error', data.message, 'error');
+                        Swal.fire('Error',data.body.message, 'error');
                     }
                 })
                 .catch(error => {

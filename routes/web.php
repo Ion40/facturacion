@@ -84,5 +84,6 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('Compras')->controller(CompraController::class)->group(function () {
         Route::get('/', 'index')->name("compras");
+        Route::post('/guardarCompra', 'guardarCompra')->name("compras.guardarCompra");
     });
 });
