@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CajaSesion;
 use App\Models\DetalleVenta;
 use App\Models\Estado;
 use App\Models\ListaPrecio;
 use App\Models\MovimientoInventario;
 use App\Models\Producto;
 use App\Models\Venta;
+use App\Services\CajaService;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\JsonResponse;
@@ -17,6 +19,14 @@ use Illuminate\Support\Facades\DB;
 
 class VentaController extends Controller
 {
+    protected $cajaService; // <-- PROPIEDAD AGREGADA
+
+    // Constructor inyectando el CajaService
+    public function __construct(CajaService $cajaService)
+    {
+        $this->cajaService = $cajaService;
+    }
+
     public function index() {
         return view('venta.index');
     }
@@ -103,6 +113,12 @@ class VentaController extends Controller
             'productos.*.precio'     => 'required|numeric|gte:0',
         ]);
 
+        // 1. Capturar la sesión de caja activa mediante el servicio
+        $caja = $this->cajaService->obtenerCajaActivaHoy();
+        if (!$caja) {
+            return $this->error("No se puede facturar porque no hay ninguna sesión de caja abierta.");
+        }
+
         DB::beginTransaction();
 
         try {
@@ -133,6 +149,7 @@ class VentaController extends Controller
                 'id_lista_aplicada' => $request->input('id_lista_aplicada'),
                 'id_usuario'        => Auth::id() ?? 1,
                 'id_estado'         => $estado->id_estado,
+                'id_apertura'       => $caja->id_apertura,
                 'total_venta'       => $totalVenta,
                 'fecha_venta'       => now(),
             ]);
@@ -171,6 +188,11 @@ class VentaController extends Controller
                 // restar el stock
                 $producto->decrement('stock_actual', $item['cantidad']);
             }
+
+            // 3. AFECTACIÓN FINANCIERA: Incrementar la caja activa
+            $caja->total_ventas_efectivo += $totalVenta;
+            $caja->total_teorico_esperado += $totalVenta;
+            $caja->save();
 
             DB::commit();
 
@@ -321,6 +343,20 @@ class VentaController extends Controller
                 }
             }
 
+            // REVERSIÓN DE DINERO EN CAJA:
+            // Buscamos si la caja a la que pertenece la factura aún sigue abierta (ACTIVA)
+            $cajaAsociada = CajaSesion::where('id_apertura', $venta->id_apertura)
+                ->whereHas('estado', function($q) {
+                    $q->where('nombre_estado', 'ACTIVA');
+                })->first();
+
+            // Si la caja sigue abierta, restamos el dinero del turno para evitar diferencias físicas ficticias
+            if ($cajaAsociada) {
+                $cajaAsociada->total_ventas_efectivo -= $venta->total_venta;
+                $cajaAsociada->total_teorico_esperado -= $venta->total_venta;
+                $cajaAsociada->save();
+            }
+
             // 4. Actualizar el estado de la cabecera de la venta utilizando tu FK 'id_estado'
             $venta->id_estado = $estadoAnulado->id_estado;
             $venta->save();
@@ -365,10 +401,11 @@ class VentaController extends Controller
         // Estructura limpia adaptada a tus campos de base de datos
         $ticketData = [
             'empresa' => [
-                'nombre'    => 'SISTEMA DE PRODUCCIÓN & VENTAS',
-                'direccion' => 'Planta Central - Módulo Deshuese',
-                'ruc'       => 'J0310000123456',
-                'telefono'  => '2244-8888',
+                'empresa_nombre' => 'CARNICERIA/ABARROTERÍA',
+                'nombre'    => 'LA CAPITAL DEL CORTE',
+                'direccion' => 'Cuidad sandino zona 11,De la iglesia cristo viene 1 cuadra al Norte.',
+                'telefono'  => '86801557',
+                'copias' => 2
             ],
             'factura' => [
                 'numero'          => $venta->no_factura ?? 'PROV-' . $venta->id_venta,

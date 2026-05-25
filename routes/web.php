@@ -94,5 +94,8 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('Arqueo')->controller(ArqueoController::class)->group(function () {
         Route::get('/', 'index')->name("arqueo");
+        Route::get('/arqueo/estado', [ArqueoController::class, 'obtenerEstadoCaja'])->name('arqueo.estado');
+        Route::post('/arqueo/aperturar', [ArqueoController::class, 'aperturar'])->name('arqueo.aperturar');
+        Route::post('/arqueo/cerrar', [ArqueoController::class, 'cerrar'])->name('arqueo.cerrar');
     });
 });

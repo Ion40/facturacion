@@ -12,6 +12,7 @@ class CajaSesion extends Model
     use HasFactory;
 
     // Nombre exacto de la tabla en tu migración
+    //public mixed $id_apertura;
     protected $table = 'caja_sesiones';
 
     // Clave primaria personalizada
@@ -40,6 +41,22 @@ class CajaSesion extends Model
         'fecha_apertura' => 'datetime',
         'fecha_cierre' => 'datetime',
     ];
+
+    /**
+     * RELACIÓN AGREGADA: Una sesión de caja registra múltiples ventas comerciales
+     */
+    public function ventas(): HasMany
+    {
+        return $this->hasMany(Venta::class, 'id_apertura', 'id_apertura');
+    }
+
+    /**
+     * RELACIÓN AGREGADA: Una sesión de caja registra múltiples compras a proveedores
+     */
+    public function compras(): HasMany
+    {
+        return $this->hasMany(Compra::class, 'id_apertura', 'id_apertura');
+    }
 
     /**
      * Relación: Una sesión de caja pertenece a un Usuario/Cajero

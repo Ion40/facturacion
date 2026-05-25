@@ -341,6 +341,9 @@
     @push('scripts')
         <script>
             const csrf_token = "{{ csrf_token() }}";
+            const urlObtenerEstadoCaja = "{{ route('arqueo.estado') }}";
+            const urlGuardarApertura = "{{ route('arqueo.aperturar') }}";
+            const urlGuardarCierre = "{{ route('arqueo.cerrar') }}";
         </script>
         <script src="{{ asset('js/custom/arqueo/arqueo.js') }}"></script>
     @endpush

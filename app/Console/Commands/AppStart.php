@@ -14,7 +14,7 @@ class AppStart extends Command
     {
         $env = app()->environment();
         $host = env('DEV_SERVER_HOST', '127.0.0.1');
-        $port = env('DEV_SERVER_PORT', '8000');
+        $port = env('DEV_SERVER_PORT', '8001');
 
         $this->info("🚀 Iniciando aplicación en entorno: {$env}");
         $this->info("");
@@ -37,7 +37,7 @@ class AppStart extends Command
          | REVERB (WebSockets)
          |===========================*/
         $this->info('🟢 Reverb iniciado');
-        $processes[] = new Process(['php', 'artisan', 'reverb:start', '--port', '6002', '--host', '0.0.0.0']);
+        $processes[] = new Process(['php', 'artisan', 'reverb:start', '--port', '6003', '--host', '0.0.0.0']);
 
         /* ===========================
          | SERVIDOR HTTP (SOLO DEV)

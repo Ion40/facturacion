@@ -15,36 +15,50 @@ class ArqueoController extends Controller
 {
     protected $cajaService;
 
-    // Inyectamos el servicio de caja
     public function __construct(CajaService $cajaService)
     {
         $this->cajaService = $cajaService;
     }
 
     /**
-     * Muestra la pantalla principal de Control de Caja
+     * Muestra la pantalla principal
      */
     public function index()
     {
-        $estado = Estado::where("nombre_estado", "ACTIVA")->first();
-
-        // 1. Verificamos si hay una caja olvidada de días anteriores
-        $cajaOlvidada = CajaSesion::where('id_estado', $estado->id_estado) // 1 = ACTIVA
-        ->whereNull('fecha_cierre')
-            ->whereDate('fecha_apertura', '<', Carbon::today())
-            ->first();
-
-        // 2. Buscamos si ya hay una caja abierta el día de hoy
-        $cajaActual = $this->cajaService->obtenerCajaActivaHoy();
-
-        // Si hay una caja vieja olvidada, la prioridad es que la cierren
-        $caja_a_cargar = $cajaOlvidada ?? $cajaActual;
-
-        return view('arqueo.index', compact('caja_a_cargar'));
+        // Se renderiza la vista limpia. El JS se encargará de pedir los datos al arrancar.
+        return view('arqueo.index');
     }
 
     /**
-     * PASO 1: Apertura de Caja (Paso Obligatorio)
+     * Alimenta la función verificarEstadoCajaAlInicio() de JS
+     */
+    public function obtenerEstadoCaja()
+    {
+        $cajaActual = $this->cajaService->obtenerCajaActivaHoy();
+
+        // Si no hay hoy, buscamos si hay una olvidada de días anteriores
+        if (!$cajaActual) {
+            $estadoActiva = Estado::where("nombre_estado", "ACTIVA")->first();
+            $cajaActual = CajaSesion::where('id_estado', $estadoActiva->id_estado)
+                ->whereNull('fecha_cierre')
+                ->first();
+        }
+
+        if ($cajaActual) {
+            return response()->json([
+                'activo' => true,
+                'id_caja_sesion' => $cajaActual->id_apertura,
+                'monto_apertura' => $cajaActual->monto_apertura,
+                'ventas_efectivo' => $cajaActual->total_ventas_efectivo,
+                'total_teorico' => $cajaActual->total_teorico_esperado,
+            ]);
+        }
+
+        return response()->json(['activo' => false]);
+    }
+
+    /**
+     * PASO 1: Apertura de Caja (Retorna JSON para tu JavaScript)
      */
     public function aperturar(Request $request)
     {
@@ -52,32 +66,31 @@ class ArqueoController extends Controller
             'monto_apertura' => 'required|numeric|min:0',
         ]);
 
-        // Regla: No abrir si ya hay una caja activa hoy
-        if ($this->cajaService->tieneCajaAbiertaHoy()) {
-            return redirect()->back()->with('error', 'Ya existe una caja abierta para el día de hoy.');
-        }
-
-        // Regla: No abrir si hay una caja olvidada sin cerrar
-        if ($this->cajaService->tieneCajaOlvidadaAbierta()) {
-            return redirect()->back()->with('error', 'No puedes abrir una nueva caja porque hay una sesión anterior sin cerrar.');
+        if ($this->cajaService->tieneCajaAbiertaHoy() || $this->cajaService->tieneCajaOlvidadaAbierta()) {
+            return response()->json([
+                'res' => false,
+                'message' => 'Ya existe una sesión de caja activa en el sistema.'
+            ], 422);
         }
 
         $estado = Estado::where("nombre_estado", "ACTIVA")->first();
 
-        // Crear la nueva sesión de caja
         CajaSesion::create([
             'id_usuario' => Auth::id(),
             'fecha_apertura' => Carbon::now(),
             'monto_apertura' => $request->monto_apertura,
-            'total_teorico_esperado' => $request->monto_apertura, // Inicia igual al monto de apertura
-            'id_estado' => $estado->id_estado, // 1 = ACTIVA (Asegúrate de que este ID coincida con tu tabla 'estados')
+            'total_teorico_esperado' => $request->monto_apertura,
+            'id_estado' => $estado->id_estado,
         ]);
 
-        return redirect()->route('arqueo')->with('success', '¡Caja aperturada con éxito! Los módulos de facturación y compras ya están disponibles.');
+        return response()->json([
+            'res' => true,
+            'message' => '¡Excelente! Caja abierta con éxito.'
+        ]);
     }
 
     /**
-     * PASO 3: Movimientos Manuales (Ingresos o Egresos Extra de Efectivo)
+     * PASO 3: Movimientos Manuales
      */
     public function guardarMovimiento(Request $request)
     {
@@ -88,19 +101,14 @@ class ArqueoController extends Controller
         ]);
 
         $estado = Estado::where("nombre_estado", "ACTIVA")->first();
-
-        // Buscamos cuál es la caja activa a la que le afectará el movimiento
         $caja = $this->cajaService->obtenerCajaActivaHoy() ??
             CajaSesion::where('id_estado', $estado->id_estado)->whereNull('fecha_cierre')->first();
 
         if (!$caja) {
-            return $this->success('No hay ninguna caja abierta para registrar movimientos.');
+            return response()->json(['res' => false, 'message' => 'No hay ninguna caja abierta.'], 422);
         }
 
-        // Usamos una Transacción DB para asegurar que se guarde el movimiento y se actualice el teórico de la caja simultáneamente
         DB::transaction(function () use ($request, $caja) {
-
-            // 1. Guardar el movimiento manual
             CajaMovimiento::create([
                 'id_apertura' => $caja->id_apertura,
                 'tipo' => $request->tipo,
@@ -108,7 +116,6 @@ class ArqueoController extends Controller
                 'concepto' => strtoupper($request->concepto),
             ]);
 
-            // 2. Recalcular y actualizar los totales en la sesión de caja
             if ($request->tipo === 'INGRESO') {
                 $caja->total_entradas_manuales += $request->monto;
                 $caja->total_teorico_esperado += $request->monto;
@@ -116,45 +123,45 @@ class ArqueoController extends Controller
                 $caja->total_salidas_manuales += $request->monto;
                 $caja->total_teorico_esperado -= $request->monto;
             }
-
             $caja->save();
         });
 
-        return $this->success('Movimiento registrado correctamente y balance actualizado');
+        return response()->json(['res' => true, 'message' => 'Movimiento registrado correctamente y balance actualizado']);
     }
 
     /**
-     * PASO 4: Arqueo y Cierre de Caja (Fin del Turno)
+     * PASO 4: Arqueo y Cierre (Homologado con las variables de tu JS)
      */
     public function cerrar(Request $request)
     {
+        // CORRECCIÓN: Validamos las variables exactamente como las manda el JS
         $request->validate([
-            'id_apertura' => 'required|exists:caja_sesiones,id_apertura',
-            'total_efectivo_contado' => 'required|numeric|min:0',
-            'observaciones_cierre' => 'nullable|string',
+            'id_caja_sesion' => 'required|exists:caja_sesiones,id_apertura',
+            'total_fisico' => 'required|numeric|min:0',
+            'observaciones' => 'nullable|string',
         ]);
-        $estado = Estado::where("nombre_estado", "ACTIVA")->first();
 
-        $caja = CajaSesion::findOrFail($request->id_apertura);
+        $estadoActiva = Estado::where("nombre_estado", "ACTIVA")->first();
+        $caja = CajaSesion::findOrFail($request->id_caja_sesion);
 
-        if ($caja->id_estado != $estado->id_estado) {
-            return redirect()->back()->with('error', 'Esta caja ya se encuentra cerrada.');
+        if ($caja->id_estado != $estadoActiva->id_estado) {
+            return response()->json(['res' => false, 'message' => 'Esta caja ya se encuentra cerrada.'], 422);
         }
 
-        // Calcular la diferencia final (Físico Contado menos el Teórico del Sistema)
-        $diferencia = $request->total_efectivo_contado - $caja->total_teorico_esperado;
-
+        $diferencia = $request->total_fisico - $caja->total_teorico_esperado;
         $estadoCerrada = Estado::where("nombre_estado", "CERRADA")->first();
 
-        // Cerrar la caja permanentemente
         $caja->update([
             'fecha_cierre' => Carbon::now(),
-            'total_efectivo_contado' => $request->total_efectivo_contado,
+            'total_efectivo_contado' => $request->total_fisico,
             'diferencia_final' => $diferencia,
-            'observaciones_cierre' => strtoupper($request->observaciones_cierre),
-            'id_estado' => $estadoCerrada->id_estado, // 2 = CERRADA (Asegúrate de que este ID coincida con tu tabla 'estados')
+            'observaciones_cierre' => $request->observaciones ? strtoupper($request->observaciones) : null,
+            'id_estado' => $estadoCerrada->id_estado,
         ]);
 
-        return redirect()->route('arqueo')->with('success', 'La caja ha sido arqueada y cerrada exitosamente. Turno finalizado.');
+        return response()->json([
+            'res' => true,
+            'message' => 'La caja ha sido arqueada y cerrada exitosamente.'
+        ]);
     }
 }
