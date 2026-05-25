@@ -11,6 +11,7 @@
     <title>{{ config('app.name', 'Laravel') }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- App favicon -->
+    <link rel="shortcut icon" href="{{asset('/images/logos/log_empresa.png') }}">
 
     <!--Swiper slider css-->
     <link href="{{asset("/css/swiper-bundle.min.css")}}" rel="stylesheet" type="text/css"/>
@@ -258,22 +259,22 @@
             <!-- Dark Logo-->
             <a href="index.html" class="logo logo-dark">
                     <span class="logo-sm">
-                        <img loading="lazy" id="menu-logo" src="{{ asset("images/cash-machine.png") }}" class=""
+                        <img loading="lazy" id="menu-logo" src="{{ asset("images/logos/log_empresa.png") }}" class=""
                              width="50">
                     </span>
                 <span class="logo-lg">
-                        <img loading="lazy" id="menu-logo" src="{{ asset("images/cash-machine.png") }}" class=""
+                        <img loading="lazy" id="menu-logo" src="{{ asset("images/logos/log_empresa.png") }}" class=""
                              width="50">
                     </span>
             </a>
             <!-- Light Logo-->
             <a href="javascript:void(0)" class="logo logo-light">
                     <span class="logo-sm">
-                        <img loading="lazy" id="menu-logo" src="{{ asset("images/cash-machine.png") }}" class="" width="50">
+                        <img loading="lazy" id="menu-logo" src="{{ asset("images/logos/log_empresa.png") }}" class="" width="60">
                     </span>
                 <span class="logo-lg">
-                        <img loading="lazy" id="menu-logo" src="{{ asset("images/cash-machine.png") }}" class=""
-                             width="80">
+                        <img loading="lazy" id="menu-logo" src="{{ asset("images/logos/log_empresa.png") }}" class=""
+                             width="200">
                     </span>
             </a>
             <button type="button" class="btn btn-sm p-0 fs-20 header-item float-end btn-vertical-sm-hover"

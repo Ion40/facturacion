@@ -6,13 +6,15 @@
     $items   = $data['items'] ?? [];
     $totales = $data['totales'] ?? [];
     $esAnulada = (strtoupper($factura['estado'] ?? '') === 'ANULADA');
+
+    // Definir el número de copias (por defecto 1 si no se envía)
+    $copias = $data['copias'] ?? 1;
 @endphp
 
-<div class="ticket-wrapper">
+<div class="print-container">
     <style>
-        /* Estilos específicos de impresión térmica */
         .ticket-wrapper {
-            width: 76mm; /* Optimizado para papel de 80mm */
+            width: 76mm;
             margin: 0 auto;
             padding: 5px;
             font-family: 'Courier New', Courier, monospace;
@@ -21,188 +23,172 @@
             color: #000;
         }
 
+        .page-break {
+            page-break-after: always;
+            break-after: page;
+        }
+
+        .print-container > .page-break:last-child {
+            page-break-after: auto;
+            break-after: auto;
+        }
+
         .text-center { text-align: center; }
         .text-right { text-align: right; }
+        .text-left { text-align: left; }
         .bold { font-weight: bold; }
 
         .ticket-header { margin-bottom: 10px; }
+        .header-logo-top-left { text-align: left; margin-bottom: 8px; }
+        .header-logo-top-left img { width: 90px; height: auto; filter: grayscale(100%) contrast(120%); }
+        .header-text { text-align: center; }
         .ticket-title { font-size: 11pt; font-weight: bold; }
 
-        .info-table, .items-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 5px;
-        }
-
+        .info-table, .items-table { width: 100%; border-collapse: collapse; margin-top: 5px; }
         .info-table td { font-size: 8.5pt; vertical-align: top; }
+        .items-table th { border-bottom: 1px dashed #000; font-size: 8.5pt; padding: 3px 0; }
+        .items-table td { padding: 4px 0; font-size: 8.5pt; vertical-align: top; }
+        .divider { border-top: 1px dashed #000; margin: 6px 0; }
+        .banner-estado { border: 1px solid #000; padding: 4px; margin: 5px 0; font-size: 10pt; font-weight: bold; }
+        .banner-anulado { background-color: #000; color: #fff; }
+        .totals-container { width: 100%; margin-top: 5px; }
+        .totals-container td { padding: 2px 0; }
 
-        .items-table th {
-            border-bottom: 1px dashed #000;
-            font-size: 8.5pt;
-            padding: 3px 0;
-        }
-
-        .items-table td {
-            padding: 4px 0;
-            font-size: 8.5pt;
-            vertical-align: top;
-        }
-
-        .divider {
-            border-top: 1px dashed #000;
-            margin: 6px 0;
-        }
-
-        .banner-estado {
-            border: 1px solid #000;
-            padding: 4px;
-            margin: 5px 0;
-            font-size: 10pt;
-            font-weight: bold;
-        }
-
-        .banner-anulado {
-            background-color: #000;
-            color: #fff;
-        }
-
-        .totals-container {
-            width: 100%;
-            margin-top: 5px;
-        }
-
-        .totals-container td {
-            padding: 2px 0;
-        }
-
-        /* Ocultar elementos innecesarios al imprimir en papel físico */
         @media print {
-            body * {
-                visibility: hidden;
-            }
-            .ticket-wrapper, .ticket-wrapper * {
-                visibility: visible;
-            }
-            .ticket-wrapper {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 100%;
-            }
-            .no-print {
-                display: none !important;
-            }
+            body * { visibility: hidden; }
+            .print-container, .print-container * { visibility: visible; }
+            .print-container { position: absolute; left: 0; top: 0; width: 100%; }
+            .no-print { display: none !important; }
         }
     </style>
 
-    <!-- ENCABEZADO DE LA EMPRESA -->
-    <div class="ticket-header text-center">
-        <div class="ticket-title">{{ strtoupper($empresa['nombre']) }}</div>
-        <div>{{ $empresa['direccion'] }}</div>
-        @if($empresa['ruc']) <div>RUC: {{ $empresa['ruc'] }}</div> @endif
-        @if($empresa['telefono']) <div>TEL: {{ $empresa['telefono'] }}</div> @endif
-    </div>
+    @for ($i = 1; $i <= $copias; $i++)
 
-    <div class="divider"></div>
+        <div class="ticket-wrapper page-break">
+            <!-- ENCABEZADO DE LA EMPRESA -->
+            <div class="ticket-header">
+                <div class="header-logo-top-left">
+                    <img src="{{ asset('/images/logos/log_empresa.png') }}" alt="Logo">
+                </div>
+                <div class="header-text">
+                    <div class="ticket-title">{{ strtoupper($empresa['empresa_nombre'] ?? 'EMPRESA') }}</div>
+                    @if(!empty($empresa['nombre'])) <div>{{ $empresa['nombre'] }}</div> @endif
+                    <div>{{ $empresa['direccion'] ?? '' }}</div>
+                    @if(!empty($empresa['telefono'])) <div>TEL: {{ $empresa['telefono'] }}</div> @endif
+                </div>
+            </div>
 
-    <!-- DATOS DE LA VENTA -->
-    <table class="info-table">
-        <tr>
-            <td class="bold" style="width: 35%;">FACTURA:</td>
-            <td>{{ $factura['numero'] }}</td>
-        </tr>
-        <tr>
-            <td class="bold">FECHA:</td>
-            <td>{{ $factura['fecha'] }}</td>
-        </tr>
-        <tr>
-            <td class="bold">CLIENTE:</td>
-            <td>{{ $factura['cliente'] }}</td>
-        </tr>
-        <tr>
-            <td class="bold">LISTA REF:</td>
-            <td>{{ $factura['lista_precios'] }}</td>
-        </tr>
-    </table>
+            <!-- INDICADOR DE ORIGINAL / COPIA -->
+            <div class="text-center" style="font-size: 9.5pt; font-weight: bold; margin-top: -2px; margin-bottom: 5px;">
+                *** {{ $i === 1 ? 'ORIGINAL' : 'COPIA' }} ***
+            </div>
 
-    <!-- BANNER DINÁMICO DE ESTADO DE LA FACTURA -->
-    <div class="text-center banner-estado {{ $esAnulada ? 'banner-anulado' : '' }}">
-        *** {{ $esAnulada ? 'FACTURA ANULADA' : 'COMPROBANTE ORIGINAL' }} ***
-    </div>
+            <div class="divider"></div>
 
-    <div class="divider"></div>
+            <!-- DATOS DE LA VENTA -->
+            <table class="info-table">
+                <tr>
+                    <td class="bold" style="width: 35%;">FACTURA:</td>
+                    <td>{{ $factura['numero'] }}</td>
+                </tr>
+                <tr>
+                    <td class="bold">FECHA:</td>
+                    <td>{{ $factura['fecha'] }}</td>
+                </tr>
+                <tr>
+                    <td class="bold">CLIENTE:</td>
+                    <td>{{ $factura['cliente'] }}</td>
+                </tr>
+                <tr>
+                    <td class="bold">LISTA REF:</td>
+                    <td>{{ $factura['lista_precios'] }}</td>
+                </tr>
+                <tr>
+                    <td class="bold">USUARIO:</td>
+                    <td> {{ $factura['facturador'] }}</td>
+                </tr>
+            </table>
 
-    <!-- DESGLOSE DE PRODUCTOS (VENTAS_DETALLE) -->
-    <table class="items-table">
-        <thead>
-        <tr>
-            <th class="text-left" style="width: 45%;">DESCRIPCIÓN</th>
-            <th class="text-right" style="width: 15%;">CANT</th>
-            <th class="text-right" style="width: 20%;">P.UNIT</th>
-            <th class="text-right" style="width: 20%;">TOTAL</th>
-        </tr>
-        </thead>
-        <tbody>
-        @foreach($items as $item)
-            <tr>
-                <td class="text-left">
-                    {{ $item['descripcion'] }}
-                    <span style="font-size: 7.5pt; display:block; color:#444;">Cod: {{ $item['codigo'] }}</span>
-                </td>
-                <td class="text-right">{{ number_format($item['cantidad'], 2) }}</td>
-                <td class="text-right">{{ number_format($item['precio'], 2) }}</td>
-                <td class="text-right bold">{{ number_format($item['total'], 2) }}</td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
+            <!-- BANNER DINÁMICO DE ESTADO DE LA FACTURA -->
+            <div class="text-center banner-estado {{ $esAnulada ? 'banner-anulado' : '' }}">
+                @if($esAnulada)
+                    *** FACTURA ANULADA ***
+                @else
+                    *** {{ $i === 1 ? 'COMPROBANTE ORIGINAL' : 'COMPROBANTE COPIA' }} ***
+                @endif
+            </div>
 
-    <div class="divider"></div>
+            <div class="divider"></div>
 
-    <!-- SECCIÓN DE TOTALES -->
-    <table class="totals-container">
-        <tr>
-            <td style="width: 50%;"></td>
-            <td class="text-left" style="width: 25%;">SUBTOTAL:</td>
-            <td class="text-right bold" style="width: 25%;">{{ number_format($totales['subtotal'], 2) }}</td>
-        </tr>
-        <tr style="font-size: 10.5pt;">
-            <td></td>
-            <td class="text-left bold">TOTAL:</td>
-            <td class="text-right bold" style="border-top: 1px solid #000; padding-top: 2px;">
-                C${{ number_format($totales['total_pagar'], 2) }}
-            </td>
-        </tr>
-    </table>
+            <!-- DESGLOSE DE PRODUCTOS -->
+            <table class="items-table">
+                <thead>
+                <tr>
+                    <th class="text-left" style="width: 45%;">DESCRIPCIÓN</th>
+                    <th class="text-right" style="width: 15%;">CANT</th>
+                    <th class="text-right" style="width: 20%;">P.UNIT</th>
+                    <th class="text-right" style="width: 20%;">TOTAL</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach($items as $item)
+                    <tr>
+                        <td class="text-left">
+                            {{ $item['descripcion'] }}
+                            <span style="font-size: 7.5pt; display:block; color:#444;">Cod: {{ $item['codigo'] }}</span>
+                        </td>
+                        <td class="text-right">{{ number_format($item['cantidad'], 2) }}</td>
+                        <td class="text-right">{{ number_format($item['precio'], 2) }}</td>
+                        <td class="text-right bold">{{ number_format($item['total'], 2) }}</td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
 
-    <div class="divider"></div>
+            <div class="divider"></div>
 
-    <!-- DATOS DE AUDITORÍA DE INVENTARIO -->
-    <table class="info-table" style="font-size: 8pt;">
-        <tr>
-            <td class="bold" style="width: 55%;">TOTAL UNIDADES ENTREGADAS:</td>
-            <td class="text-right">{{ number_format($factura['total_unidades'], 2) }}</td>
-        </tr>
-        <tr>
-            <td class="bold">CANTIDAD DE ÍTEMS:</td>
-            <td class="text-right">{{ $factura['total_items'] }}</td>
-        </tr>
-    </table>
+            <!-- SECCIÓN DE TOTALES -->
+            <table class="totals-container">
+                <tr>
+                    <td style="width: 50%;"></td>
+                    <td class="text-left" style="width: 25%;">SUBTOTAL:</td>
+                    <td class="text-right bold" style="width: 25%;">{{ number_format($totales['subtotal'], 2) }}</td>
+                </tr>
+                <tr style="font-size: 10.5pt;">
+                    <td></td>
+                    <td class="text-left bold">TOTAL:</td>
+                    <td class="text-right bold" style="border-top: 1px solid #000; padding-top: 2px;">
+                        C${{ number_format($totales['total_pagar'], 2) }}
+                    </td>
+                </tr>
+            </table>
 
-    <div class="divider"></div>
+            <div class="divider"></div>
 
-    <!-- PIE DE PÁGINA -->
-    <div class="text-center" style="margin-top: 8px; font-size: 8.5pt;">
-        <div>Facturado por: {{ $factura['facturador'] }}</div>
-        <div style="margin-top: 10px; font-weight: bold;">
-            {{ $esAnulada ? 'MOVIMIENTO DE INVENTARIO REVERTIDO' : '¡GRACIAS POR SU PREFERENCIA!' }}
+            <!-- DATOS DE AUDITORÍA -->
+            <table class="info-table" style="font-size: 8pt;">
+                <tr>
+                    <td class="bold" style="width: 55%;">TOTAL UNIDADES ENTREGADAS:</td>
+                    <td class="text-right">{{ number_format($factura['total_unidades'], 2) }}</td>
+                </tr>
+                <tr>
+                    <td class="bold">CANTIDAD DE ÍTEMS:</td>
+                    <td class="text-right">{{ $factura['total_items'] }}</td>
+                </tr>
+            </table>
+
+            <div class="divider"></div>
+
+            <!-- PIE DE PÁGINA -->
+            <div class="text-center" style="margin-top: 8px; font-size: 8.5pt;">
+                <div style="margin-top: 10px; font-weight: bold;">
+                    {{ $esAnulada ? 'MOVIMIENTO DE INVENTARIO REVERTIDO' : '¡GRACIAS POR SU COMPRA!' }}
+                </div>
+                <div style="margin-top: 6px; font-weight: bold;">
+                    ¡CALIDAD A SU MESA!
+                </div>
+            </div>
         </div>
 
-        <!--<div style="margin-top: 35px;">
-            <div>_______________________________</div>
-            <div style="font-size: 7.5pt; margin-top: 3px;">
-                {{ $esAnulada ? 'FIRMA AUTORIZACIÓN ANULADO' : 'FIRMA CONFORME RECEPCIÓN' }}
-            </div>
-        </div>-->
-    </div>
+    @endfor
 </div>

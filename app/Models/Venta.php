@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Venta extends Model
 {
@@ -24,6 +25,7 @@ class Venta extends Model
         'id_lista_aplicada',
         'id_usuario',
         'id_estado',
+        'id_apertura',
         'total_venta',
         'fecha_venta',
     ];
@@ -33,6 +35,11 @@ class Venta extends Model
         'total_venta' => 'decimal:2',
         'fecha_venta' => 'datetime',
     ];
+
+    public function sesionCaja(): BelongsTo
+    {
+        return $this->belongsTo(CajaSesion::class, 'id_apertura', 'id_apertura');
+    }
 
     /**
      * Una venta se generó aplicando una lista de precios específica

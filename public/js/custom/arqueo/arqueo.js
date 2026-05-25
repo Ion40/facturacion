@@ -1,4 +1,3 @@
-// Variables globales de control local
 let cacheCajaTeorica = {
     monto_apertura: 0.00,
     ventas_efectivo: 0.00,
@@ -11,7 +10,6 @@ document.addEventListener("DOMContentLoaded", function () {
     verificarEstadoCajaAlInicio();
 });
 
-// 1. Consultar estado actual de la caja al servidor
 function verificarEstadoCajaAlInicio() {
     fetch(urlObtenerEstadoCaja, {
         method: 'GET',
@@ -40,29 +38,28 @@ function inyectarDatosTeoricosPantalla() {
     document.getElementById('resumen_ventas_efectivo').innerText = `C$ ${cacheCajaTeorica.ventas_efectivo.toFixed(2)}`;
     document.getElementById('resumen_total_teorico').innerText = `C$ ${cacheCajaTeorica.total_teorico.toFixed(2)}`;
 
-    // Cambiar alerta de estado
     const alertBox = document.getElementById('alert_estado_caja');
     alertBox.className = "alert alert-success border border-dashed border-success d-flex align-items-center p-3 rounded-2 mb-3";
     document.getElementById('badge_estado_texto').className = "badge bg-success-subtle text-success badge-border text-uppercase ms-1 fs-10";
     document.getElementById('badge_estado_texto').innerText = "Caja Abierta y Operativa";
 
-    const txtAccion = alertBox.querySelector('.flex-grow-1 span:last-child');
-    txtAccion.className = "ms-2 text-muted fs-12 d-block d-sm-inline text-success";
-    txtAccion.innerText = "Registrando flujos de dinero en tiempo real.";
-
     document.getElementById('btn_accion_rapida').style.display = 'none';
     document.getElementById('btn_procesar_cierre').classList.remove('disabled');
+
+    // CORRECCIÓN: Desbloqueamos los campos numéricos al detectar caja activa
+    document.querySelectorAll('.input-cantidad-dinero').forEach(input => input.disabled = false);
+    document.getElementById('observaciones_cierre').disabled = false;
 
     calcularArqueoFisico();
 }
 
 function ajustarInterfazCajaCerrada() {
-    // Bloquear inputs si la caja no está abierta
     document.querySelectorAll('.input-cantidad-dinero').forEach(input => input.disabled = true);
     document.getElementById('observaciones_cierre').disabled = true;
+    document.getElementById('btn_procesar_cierre').classList.add('disabled');
+    document.getElementById('btn_accion_rapida').style.display = 'block';
 }
 
-// 2. Controladores del Modal de Apertura
 function abrirModalApertura() {
     const modal = new bootstrap.Modal(document.getElementById('modalAperturaCaja'));
     modal.show();
@@ -89,19 +86,20 @@ function ejecutarAperturaCaja() {
         .then(response => response.json())
         .then(data => {
             if (data.res === true) {
-                bootstrap.Modal.getInstance(document.getElementById('modalAperturaCaja')).hide();
-                Swal.fire('¡Caja Abierta!', data.message, 'success');
-                // Habilitar controles
-                document.querySelectorAll('.input-cantidad-dinero').forEach(input => input.disabled = false);
-                document.getElementById('observaciones_cierre').disabled = false;
-                verificarEstadoCajaAlInicio();
+                // Cerrar modal de forma limpia usando Vanilla JS
+                const modalEl = document.getElementById('modalAperturaCaja');
+                const modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+                modalInstance.hide();
+
+                Swal.fire('¡Caja Abierta!', data.message, 'success').then(() => {
+                    verificarEstadoCajaAlInicio();
+                });
             } else {
                 Swal.fire('Error', data.message, 'error');
             }
-        });
+        }).catch(err => Swal.fire('Error', 'No se pudo procesar la solicitud.', 'error'));
 }
 
-// 3. Cálculos Dinámicos Matemáticos en Caliente
 function calcularArqueoFisico() {
     let totalEfectivoContado = 0;
     const filas = document.querySelectorAll('#tabla_desglose_efectivo tbody tr');
@@ -118,16 +116,11 @@ function calcularArqueoFisico() {
         totalEfectivoContado += subtotalFila;
 
         labelSubtotal.innerText = `C$ ${subtotalFila.toFixed(2)}`;
-        if (subtotalFila > 0) {
-            labelSubtotal.className = "text-end fw-bold text-dark fs-13 label-subtotal-dinero";
-        } else {
-            labelSubtotal.className = "text-end fw-bold text-muted fs-13 label-subtotal-dinero";
-        }
+        labelSubtotal.className = subtotalFila > 0 ? "text-end fw-bold text-dark fs-13 label-subtotal-dinero" : "text-end fw-bold text-muted fs-13 label-subtotal-dinero";
     });
 
     document.getElementById('label_total_efectivo_conteo').innerText = `C$ ${totalEfectivoContado.toFixed(2)}`;
 
-    // Calcular Diferencia contra el Teórico del Sistema
     if (cacheCajaTeorica.estado === 'ABIERTA') {
         const diferencia = totalEfectivoContado - cacheCajaTeorica.total_teorico;
         const contenedorResultado = document.getElementById('wrapper_resultado_arqueo');
@@ -155,12 +148,6 @@ function calcularArqueoFisico() {
     }
 }
 
-function limpiarFormularioArqueo() {
-    document.querySelectorAll('.input-cantidad-dinero').forEach(input => input.value = 0);
-    calcularArqueoFisico();
-}
-
-// 4. Procesar el Cierre Estructural
 function procesarCierreCaja() {
     const desgloseMonetario = [];
     document.querySelectorAll('#tabla_desglose_efectivo tbody tr').forEach(fila => {
@@ -173,15 +160,15 @@ function procesarCierreCaja() {
         }
     });
 
-    const totalFisico = parseFloat(document.getElementById('label_total_efectivo_conteo').innerText.replace('C$ ', ''));
+    const totalFisico = parseFloat(document.getElementById('label_total_efectivo_conteo').innerText.replace('C$ ', '').replace(/,/g, ''));
     const observaciones = document.getElementById('observaciones_cierre').value.trim();
 
     Swal.fire({
         title: '¿Confirmar Cierre de Caja?',
-        text: "Esta acción bloqueará los movimientos del día y emitirá el reporte z de arqueo final.",
+        text: "Esta acción bloqueará los movimientos del día y finalizará el turno actual.",
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonText: 'Sí, Bloquear y Cerrar',
+        confirmButtonText: 'Sí, Cerrar Caja',
         cancelButtonText: 'Cancelar',
         customClass: { confirmButton: 'btn btn-danger me-2', cancelButton: 'btn btn-light' },
         buttonsStyling: false
@@ -197,7 +184,6 @@ function procesarCierreCaja() {
                 body: JSON.stringify({
                     id_caja_sesion: cacheCajaTeorica.id_caja_sesion,
                     total_fisico: totalFisico,
-                    total_teorico: cacheCajaTeorica.total_teorico,
                     observaciones: observaciones,
                     desglose: desgloseMonetario
                 })
@@ -211,7 +197,7 @@ function procesarCierreCaja() {
                     } else {
                         Swal.fire('Error al Cerrar', data.message, 'error');
                     }
-                });
+                }).catch(err => Swal.fire('Error', 'No se pudo procesar el cierre.', 'error'));
         }
     });
 }

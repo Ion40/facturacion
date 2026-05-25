@@ -9,6 +9,7 @@ use App\Models\Estado;
 use App\Models\MovimientoInventario;
 use App\Models\Producto;
 use App\Models\UnidadesMedida;
+use App\Services\CajaService;
 use App\Services\CodigoProductoService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,6 +18,14 @@ use Laravel\Reverb\Loggers\Log;
 
 class CompraController extends Controller
 {
+    protected $cajaService; // <-- PROPIEDAD AGREGADA
+
+    // Constructor inyectando el CajaService
+    public function __construct(CajaService $cajaService)
+    {
+        $this->cajaService = $cajaService;
+    }
+
     public function index()
     {
         $categorias = Categoria::all();
@@ -32,6 +41,12 @@ class CompraController extends Controller
             'productos' => 'required|array|min:1'
         ]);
 
+        // 1. Validar la existencia de una caja abierta para poder realizar egresos
+        $caja = $this->cajaService->obtenerCajaActivaHoy();
+        if (!$caja) {
+            return $this->error("No se puede registrar la compra porque no hay una sesión de caja abierta para justificar el egreso.");
+        }
+
         DB::beginTransaction();
 
         try {
@@ -44,6 +59,7 @@ class CompraController extends Controller
                  'proveedor_nombre' => $request->proveedor_nombre ?? 'PROVEEDOR GENERAL',
                  'id_estado' => $activo->id_estado,
                  'id_usuario' => Auth::id() ?? 1,
+                 'id_apertura' => $caja->id_apertura
                  // Otros campos necesarios
              ]);
 
@@ -119,6 +135,10 @@ class CompraController extends Controller
                      'created_at'      => now()
                  ]);
              }
+
+            // 3. AFECTACIÓN FINANCIERA: Restar el costo total del dinero físico del sistema
+            $caja->total_teorico_esperado -= $request->total_compra;
+            $caja->save();
 
              DB::commit();
 
