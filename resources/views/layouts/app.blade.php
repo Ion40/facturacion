@@ -343,6 +343,13 @@
                             <span>Registrar Compras</span>
                         </a>
                     </li>
+                    <li class="menu-title"><span data-key="t-Arqueo">Arqueo</span></li>
+                    <li class="nav-item">
+                        <a data-key="t-arqueo-caja" class="nav-link menu-link" href="{{ route('arqueo') }}">
+                            <i class="ri-money-cny-box-line"></i>
+                            <span>Arqueo</span>
+                        </a>
+                    </li>
                 </ul>
             </div>
             <!-- Sidebar -->

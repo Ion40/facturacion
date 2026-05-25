@@ -17,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\CheckPasswordChange::class,
         ]);
+        $middleware->alias([
+            // Añadimos nuestro protector de caja
+            'caja.activa' => \App\Http\Middleware\VerificarCajaAbierta::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

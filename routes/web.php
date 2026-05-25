@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ArqueoController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\CompraController;
 use App\Http\Controllers\ConfiguracionController;
@@ -69,21 +70,29 @@ Route::middleware('auth')->group(function () {
         Route::match(['post', 'put'],'/guardarProducto', 'guardarProducto')->name("productos.guardarProducto");
     });
 
-    Route::prefix('Ventas')->controller(VentaController::class)->group(function () {
-        Route::get('/', 'index')->name("ventas");
-        Route::get('/listaVentas', 'listaVentas')->name("ventas.listaVentas");
-        Route::get('/obtenerListaPrecios', 'obtenerListaPrecios')->name("ventas.obtenerListaPrecios");
-        Route::get('/obtenerProductosPorLista', 'obtenerProductosPorLista')->name("ventas.obtenerProductosPorLista");
-        Route::post('/procesarVenta', 'procesarVenta')->name("ventas.procesarVenta");
+    // RUTAS BLINDADAS: Nadie puede facturar ni comprar si la caja no está abierta hoy
+    Route::middleware(['caja.activa'])->group(function () {
+        Route::prefix('Ventas')->controller(VentaController::class)->group(function () {
+            Route::get('/', 'index')->name("ventas");
+            Route::get('/listaVentas', 'listaVentas')->name("ventas.listaVentas");
+            Route::get('/obtenerListaPrecios', 'obtenerListaPrecios')->name("ventas.obtenerListaPrecios");
+            Route::get('/obtenerProductosPorLista', 'obtenerProductosPorLista')->name("ventas.obtenerProductosPorLista");
+            Route::post('/procesarVenta', 'procesarVenta')->name("ventas.procesarVenta");
 
-        Route::get('/mostrarVentas', 'mostrarVentas')->name("ventas.mostrarVentas");
-        Route::get('/detalle_ventas/{id}', 'obtenerDetallesVenta')->name("ventas.obtenerDetallesVenta");
-        Route::post('/anularVenta/{id}', 'anularVenta')->name("ventas.anularVenta");
-        Route::post('/previsualizarTicket/{id}', 'previsualizarTicket')->name("ventas.previsualizarTicket");
+            Route::get('/mostrarVentas', 'mostrarVentas')->name("ventas.mostrarVentas");
+            Route::get('/detalle_ventas/{id}', 'obtenerDetallesVenta')->name("ventas.obtenerDetallesVenta");
+            Route::post('/anularVenta/{id}', 'anularVenta')->name("ventas.anularVenta");
+            Route::post('/previsualizarTicket/{id}', 'previsualizarTicket')->name("ventas.previsualizarTicket");
+        });
+
+        Route::prefix('Compras')->controller(CompraController::class)->group(function () {
+            Route::get('/', 'index')->name("compras");
+            Route::post('/guardarCompra', 'guardarCompra')->name("compras.guardarCompra");
+        });
+
     });
 
-    Route::prefix('Compras')->controller(CompraController::class)->group(function () {
-        Route::get('/', 'index')->name("compras");
-        Route::post('/guardarCompra', 'guardarCompra')->name("compras.guardarCompra");
+    Route::prefix('Arqueo')->controller(ArqueoController::class)->group(function () {
+        Route::get('/', 'index')->name("arqueo");
     });
 });
