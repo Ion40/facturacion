@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany; // <-- Asegúrate de importar esto
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -16,6 +16,7 @@ class User extends Authenticatable
     protected $table = 'usuarios';
 
     protected $primaryKey = 'id_usuario';
+
     protected $fillable = [
         'nombre',
         'login_user',
@@ -34,7 +35,13 @@ class User extends Authenticatable
         'require_password_change' => 'boolean',
     ];
 
-
+    /**
+     * RELACIÓN AGREGADA: Un usuario puede tener muchas sesiones de caja
+     */
+    public function cajaSesiones(): HasMany
+    {
+        return $this->hasMany(CajaSesion::class, 'id_usuario', 'id_usuario');
+    }
 
     public function estado(): BelongsTo
     {
@@ -44,9 +51,8 @@ class User extends Authenticatable
     public function getAvatarColorAttribute() {
         $colors = ['primary', 'success', 'info', 'danger', 'secondary', 'warning'];
 
-        // Usamos el ID para determinar el índice.
-        // Si el ID es nulo (usuario no guardado), devolvemos el primero por defecto.
-        $index = $this->id ? ($this->id % count($colors)) : 0;
+        // CORRECCIÓN: Se cambió $this->id por $this->id_usuario para respetar tu PK
+        $index = $this->id_usuario ? ($this->id_usuario % count($colors)) : 0;
 
         return $colors[$index];
     }
@@ -57,10 +63,8 @@ class User extends Authenticatable
         $initials = '';
 
         if (count($names) >= 2) {
-            // Toma la primera letra del primer nombre y del primer apellido
             $initials = strtoupper(substr($names[0], 0, 1) . substr($names[1], 0, 1));
         } else {
-            // Si solo tiene un nombre, toma las dos primeras letras
             $initials = strtoupper(substr($this->nombre, 0, 2));
         }
 

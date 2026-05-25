@@ -27,6 +27,26 @@ class DatabaseSeeder extends Seeder
             ['categoria' => 'general']
         );
 
+        Estado::updateOrCreate(
+            ['nombre_estado' => 'FACTURADA'],
+            ['categoria' => 'ventas']
+        );
+
+        Estado::updateOrCreate(
+            ['nombre_estado' => 'ANULADA'],
+            ['categoria' => 'ventas']
+        );
+
+        Estado::updateOrCreate(
+            ['nombre_estado' => 'ACTIVA'],
+            ['categoria' => 'arqueo']
+        );
+
+        Estado::updateOrCreate(
+            ['nombre_estado' => 'CERRADA'],
+            ['categoria' => 'arqueo']
+        );
+
         // 2. Crear Usuario Administrador por defecto
         // Buscamos por 'login_user' para evitar duplicados en la tabla 'usuarios'
         User::updateOrCreate(
