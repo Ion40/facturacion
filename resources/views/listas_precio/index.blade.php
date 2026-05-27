@@ -36,7 +36,7 @@
                 </header>
                 <div class="card-body px-4 bg-light-subtle">
                     <div class="table-responsive p-3 bg-white rounded border shadow-sm">
-                        <table class="table table-nowrap align-middle" id="tblListasPrecios">
+                        <table class="table table-striped table-nowrap align-middle" id="tblListasPrecios">
                             <thead class="table-light text-muted">
                             <tr>
                                 <th scope="col">Nombre de la Lista</th>

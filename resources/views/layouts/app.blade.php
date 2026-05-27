@@ -178,36 +178,17 @@
                                         <span
                                             class="d-none d-xl-inline-block ms-1 fw-medium user-name-text text-uppercase">{{ Auth::user()->nombre }}</span>
                                         <span class="d-none d-xl-block ms-1 fs-12 user-name-sub-text text-uppercase">
-                                            Area
+                                            {{ Auth::user()->login_user }}
                                     </span>
                                 </span>
                         </button>
                         <div class="dropdown-menu dropdown-menu-end">
                             <!-- item-->
-                            <h6 class="dropdown-header">Bienvenido {{ Auth::user()->username }}!</h6>
-                            <a class="dropdown-item" href="pages-profile.html"><i
+                            <h6 class="dropdown-header">Bienvenido {{ Auth::user()->login_user }}!</h6>
+                            <a class="dropdown-item" href="{{route('users.profile')}}"><i
                                     class="mdi mdi-account-circle text-muted fs-16 align-middle me-1"></i> <span
-                                    class="align-middle">Profile</span></a>
-                            <a class="dropdown-item" href="apps-chat.html"><i
-                                    class="mdi mdi-message-text-outline text-muted fs-16 align-middle me-1"></i>
-                                <span class="align-middle">Messages</span></a>
-                            <a class="dropdown-item" href="apps-tasks-kanban.html"><i
-                                    class="mdi mdi-calendar-check-outline text-muted fs-16 align-middle me-1"></i>
-                                <span class="align-middle">Taskboard</span></a>
-                            <a class="dropdown-item" href="pages-faqs.html"><i
-                                    class="mdi mdi-lifebuoy text-muted fs-16 align-middle me-1"></i> <span
-                                    class="align-middle">Help</span></a>
+                                    class="align-middle">Perfil</span></a>
                             <div class="dropdown-divider"></div>
-                            <a class="dropdown-item" href="pages-profile.html"><i
-                                    class="mdi mdi-wallet text-muted fs-16 align-middle me-1"></i> <span
-                                    class="align-middle">Balance : <b>$5971.67</b></span></a>
-                            <a class="dropdown-item" href="pages-profile-settings.html"><span
-                                    class="badge bg-success-subtle text-success mt-1 float-end">New</span><i
-                                    class="mdi mdi-cog-outline text-muted fs-16 align-middle me-1"></i> <span
-                                    class="align-middle">Settings</span></a>
-                            <a class="dropdown-item" href="auth-lockscreen-basic.html"><i
-                                    class="mdi mdi-lock text-muted fs-16 align-middle me-1"></i> <span
-                                    class="align-middle">Lock screen</span></a>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <a class="dropdown-item" href="{{route('logout')}}" target="_blank"
@@ -283,12 +264,13 @@
             </button>
         </div>
 
-        <div id="scrollbar">
+        <div id="scrollbar" class="h-100" data-simplebar>
             <div class="container-fluid">
 
                 <div id="two-column-menu">
                 </div>
-                <ul class="navbar-nav" id="navbar-nav">
+
+                <ul class="navbar-nav pb-4" id="navbar-nav">
                     <!--<li class="nav-item">
                         <a class="nav-link menu-link" href="#menu-primer" data-bs-toggle="collapse" role="button">
                             <i class="ri-calendar-todo-fill"></i>
@@ -305,9 +287,10 @@
                             </ul>
                         </div>
                     </li>-->
+                    <li class="menu-title"><span data-key="t-Usuarios">Usuarios</span></li>
                     <li class="nav-item">
                         <a data-key="t-usuarios" class="nav-link menu-link" href="javascript:void(0);">
-                            <i class="ri-user-3-fill"></i>
+                            <i class="ri-user-3-line"></i>
                             <span>Usuarios</span>
                         </a>
                     </li>
