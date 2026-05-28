@@ -224,16 +224,19 @@ function guardarCompraSistema() {
     if (!validateField(codigo_factura_input)) return;
     if (!validateField(inputTotal)) return;
 
+    const metodoPago = document.querySelector('input[name="metodo_pago"]:checked').value;
+
     const payload = {
         codigo_factura: codigo_factura_input.value.trim(),
         proveedor_nombre: inputProveedor.value.trim(),
         total_compra: parseFloat(inputTotal.value),
+        metodo_pago: metodoPago,
         productos: carritoCompra
     };
 
     Swal.fire({
         title: '¿Confirmar Entrada?',
-        text: "Se registrará el ingreso de mercadería y la creación de nuevos productos si aplica.",
+        text: `Se registrará el ingreso de mercadería y la creación de nuevos productos si aplica en ${metodoPago} .`,
         icon: 'question',
         showCancelButton: true,
         confirmButtonClass: 'btn btn-sm btn-primary text-uppercase px-3 me-2',

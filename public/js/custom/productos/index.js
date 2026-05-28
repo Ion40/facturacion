@@ -170,16 +170,14 @@ const renderAcciones = (row) => {
     const idProducto = row.id_producto;
     const estaInactivo = row.estado?.nombre_estado?.toUpperCase() === 'INACTIVO';
 
-    // Opcion de edición condicional: solo se muestra si el producto NO está inactivo
     const opcionEditarHtml = !estaInactivo
         ? `<li>
             <a class="dropdown-item d-flex align-items-center py-2 fs-13" href="javascript:void(0);" onclick="editarProducto(${idProducto})">
                 <i class="ri-edit-2-line me-2 text-primary fs-15 align-middle"></i> Editar Producto
             </a>
            </li>`
-        : ''; // Si está inactivo, no dibuja nada
+        : '';
 
-    // Condicional dinámico para la acción de estado
     const accionEstadoHtml = estaInactivo
         ? `<li>
             <a class="dropdown-item d-flex align-items-center py-2 fs-13 text-success" href="javascript:void(0);" onclick="cambiarEstadoProducto(${idProducto}, 'ACTIVO')">
@@ -230,6 +228,7 @@ function showNewProductoModal() {
             document.getElementById("formProducto").reset();
             $("#id_categoria, #id_unidad, #id_estado").val('').trigger('change');
             document.getElementById("id_producto").value = "";
+            document.getElementById("codigo_barras").value = ""; // NUEVO: Limpia el input al cerrar modal
             document.getElementById("stock_actual").disabled = false;
 
             const containerEstado = document.getElementById("container_estado");
@@ -293,6 +292,10 @@ document.getElementById("btnGuardarProducto").addEventListener("click", async ()
             element.classList.remove("is-invalid", "is-valid");
         }
     });
+
+    // NUEVO: Capturar manualmente el código de barras ya que no posee la clase ".validate" por ser opcional
+    form_data['codigo_barras'] = document.getElementById("codigo_barras").value.trim() || null;
+    form_data['codigo'] = document.getElementById("codigo").value; // Mapear código actual
 
     if (isFormValid) {
         form_data.id_producto = id_producto.value || null;
@@ -369,6 +372,7 @@ async function editarProducto(id_producto) {
             document.getElementById("id_producto").value = prod.id_producto;
             document.getElementById("codigo").value = prod.codigo;
             document.getElementById("descripcion").value = prod.descripcion;
+            document.getElementById("codigo_barras").value = prod.codigo_barras || ""; // NUEVO: Setear el código de barras en edición
 
             $("#id_categoria").val(prod.id_categoria).trigger('change.select2');
             $("#id_unidad").val(prod.id_unidad).trigger('change.select2');
@@ -404,17 +408,9 @@ async function editarProducto(id_producto) {
     }
 }
 
-/**
- * Cambia el estado de un producto (ej. Deshabilitar a INACTIVO)
- * con confirmación visual moderna de SweetAlert2.
- *
- * @param {number} idProducto - ID del producto a modificar
- * @param {string} nuevoEstado - El estado destino (ej. 'INACTIVO')
- */
 async function cambiarEstadoProducto(idProducto, nuevoEstado) {
     if (!idProducto) return;
 
-    // Configuración dinámica del texto de confirmación según el estado deseado
     const esInactivo = nuevoEstado.toUpperCase() === 'INACTIVO';
     const swalTitle = esInactivo ? '¿Deseas deshabilitar este producto?' : '¿Deseas activar este producto?';
     const swalText = esInactivo
@@ -422,7 +418,6 @@ async function cambiarEstadoProducto(idProducto, nuevoEstado) {
         : 'El producto volverá a estar disponible en el sistema.';
     const confirmButtonClass = esInactivo ? 'btn btn-danger w-xs me-2' : 'btn btn-success w-xs me-2';
 
-    // 1. Mensaje de Confirmación previo a la acción de cambio
     const confirmacion = await Swal.fire({
         title: swalTitle,
         text: swalText,
@@ -437,10 +432,8 @@ async function cambiarEstadoProducto(idProducto, nuevoEstado) {
         buttonsStyling: false
     });
 
-    // Si el usuario cancela la acción, salimos de la función sin hacer nada
     if (!confirmacion.isConfirmed) return;
 
-    // 2. Pantalla de carga mientras se ejecuta el proceso en el servidor
     Swal.fire({
         title: 'Actualizando estado...',
         html: 'Por favor espere mientras procesamos la solicitud.',
@@ -451,8 +444,6 @@ async function cambiarEstadoProducto(idProducto, nuevoEstado) {
     });
 
     try {
-        // Asegúrate de tener definida esta variable urlCambiarEstado en tu entorno global
-        // enviando el ID del producto y el nuevo estado deseado
         const response = await fetch(cambiarEstado, {
             method: 'POST',
             headers: FETCH_HEADERS,
@@ -465,7 +456,6 @@ async function cambiarEstadoProducto(idProducto, nuevoEstado) {
         const result = await response.json();
 
         if (result.code === 200) {
-            // 3. Notificación de Éxito
             await Swal.fire({
                 icon: 'success',
                 title: '¡Proceso Completado!',
@@ -479,7 +469,6 @@ async function cambiarEstadoProducto(idProducto, nuevoEstado) {
 
     } catch (error) {
         console.error("Error al cambiar estado del producto:", error);
-        // 4. Notificación en caso de Error
         Swal.fire({
             icon: 'error',
             title: 'Error de operación',
@@ -488,20 +477,14 @@ async function cambiarEstadoProducto(idProducto, nuevoEstado) {
             buttonsStyling: false
         });
     } finally {
-        // 5. Recargar la tabla manteniendo activa la categoría en la que se encontraba el usuario
         const activeTabCat = $('.tab-filtro-categoria.active').attr('data-categoria-id') || 'todos';
         initDataTable(activeTabCat);
     }
 }
 
-/**
- * Abre el modal de Kárdex cargando dinámicamente el listado de movimientos
- * @param {number} idProducto - ID único del producto a auditar
- */
 async function verKardexMovimientos(idProducto) {
     if (!idProducto) return;
 
-    // 1. Mostrar pantalla de carga integrada
     Swal.fire({
         title: 'Cargando historial...',
         html: 'Buscando movimientos del producto en el kárdex.',
@@ -510,7 +493,6 @@ async function verKardexMovimientos(idProducto) {
     });
 
     try {
-        // Petición POST al endpoint del controlador usando los HEADERS globales optimizados
         const response = await fetch(obtenerKardex, {
             method: 'POST',
             headers: FETCH_HEADERS,
@@ -524,43 +506,37 @@ async function verKardexMovimientos(idProducto) {
             const producto = data.producto || {};
             const movimientos = data.movimientos || [];
 
-            // 2. Poblar la cabecera informativa del producto en el modal
             document.getElementById("kardex_prod_codigo").innerText = producto.codigo || '-';
             document.getElementById("kardex_prod_desc").innerText = producto.descripcion || '-';
 
             const stock = parseFloat(producto.stock_actual || 0);
             document.getElementById("kardex_prod_stock").innerText = stock.toFixed(2);
 
-            // Obtener el contenedor físico de la Card de stock
             const cardStock = document.getElementById("kardex_card_stock");
             const badgeStock = cardStock.querySelector(".avatar-sm span");
 
             if (stock <= 0) {
-                // Alerta visual de Quiebre de Stock (Rojo)
                 cardStock.className = "card card-animate border-0 bg-danger-subtle shadow-sm h-100 mb-0";
                 document.getElementById("kardex_prod_stock").className = "fw-bold text-danger fs-20 mb-0";
                 badgeStock.className = "avatar-title bg-danger text-white rounded-circle fs-18 shadow";
             } else {
-                // Stock Óptimo (Verde)
                 cardStock.className = "card card-animate border-0 bg-success-subtle shadow-sm h-100 mb-0";
                 document.getElementById("kardex_prod_stock").className = "fw-bold text-success fs-20 mb-0";
                 badgeStock.className = "avatar-title bg-success text-white rounded-circle fs-18 shadow";
             }
 
-            // 3. Inicializar u optimizar la Datatable del Kárdex
             if ($.fn.DataTable.isDataTable("#tblKardexMovimientos")) {
                 $("#tblKardexMovimientos").DataTable().destroy();
             }
 
             $("#tblKardexMovimientos").DataTable({
-                data: movimientos, // <--- CORREGIDO: Pasamos la variable local con el array de movimientos
+                data: movimientos,
                 processing: true,
                 searching: false,
                 lengthChange: false,
                 pageLength: 10,
-                order: [[0, 'desc']], // Mostrar el movimiento más reciente primero
+                order: [[0, 'desc']],
                 language: language_datatable,
-                // ... Dentro de la inicialización $("#tblKardexMovimientos").DataTable({ ...
                 columns: [
                     {
                         data: "fecha",
@@ -616,7 +592,6 @@ async function verKardexMovimientos(idProducto) {
                 ]
             });
 
-            // 4. Levantar el Modal de Bootstrap
             Swal.close();
             const modalEl = document.getElementById("KardexMovimientosModal");
             if (!KardexMovimientosModal) {

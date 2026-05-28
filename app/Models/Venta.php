@@ -26,6 +26,7 @@ class Venta extends Model
         'id_usuario',
         'id_estado',
         'id_apertura',
+        'metodo_pago',
         'total_venta',
         'fecha_venta',
     ];

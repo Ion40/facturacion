@@ -2,7 +2,7 @@ document.addEventListener("DOMContentLoaded", function () {
     $('#select_lista_precio').select2({
         placeholder: 'Seleccione lista...',
         allowClear: true,
-        minimumResultsForSearch: 0, // Cambiado a 0 para que con AJAX aparezca siempre el buscador
+        minimumResultsForSearch: 0, // Con AJAX aparecerá siempre el buscador
         width: '100%',
         theme: 'bootstrap-5',
         ajax: {
@@ -28,21 +28,34 @@ document.addEventListener("DOMContentLoaded", function () {
         cargarProductosDelCatalogo(idLista);
     });
 
+    // ==========================================
+    // ESCUCHA DEL BUSCADOR DE PRODUCTOS (POS)
+    // ==========================================
     let delayTimer;
-    $('#pos_search_input').on('keyup', function() {
+    $('#pos_search_input').on('keyup', function(e) {
         clearTimeout(delayTimer);
         let idLista = $('#select_lista_precio').val();
-        let buscar = $(this).val();
+        let buscar = $(this).val().trim();
 
+        if (!buscar) return;
+
+        // Si el usuario o el lector presionan 'Enter', procesamos de inmediato sin esperar el delay
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            cargarProductosDelCatalogo(idLista, buscar, true);
+            return;
+        }
+
+        // Búsqueda regular por tipeo manual
         delayTimer = setTimeout(function() {
-            cargarProductosDelCatalogo(idLista, buscar);
+            cargarProductosDelCatalogo(idLista, buscar, false);
         }, 300);
     });
 });
 
 let carritoVenta = [];
 
-function cargarProductosDelCatalogo(idLista, buscar = '') {
+function cargarProductosDelCatalogo(idLista, buscar = '', esEscaneo = false) {
     const grid = $('#grid_productos_pos');
 
     grid.html(`
@@ -77,12 +90,37 @@ function cargarProductosDelCatalogo(idLista, buscar = '') {
                 return;
             }
 
+            // INTERCEPCIÓN DEL LECTOR: Auto-agregar si es un código exacto
+            if (buscar !== '' && (esEscaneo || productos.length === 1)) {
+                const primerProd = productos[0];
+
+                // Valida contra código autogenerado o contra el campo comercial 'codigo_barras'
+                if (primerProd.codigo.toLowerCase() === buscar.toLowerCase() ||
+                    (primerProd.codigo_barras && primerProd.codigo_barras.toLowerCase() === buscar.toLowerCase())) {
+
+                    agregarProductoAlCarrito(
+                        primerProd.id_producto,
+                        primerProd.codigo,
+                        primerProd.descripcion,
+                        parseFloat(primerProd.costo_actual),
+                        parseFloat(primerProd.margen_ganancia),
+                        parseFloat(primerProd.stock_actual)
+                    );
+
+                    // Limpiar y enfocar el input para el siguiente artículo
+                    $('#pos_search_input').val('').focus();
+
+                    // Restaurar la vista del catálogo sin filtros
+                    cargarProductosDelCatalogo(idLista, '');
+                    return;
+                }
+            }
+
             productos.forEach(producto => {
                 let stock = parseFloat(producto.stock_actual);
                 let costo = parseFloat(producto.costo_actual);
                 let margen = parseFloat(producto.margen_ganancia);
 
-                // CÁLCULO DINÁMICO EN BASE AL PORCENTAJE DE MARGEN
                 let precioVentaCalculado = costo * (1 + (margen / 100));
                 let esBajoStock = stock <= 5;
 
@@ -99,7 +137,6 @@ function cargarProductosDelCatalogo(idLista, buscar = '') {
                              data-precio_venta="${precioVentaCalculado.toFixed(2)}">
                             <div class="card-body p-3 d-flex flex-column justify-content-between" style="min-width: 0;">
                                 <div>
-                                    <!-- Cabecera adaptativa: flex-wrap evita que colisionen en espacios críticos -->
                                     <div class="d-flex flex-wrap gap-1 justify-content-between align-items-center mb-2">
                                         <span class="badge bg-light text-primary border border-primary-subtle fs-11 px-2 py-1 fw-semibold text-truncate" style="max-width: 110px;">
                                             <i class="ri-barcode-line align-middle me-1"></i>${producto.codigo}
@@ -108,13 +145,11 @@ function cargarProductosDelCatalogo(idLista, buscar = '') {
                                             ${esBajoStock ? '<i class="ri-alert-line me-1"></i>' : ''}Stock: ${stock % 1 === 0 ? parseInt(stock) : stock.toFixed(2)}
                                         </span>
                                     </div>
-                                    <!-- Altura máxima flexible y manejo de desbordamiento de texto -->
                                     <h6 class="fs-13 text-dark fw-bold line-clamp-2 mb-0 mt-1 style-description" title="${producto.descripcion}">
                                         ${producto.descripcion}
                                     </h6>
                                 </div>
 
-                                <!-- Sección inferior protegida contra encogimientos -->
                                 <div class="d-flex justify-content-between align-items-end mt-3 pt-2 border-top border-light gap-2">
                                     <div class="text-start" style="min-width: 0; flex-shrink: 1;">
                                         <small class="text-muted d-block text-uppercase tracking-wider text-truncate" style="font-size: 10px;">Margen</small>
@@ -135,7 +170,7 @@ function cargarProductosDelCatalogo(idLista, buscar = '') {
     });
 }
 
-// 1. Añadir al carrito recalculando dinámicamente en base al costo y margen
+// Evento de clic físico en el catálogo
 $(document).on('click', '.item-producto', function() {
     let id_producto = $(this).data('id');
     let codigo = $(this).data('codigo');
@@ -143,8 +178,13 @@ $(document).on('click', '.item-producto', function() {
     let costo = parseFloat($(this).data('costo'));
     let margen = parseFloat($(this).data('margen'));
     let stockMax = parseFloat($(this).data('stock'));
-    let precio_venta = parseFloat($(this).data('precio_venta'));
 
+    agregarProductoAlCarrito(id_producto, codigo, descripcion, costo, margen, stockMax);
+});
+
+// FUNCIÓN CENTRALIZADA PARA AGREGAR ITEMS AL CARRITO
+function agregarProductoAlCarrito(id_producto, codigo, descripcion, costo, margen, stockMax) {
+    let precio_venta = costo * (1 + (margen / 100));
     let productoExistente = carritoVenta.find(item => item.id_producto === id_producto);
 
     if (productoExistente) {
@@ -159,6 +199,15 @@ $(document).on('click', '.item-producto', function() {
         }
         productoExistente.cantidad++;
     } else {
+        if (stockMax <= 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Sin Existencias',
+                text: 'El producto seleccionado no cuenta con inventario disponible.',
+                confirmButtonColor: '#3085d6'
+            });
+            return;
+        }
         carritoVenta.push({
             id_producto: id_producto,
             codigo: codigo,
@@ -172,7 +221,7 @@ $(document).on('click', '.item-producto', function() {
     }
 
     renderizarTablaFactura();
-});
+}
 
 $(document).on('input', '.input-cantidad-pos', function() {
     let id_producto = $(this).data('id');
@@ -235,7 +284,6 @@ function renderizarTablaFactura() {
     let subtotalAcumulado = 0;
 
     carritoVenta.forEach(item => {
-        // PRECIO DE VENTA DINÁMICO EN EL CARRITO
         let precioVentaItem = item.costo * (1 + (item.margen / 100));
         let totalFila = item.cantidad * precioVentaItem;
         subtotalAcumulado += totalFila;
@@ -284,13 +332,11 @@ $('#btn_cancelar_venta').on('click', function() {
     if(carritoVenta.length > 0) {
         carritoVenta = [];
         renderizarTablaFactura();
-        // Restaura el cliente por defecto
         $('#pos_cliente_input').val('Cliente Eventual');
     }
 });
 
 async function procesarCobroPOS() {
-    //Validar que existan productos agregados a la factura
     if (typeof carritoVenta === 'undefined' || carritoVenta.length === 0) {
         Swal.fire({
             icon: 'warning',
@@ -301,7 +347,6 @@ async function procesarCobroPOS() {
         return;
     }
 
-    // 2. Validar que se haya seleccionado una lista de precios
     const idListaPrecio = $('#select_lista_precio').val();
     if (!idListaPrecio) {
         Swal.fire({
@@ -313,20 +358,18 @@ async function procesarCobroPOS() {
         return;
     }
 
-    // 3. Obtener el nombre del cliente (asigna el fallback si el input está vacío)
     const nombreCliente = $('#pos_cliente_input').val().trim() || 'Cliente Eventual';
+    const metodoPago = document.querySelector('input[name="metodo_pago"]:checked').value;
 
-    // 4. Mapear el carrito para enviar estrictamente lo que pide el backend validar
     const productosPayload = carritoVenta.map(item => {
-        let precio = parseFloat(item.precio_venta || item.precio) * parseFloat(item.cantidad); // Calcula el precio total por cantidad para cada producto
+        let precio = parseFloat(item.precio_venta || item.precio) * parseFloat(item.cantidad);
         return {
             id_producto: item.id_producto,
             cantidad: parseFloat(item.cantidad),
-            precio: precio // Ajusta según el nombre en tu objeto js
+            precio: precio
         };
     });
 
-    // Mostrar un loader de SweetAlert2 para evitar clics repetidos (Double-Submit)
     Swal.fire({
         title: 'Procesando Factura...',
         text: 'Por favor espere mientras se registra la venta en el sistema.',
@@ -337,46 +380,40 @@ async function procesarCobroPOS() {
     });
 
     try {
-        // Enviar la petición al endpoint de Laravel
-        // Recuerda que 'urlProcesarVenta' debe ser inyectada en tu Blade o definida globalmente
-        const response = await fetch(procesarVenta, { // Cambia esto por tu ruta real o variable global
+        const response = await fetch(procesarVenta, {
             method: 'POST',
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-TOKEN': csrf_token, // Asegúrate de tener mapeado tu token CSRF global
+                'X-CSRF-TOKEN': csrf_token,
                 'Accept': 'application/json',
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
                 id_lista_aplicada: parseInt(idListaPrecio),
                 cliente: nombreCliente,
+                metodo_pago: metodoPago,
                 productos: productosPayload
             })
         });
 
         const resultado = await response.json();
-        const data = resultado.body;
 
         if (!response.ok || resultado.code !== 200) {
-            // Manejo de errores controlados devueltos por el backend (ej: "Stock insuficiente")
             throw new Error(resultado.message || 'Error desconocido en el servidor.');
         }
 
-        // 5. ¡ÉXITO! La factura se generó correctamente
         Swal.fire({
             icon: 'success',
             title: '¡Venta Procesada!',
-            text: `La factura ${resultado.body?.data?.no_factura || ''} ha sido registrada con éxito.`,
+            text: `La factura ${resultado.body?.data?.no_factura || ''} ha sido registrada con éxito mediante ${metodoPago}.`,
             confirmButtonColor: '#0ab39c'
         });
 
-        // 6. Limpiar la interfaz del POS para la siguiente venta
         limpiarInterfazPOS();
-        cargarProductosDelCatalogo(idListaPrecio); // Recarga el catálogo para actualizar stocks y precios
-        reimprimirRegistroTermico(resultado.body?.id_venta, previsualizarTicket)
+        cargarProductosDelCatalogo(idListaPrecio);
+        reimprimirRegistroTermico(resultado.body?.id_venta, previsualizarTicket);
 
     } catch (error) {
-        // Manejo de fallos de red o excepciones del backend
         Swal.fire({
             icon: 'error',
             title: 'Error de Facturación',
@@ -386,11 +423,10 @@ async function procesarCobroPOS() {
     }
 }
 
-
 function limpiarInterfazPOS() {
-    carritoVenta = []; // Vaciar el array del carrito
+    carritoVenta = [];
     if (typeof renderizarTablaFactura === 'function') {
-        renderizarTablaFactura(); // Redibuja la tabla (mostrará el aviso de "No hay artículos")
+        renderizarTablaFactura();
     }
     $('#pos_cliente_input').val('Cliente Eventual');
     $('#pos_search_input').val('').focus();
@@ -399,11 +435,16 @@ function limpiarInterfazPOS() {
 document.getElementById('btn_procesar_pago').addEventListener('click', async function(e) {
     e.preventDefault();
     await procesarCobroPOS();
-})
+});
 
 document.addEventListener('keydown', async (e) => {
     if (e.key === 'F10') {
         e.preventDefault();
         await procesarCobroPOS();
     }
-})
+
+    if (e.key === 'F2') {
+        e.preventDefault();
+        $('#pos_search_input').val('').focus();
+    }
+});

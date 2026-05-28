@@ -344,6 +344,7 @@
             const urlObtenerEstadoCaja = "{{ route('arqueo.estado') }}";
             const urlGuardarApertura = "{{ route('arqueo.aperturar') }}";
             const urlGuardarCierre = "{{ route('arqueo.cerrar') }}";
+            const urlGuardarMovimientoManual = "{{ route('arqueo.guardarMovimiento') }}";
         </script>
         <script src="{{ asset('js/custom/arqueo/arqueo.js') }}"></script>
     @endpush
