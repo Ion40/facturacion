@@ -63,6 +63,7 @@ function inyectarDatosTeoricosPantalla() {
 
     document.getElementById('btn_accion_rapida').style.display = 'none';
     document.getElementById('btn_procesar_cierre').classList.remove('disabled');
+    document.getElementById('btn_previsualizar_cierre').classList.remove('disabled');
 
     // Desbloqueo de interactividad en la tabla de desglose
     document.querySelectorAll('.input-cantidad-dinero').forEach(input => input.disabled = false);
@@ -79,6 +80,7 @@ function ajustarInterfazCajaCerrada() {
     document.querySelectorAll('.input-cantidad-dinero').forEach(input => input.disabled = true);
     document.getElementById('observaciones_cierre').disabled = true;
     document.getElementById('btn_procesar_cierre').classList.add('disabled');
+    document.getElementById('btn_previsualizar_cierre').classList.add('disabled');
     document.getElementById('btn_accion_rapida').style.display = 'block';
 
     const cardMovimientos = document.getElementById('card_movimientos_caja');
@@ -290,4 +292,46 @@ function registrarMovimientoManual() {
 function limpiarFormularioArqueo() {
     document.querySelectorAll('.input-cantidad-dinero').forEach(input => input.value = 0);
     calcularArqueoFisico();
+}
+
+// Función para mandar a traer el HTML renderizado por el controlador e inyectarlo al modal
+function previsualizarCierreCaja() {
+    Swal.fire({
+        title: 'Generando Previsualización...',
+        text: 'Consolidando balances y auditoría.',
+        allowOutsideClick: false,
+        didOpen: () => { Swal.showLoading(); }
+    });
+
+    $.ajax({
+        url: urlTicketCierre,
+        method: 'GET',
+        success: function(response) {
+            Swal.close();
+            if (response.status === 'success') {
+                // Inyectamos el HTML renderizado en el cuerpo del modal
+                $('#contenedor_ticket_cierre').html(response.html);
+                // Abrimos el modal de Bootstrap de forma programática
+                $('#modalPrevisualizarCierre').modal('show');
+            } else {
+                Swal.fire({ icon: 'error', title: 'Error', text: response.message });
+            }
+        },
+        error: function(xhr) {
+            Swal.close();
+            let msg = xhr.responseJSON?.message || 'Error de conexión al cargar la vista previa.';
+            Swal.fire({ icon: 'error', title: 'Fallo de Solicitud', text: msg });
+        }
+    });
+}
+
+// Función para imprimir directamente el fragmento del ticket desde el modal
+function imprimirCierreDesdeModal() {
+    // Clonamos el div de impresión para no dañar el modal original
+    const contenidoTicket = $('#contenedor_ticket_cierre').html();
+    const divImpresion = $('<div id="zona-impresion-termica"></div>').html(contenidoTicket);
+
+    $('body').append(divImpresion);
+    window.print();
+    $('#zona-impresion-termica').remove();
 }

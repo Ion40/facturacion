@@ -1,0 +1,141 @@
+@props(['data' => []])
+
+@php
+    $empresa   = $cierreData['empresa'] ?? [];
+    $caja      = $cierreData['caja'] ?? [];
+    $auditoria = $cierreData['auditoria'] ?? [];
+@endphp
+
+<div class="print-container">
+    <style>
+        .cierre-wrapper {
+            width: 76mm;
+            margin: 0 auto;
+            padding: 5px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 9pt;
+            line-height: 1.3;
+            color: #000;
+        }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .text-left { text-align: left; }
+        .bold { font-weight: bold; }
+        .divider { border-top: 1px dashed #000; margin: 6px 0; }
+
+        .totals-table { width: 100%; border-collapse: collapse; }
+        .totals-table td { padding: 2px 0; font-size: 8.5pt; }
+
+        .banner-cierre {
+            border: 1px solid #000;
+            padding: 5px;
+            margin: 8px 0;
+            font-size: 10pt;
+            font-weight: bold;
+            background-color: #000;
+            color: #fff;
+        }
+
+        @media print {
+            body * { visibility: hidden; }
+            .print-container, .print-container * { visibility: visible; }
+            .print-container { position: absolute; left: 0; top: 0; width: 100%; }
+        }
+    </style>
+
+    <div class="cierre-wrapper">
+        <div class="text-center">
+            <div class="bold" style="font-size: 11pt;">{{ strtoupper($empresa['nombre']) }}</div>
+            <div>{{ $empresa['direccion'] }}</div>
+            <div>TEL: {{ $empresa['telefono'] }}</div>
+        </div>
+
+        <div class="text-center banner-cierre">
+            *** ARQUEO / CIERRE DE CAJA ***
+        </div>
+
+        <table class="totals-table">
+            <tr><td class="bold" style="width: 40%;">Nº APERTURA:</td><td>{{ str_pad($caja['id_apertura'], 5, '0', STR_PAD_LEFT) }}</td></tr>
+            <tr><td class="bold">CAJERO:</td><td>{{ strtoupper($caja['cajero']) }}</td></tr>
+            <tr><td class="bold">APERTURA:</td><td>{{ $caja['fecha_apertura'] }}</td></tr>
+            <tr><td class="bold">CIERRE:</td><td>{{ $caja['fecha_cierre'] }}</td></tr>
+        </table>
+
+        <div class="divider"></div>
+
+        <div class="bold" style="margin-bottom: 4px;">CONCILIACIÓN DE EFECTIVO</div>
+        <table class="totals-table">
+            <tr>
+                <td style="width: 65%;">(+) FONDO APERTURA:</td>
+                <td class="text-right">C${{ number_format($caja['monto_apertura'], 2) }}</td>
+            </tr>
+            <tr>
+                <td>(+) VENTAS EFECTIVO:</td>
+                <td class="text-right">C${{ number_format($caja['ventas_efectivo'], 2) }}</td>
+            </tr>
+            <tr>
+                <td>(+) ENTRADAS MANUALES:</td>
+                <td class="text-right">C${{ number_format($caja['ingresos_manuales'], 2) }}</td>
+            </tr>
+            <tr>
+                <td>(-) SALIDAS MANUALES:</td>
+                <td class="text-right">C${{ number_format($caja['egresos_manuales'], 2) }}</td>
+            </tr>
+            <tr class="bold" style="font-size: 9.5pt;">
+                <td style="border-top: 1px dashed #000; padding-top: 4px;">(=) EFECTIVO ESPERADO:</td>
+                <td class="text-right" style="border-top: 1px dashed #000; padding-top: 4px;">C${{ number_format($caja['efectivo_esperado'], 2) }}</td>
+            </tr>
+        </table>
+
+        <div class="divider"></div>
+
+        <div class="bold" style="margin-bottom: 4px;">OTROS MEDIOS (INFORMATIVO)</div>
+        <table class="totals-table">
+            <tr>
+                <td style="width: 65%;">VENTAS TARJETA:</td>
+                <td class="text-right">C${{ number_format($caja['ventas_tarjeta'], 2) }}</td>
+            </tr>
+            <tr class="bold">
+                <td style="border-top: 1px solid #000; padding-top: 2px;">TOTAL NETO VENDIDO:</td>
+                <td class="text-right" style="border-top: 1px solid #000; padding-top: 2px;">C${{ number_format($caja['total_neto_dia'], 2) }}</td>
+            </tr>
+        </table>
+
+        <div class="divider"></div>
+
+        <div class="bold" style="margin-bottom: 4px;">AUDITORÍA DE OPERACIONES</div>
+        <table class="totals-table">
+            <tr>
+                <td style="width: 65%;">FACTURAS EMITIDAS:</td>
+                <td class="text-right">{{ $auditoria['cant_facturadas'] }} u.</td>
+            </tr>
+            <tr>
+                <td>FACTURAS ANULADAS:</td>
+                <td class="text-right">{{ $auditoria['cant_anuladas'] }} u.</td>
+            </tr>
+            <tr>
+                <td class="text-muted">TOTAL DEV/ANULADO:</td>
+                <td class="text-right text-muted">C${{ number_format($auditoria['total_anulado'], 2) }}</td>
+            </tr>
+        </table>
+
+        <div class="divider"></div>
+
+        <div style="margin-top: 45px;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                    <td class="text-center" style="width: 50%; font-size: 8pt;">
+                        <span style="border-top: 1px solid #000; padding-top: 3px; display: inline-block; width: 85%;">Firma Cajero</span>
+                    </td>
+                    <td class="text-center" style="width: 50%; font-size: 8pt;">
+                        <span style="border-top: 1px solid #000; padding-top: 3px; display: inline-block; width: 85%;">Firma Supervisor</span>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="text-center bold" style="margin-top: 25px; font-size: 8.5pt;">
+            -- FIN DEL REPORTE --
+        </div>
+    </div>
+</div>
