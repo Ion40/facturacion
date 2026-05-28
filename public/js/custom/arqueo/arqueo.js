@@ -1,6 +1,9 @@
 let cacheCajaTeorica = {
     monto_apertura: 0.00,
     ventas_efectivo: 0.00,
+    entradas_manuales: 0.00,     // <=== CAPTURADO
+    salidas_manuales: 0.00,      // <=== CAPTURADO
+    informativo_tarjetas: 0.00,  // <=== CAPTURADO
     total_teorico: 0.00,
     id_caja_sesion: null,
     estado: 'CERRADA'
@@ -13,7 +16,7 @@ document.addEventListener("DOMContentLoaded", function () {
 function verificarEstadoCajaAlInicio() {
     fetch(urlObtenerEstadoCaja, {
         method: 'GET',
-        headers: { 'Accept': 'application/json' }
+        headers: {'Accept': 'application/json'}
     })
         .then(response => response.json())
         .then(data => {
@@ -21,6 +24,9 @@ function verificarEstadoCajaAlInicio() {
                 cacheCajaTeorica = {
                     monto_apertura: parseFloat(data.monto_apertura),
                     ventas_efectivo: parseFloat(data.ventas_efectivo),
+                    entradas_manuales: parseFloat(data.entradas_manuales || 0),
+                    salidas_manuales: parseFloat(data.salidas_manuales || 0),
+                    informativo_tarjetas: parseFloat(data.informativo_tarjetas || 0),
                     total_teorico: parseFloat(data.total_teorico),
                     id_caja_sesion: data.id_caja_sesion,
                     estado: 'ABIERTA'
@@ -34,10 +40,22 @@ function verificarEstadoCajaAlInicio() {
 }
 
 function inyectarDatosTeoricosPantalla() {
+    // 1. Inyección del flujo superior en el Balance del Sistema
     document.getElementById('resumen_monto_apertura').innerText = `C$ ${cacheCajaTeorica.monto_apertura.toFixed(2)}`;
     document.getElementById('resumen_ventas_efectivo').innerText = `C$ ${cacheCajaTeorica.ventas_efectivo.toFixed(2)}`;
+    document.getElementById('resumen_entradas_manuales').innerText = `C$ ${cacheCajaTeorica.entradas_manuales.toFixed(2)}`;
+    document.getElementById('resumen_salidas_totales').innerText = `C$ ${cacheCajaTeorica.salidas_manuales.toFixed(2)}`;
+
+    // 2. Total Teórico en Efectivo Esperado (Centro del panel)
     document.getElementById('resumen_total_teorico').innerText = `C$ ${cacheCajaTeorica.total_teorico.toFixed(2)}`;
 
+    // 3. Métodos de Pago Informativos (Tarjetas / POS)
+    const elementoTarjetas = document.getElementById('total_pagos_tarjeta');
+    if (elementoTarjetas) {
+        elementoTarjetas.innerText = `C$ ${cacheCajaTeorica.informativo_tarjetas.toFixed(2)}`;
+    }
+
+    // 4. Control de alertas y estados visuales
     const alertBox = document.getElementById('alert_estado_caja');
     alertBox.className = "alert alert-success border border-dashed border-success d-flex align-items-center p-3 rounded-2 mb-3";
     document.getElementById('badge_estado_texto').className = "badge bg-success-subtle text-success badge-border text-uppercase ms-1 fs-10";
@@ -46,9 +64,13 @@ function inyectarDatosTeoricosPantalla() {
     document.getElementById('btn_accion_rapida').style.display = 'none';
     document.getElementById('btn_procesar_cierre').classList.remove('disabled');
 
-    // CORRECCIÓN: Desbloqueamos los campos numéricos al detectar caja activa
+    // Desbloqueo de interactividad en la tabla de desglose
     document.querySelectorAll('.input-cantidad-dinero').forEach(input => input.disabled = false);
     document.getElementById('observaciones_cierre').disabled = false;
+
+    // Si tu vista incluye el contenedor de movimientos manuales, lo hacemos visible
+    const cardMovimientos = document.getElementById('card_movimientos_caja');
+    if (cardMovimientos) cardMovimientos.style.display = 'block';
 
     calcularArqueoFisico();
 }
@@ -58,6 +80,9 @@ function ajustarInterfazCajaCerrada() {
     document.getElementById('observaciones_cierre').disabled = true;
     document.getElementById('btn_procesar_cierre').classList.add('disabled');
     document.getElementById('btn_accion_rapida').style.display = 'block';
+
+    const cardMovimientos = document.getElementById('card_movimientos_caja');
+    if (cardMovimientos) cardMovimientos.style.display = 'none';
 }
 
 function abrirModalApertura() {
@@ -65,6 +90,7 @@ function abrirModalApertura() {
     modal.show();
 }
 
+// Mantiene limpia la recarga tras abrir turno
 function ejecutarAperturaCaja() {
     const inputMonto = document.getElementById('monto_apertura_input');
     const monto = parseFloat(inputMonto.value);
@@ -81,12 +107,11 @@ function ejecutarAperturaCaja() {
             'Content-Type': 'application/json',
             'Accept': 'application/json'
         },
-        body: JSON.stringify({ monto_apertura: monto })
+        body: JSON.stringify({monto_apertura: monto})
     })
         .then(response => response.json())
         .then(data => {
             if (data.res === true) {
-                // Cerrar modal de forma limpia usando Vanilla JS
                 const modalEl = document.getElementById('modalAperturaCaja');
                 const modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
                 modalInstance.hide();
@@ -156,7 +181,7 @@ function procesarCierreCaja() {
         const cantidad = parseInt(fila.querySelector('.input-cantidad-dinero').value) || 0;
 
         if (cantidad > 0) {
-            desgloseMonetario.push({ denominacion, tipo, cantidad });
+            desgloseMonetario.push({denominacion, tipo, cantidad});
         }
     });
 
@@ -170,7 +195,7 @@ function procesarCierreCaja() {
         showCancelButton: true,
         confirmButtonText: 'Sí, Cerrar Caja',
         cancelButtonText: 'Cancelar',
-        customClass: { confirmButton: 'btn btn-danger me-2', cancelButton: 'btn btn-light' },
+        customClass: {confirmButton: 'btn btn-danger me-2', cancelButton: 'btn btn-light'},
         buttonsStyling: false
     }).then((result) => {
         if (result.isConfirmed) {
@@ -200,4 +225,69 @@ function procesarCierreCaja() {
                 }).catch(err => Swal.fire('Error', 'No se pudo procesar el cierre.', 'error'));
         }
     });
+}
+
+function registrarMovimientoManual() {
+    const tipoSelect = document.getElementById('movimiento_tipo');
+    const montoInput = document.getElementById('movimiento_monto');
+    const conceptoInput = document.getElementById('movimiento_concepto');
+
+    const tipo = tipoSelect.value;
+    const monto = parseFloat(montoInput.value);
+    const concepto = conceptoInput.value.trim();
+
+    if (isNaN(monto) || monto <= 0) {
+        Swal.fire('Atención', 'Ingrese un monto válido mayor a 0.', 'warning');
+        return;
+    }
+
+    if (concepto === "") {
+        Swal.fire('Atención', 'Debe escribir un concepto para el movimiento.', 'warning');
+        return;
+    }
+
+    fetch(urlGuardarMovimientoManual, {
+        method: 'POST',
+        headers: {
+            'X-CSRF-TOKEN': csrf_token,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+            tipo: tipo,
+            monto: monto,
+            concepto: concepto
+        })
+    })
+        .then(response => response.json())
+        .then(data => {
+            if (data.res === true) {
+                Swal.fire({
+                    title: '¡Movimiento Registrado!',
+                    text: data.message,
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+
+                // Limpiar formulario manual
+                montoInput.value = '';
+                conceptoInput.value = '';
+                tipoSelect.selectedIndex = 0;
+
+                // REFRESCAR PANTALLA: Consume el controlador de nuevo y actualiza el balance en tiempo real
+                verificarEstadoCajaAlInicio();
+            } else {
+                Swal.fire('Error', data.message, 'error');
+            }
+        })
+        .catch(error => {
+            console.error("Error al registrar movimiento:", error);
+            Swal.fire('Error', 'No se pudo comunicar con el servidor.', 'error');
+        });
+}
+
+function limpiarFormularioArqueo() {
+    document.querySelectorAll('.input-cantidad-dinero').forEach(input => input.value = 0);
+    calcularArqueoFisico();
 }

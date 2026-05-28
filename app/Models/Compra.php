@@ -17,6 +17,7 @@ class Compra extends Model
         'id_usuario',
         'id_estado',
         'id_apertura',
+        'metodo_pago',
         'codigo_factura',
         'proveedor_nombre',
         'total_compra'

@@ -21,6 +21,7 @@ class Producto extends Model
     // Campos habilitados para asignación masiva
     protected $fillable = [
         'codigo',
+        'codigo_barras',
         'descripcion',
         'id_unidad',
         'costo_actual',

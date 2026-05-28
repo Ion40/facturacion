@@ -34,10 +34,11 @@ class ProductoController extends Controller
             ])
             ->when($buscar, function ($query, $buscar) {
                 return $query->where('descripcion', 'LIKE', '%' . $buscar . '%')
-                    ->orWhere('codigo', 'LIKE', '%' . $buscar . '%');
+                    ->orWhere('codigo', 'LIKE', '%' . $buscar . '%')
+                    ->orWhere('codigo_barras', '=', $buscar);
             })
             ->where('id_estado', $activo->id_estado)
-            ->limit(10)
+            ->limit(20)
             ->get();
 
         return response()->json([
@@ -47,9 +48,18 @@ class ProductoController extends Controller
 
     public function guardarProducto(Request $request)
     {
+        $id_producto = $request->input('id_producto');
+        $request->validate([
+            'descripcion'   => 'required|string|max:255',
+            'id_unidad'     => 'required|integer',
+            'id_categoria'  => 'required|integer',
+            'costo_actual'  => 'required|numeric|min:0',
+            'stock_actual'  => $id_producto ? 'nullable' : 'required|numeric',
+            'codigo_barras' => 'nullable|string|max:50|unique:productos,codigo_barras,' . ($id_producto ?? 'NULL') . ',id_producto',
+        ]);
+
         try {
             // 1. Capturar variables del Request
-            $id_producto  = $request->input('id_producto'); // Si viene, es actualización
             $codigo       = $request->input('codigo');      // Se usa principalmente en edición
             $descripcion  = $request->input('descripcion');
             $id_unidad    = $request->input('id_unidad');
@@ -57,6 +67,7 @@ class ProductoController extends Controller
             $costo_actual = $request->input('costo_actual');
             $stock_actual = $request->input('stock_actual'); // Captura el stock inicial
             $id_estado    = $request->input('id_estado');
+            $codigo_barras = $request->input('codigo_barras') ? trim($request->input('codigo_barras')) : null;
 
             // 2. Si es una EDICIÓN, validamos que el código no exista en otro producto
             if ($id_producto && $codigo) {
@@ -75,13 +86,14 @@ class ProductoController extends Controller
             $intento = 0;
 
             // 3. Ejecutar la Transacción de Base de Datos
-            $result = DB::transaction(function () use ($id_producto, $codigo, $descripcion, $id_unidad, $id_categoria, $costo_actual, $stock_actual, $id_estado, $maxIntentos, &$intento) {
+            $result = DB::transaction(function () use ($id_producto, $codigo, $descripcion, $id_unidad, $id_categoria, $costo_actual, $stock_actual, $id_estado,$codigo_barras, $maxIntentos, &$intento) {
 
                 $dataProducto = [
                     'descripcion'  => $descripcion,
                     'id_unidad'    => $id_unidad,
                     'id_categoria' => $id_categoria,
                     'costo_actual' => $costo_actual,
+                    'codigo_barras' => $codigo_barras,
                 ];
 
                 if ($id_producto) {

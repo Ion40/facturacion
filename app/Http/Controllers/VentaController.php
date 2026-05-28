@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CajaMovimiento;
 use App\Models\CajaSesion;
 use App\Models\DetalleVenta;
 use App\Models\Estado;
@@ -75,6 +76,7 @@ class VentaController extends Controller
             'productos.descripcion',
             'productos.stock_actual',
             'productos.costo_actual',
+            'productos.codigo_barras',
             'pxl.margen_ganancia',
             // Fórmula: costo * (1 + (margen / 100)) calculada desde la DB
             DB::raw('ROUND(productos.costo_actual * (1 + (pxl.margen_ganancia / 100)), 2) as precio_venta')
@@ -90,7 +92,8 @@ class VentaController extends Controller
             ->when($buscar, function ($query, $buscar) {
                 return $query->where(function($q) use ($buscar) {
                     $q->where('productos.descripcion', 'LIKE', "%{$buscar}%")
-                        ->orWhere('productos.codigo', 'LIKE', "%{$buscar}%");
+                        ->orWhere('productos.codigo', 'LIKE', "%{$buscar}%")
+                        ->orWhere('productos.codigo_barras', '=', $buscar);
                 });
             })
             ->limit(24) // Romper en bloques para máxima fluidez en la interfaz POS
@@ -107,6 +110,7 @@ class VentaController extends Controller
         $request->validate([
             'id_lista_aplicada' => 'required|integer',
             'cliente'           => 'nullable|string|max:150',
+            'metodo_pago'       => 'required|in:EFECTIVO,TARJETA',
             'productos'         => 'required|array|min:1',
             'productos.*.id_producto' => 'required|integer',
             'productos.*.cantidad'   => 'required|numeric|gt:0',
@@ -150,6 +154,7 @@ class VentaController extends Controller
                 'id_usuario'        => Auth::id() ?? 1,
                 'id_estado'         => $estado->id_estado,
                 'id_apertura'       => $caja->id_apertura,
+                'metodo_pago'       => $request->input('metodo_pago'),
                 'total_venta'       => $totalVenta,
                 'fecha_venta'       => now(),
             ]);
@@ -189,9 +194,22 @@ class VentaController extends Controller
                 $producto->decrement('stock_actual', $item['cantidad']);
             }
 
-            // 3. AFECTACIÓN FINANCIERA: Incrementar la caja activa
-            $caja->total_ventas_efectivo += $totalVenta;
-            $caja->total_teorico_esperado += $totalVenta;
+            // === 3. AFECTACIÓN FINANCIERA SEGÚN MÉTODO DE PAGO ===
+            if ($venta->metodo_pago === 'EFECTIVO') {
+                $caja->total_ventas_efectivo += $totalVenta;
+                $caja->total_teorico_esperado += $totalVenta; // El efectivo real esperado sube
+
+                // NUEVO: Registrar auditoría detallada en el historial de movimientos de caja
+                CajaMovimiento::create([
+                    'id_apertura' => $caja->id_apertura,
+                    'tipo'        => 'INGRESO',
+                    'monto'       => $totalVenta,
+                    'concepto'    => "VENTA EN EFECTIVO - FACTURA N° {$noFactura}",
+                ]);
+            } else {
+                $caja->informativo_tarjetas += $totalVenta;  // Solo registro en el campo informativo de tarjetas
+                // Nota: El total_teorico_esperado NO se incrementa porque no ingresó papel moneda físico a la caja.
+            }
             $caja->save();
 
             DB::commit();
@@ -352,8 +370,19 @@ class VentaController extends Controller
 
             // Si la caja sigue abierta, restamos el dinero del turno para evitar diferencias físicas ficticias
             if ($cajaAsociada) {
-                $cajaAsociada->total_ventas_efectivo -= $venta->total_venta;
-                $cajaAsociada->total_teorico_esperado -= $venta->total_venta;
+                if ($venta->metodo_pago === 'EFECTIVO') {
+                    $cajaAsociada->total_ventas_efectivo -= $venta->total_venta;
+                    $cajaAsociada->total_teorico_esperado -= $venta->total_venta;
+
+                    CajaMovimiento::create([
+                        'id_apertura' => $cajaAsociada->id_apertura,
+                        'tipo'        => 'EGRESO', // Sale dinero teórico para corregir el balance
+                        'monto'       => $venta->total_venta,
+                        'concepto'    => "ANULACIÓN DE FACTURA N° {$venta->no_factura}",
+                    ]);
+                } else {
+                    $cajaAsociada->informativo_tarjetas -= $venta->total_venta;
+                }
                 $cajaAsociada->save();
             }
 
@@ -416,6 +445,7 @@ class VentaController extends Controller
                 'lista_precios'   => $venta->listaPrecio->nombre_lista ?? 'General',
                 'total_unidades'  => $venta->detalles->sum('cantidad'),
                 'total_items'     => $venta->detalles->count(),
+                'metodo_pago'     => $venta->metodo_pago ?? 'EFECTIVO'
             ],
             'items' => $itemsMapeados,
             'totales' => [

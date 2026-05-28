@@ -137,13 +137,13 @@
                         </h6>
                     </div>
 
+                    <!-- Código Interno del Sistema -->
                     <div class="col-md-4">
                         <div class="mb-1">
-                            <label for="codigo" class="form-label fw-semibold text-dark fs-12 mb-1">Código de Barra /
-                                Único <span class="text-danger">*</span></label>
+                            <label for="codigo" class="form-label fw-semibold text-dark fs-12 mb-1">Código Interno <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light border-end-0 text-muted"><i
-                                        class="ri-barcode-line"></i></span>
+                                        class="ri-key-line"></i></span>
                                 <input type="text" readonly
                                        class="form-control bg-light border-start-0 fw-bold text-primary validate"
                                        id="codigo" name="codigo" placeholder="Autogenerado..." required>
@@ -151,15 +151,29 @@
                         </div>
                     </div>
 
-                    <div class="col-md-8">
+                    <!-- NUEVO: Código de Barras Comercial (Opcional) -->
+                    <div class="col-md-4">
                         <div class="mb-1">
-                            <label for="descripcion" class="form-label fw-semibold text-dark fs-12 mb-1">Descripción o
-                                Nombre <span class="text-danger">*</span></label>
+                            <label for="codigo_barras" class="form-label fw-semibold text-dark fs-12 mb-1">Código de Barras</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0 text-muted"><i
+                                        class="ri-barcode-line"></i></span>
+                                <input type="text"
+                                       class="form-control border-start-0 fw-bold text-dark"
+                                       id="codigo_barras" name="codigo_barras" placeholder="Escanee o digite aquí...">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Descripción o Nombre (Cambió a col-md-4 para cerrar perfectamente la fila de 12 columnas) -->
+                    <div class="col-md-4">
+                        <div class="mb-1">
+                            <label for="descripcion" class="form-label fw-semibold text-dark fs-12 mb-1">Descripción o Nombre <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light border-end-0 text-muted"><i
                                         class="ri-edit-box-line"></i></span>
                                 <input type="text" class="form-control border-start-0 validate" id="descripcion"
-                                       name="descripcion" placeholder="Ej: Queso de crema premium, Lomo de cerdo..."
+                                       name="descripcion" placeholder="Ej: Queso crema, Lomo..."
                                        required>
                             </div>
                         </div>
@@ -276,7 +290,6 @@
     <x-modal id="KardexMovimientosModal" title="Historial de Movimientos (Kárdex)" size="xl">
         <div class="row">
             <div class="col-12">
-                <!-- Información resumida del Producto -->
                 <!-- Mini Dashboard del Producto (Kárdex UI) -->
                 <div class="row g-3 mb-4 pb-3 border-bottom border-dashed border-light">
 

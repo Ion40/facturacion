@@ -72,7 +72,7 @@
                 </div>
                 <div class="header-text">
                     <div class="ticket-title">{{ strtoupper($empresa['empresa_nombre'] ?? 'EMPRESA') }}</div>
-                    @if(!empty($empresa['nombre'])) <div>{{ $empresa['nombre'] }}</div> @endif
+                    <!--if(!empty($empresa['nombre'])) <div> /*$empresa['nombre']*/ </div> endif-->
                     <div>{{ $empresa['direccion'] ?? '' }}</div>
                     @if(!empty($empresa['telefono'])) <div>TEL: {{ $empresa['telefono'] }}</div> @endif
                 </div>
@@ -99,22 +99,24 @@
                     <td class="bold">CLIENTE:</td>
                     <td>{{ $factura['cliente'] }}</td>
                 </tr>
-                <tr>
+                <!--<tr>
                     <td class="bold">LISTA REF:</td>
-                    <td>{{ $factura['lista_precios'] }}</td>
-                </tr>
+                    <td> $factura['lista_precios'] </td>
+                </tr>-->
                 <tr>
                     <td class="bold">USUARIO:</td>
                     <td> {{ $factura['facturador'] }}</td>
                 </tr>
+                <tr>
+                    <td class="bold">PAGO CON:</td>
+                    <td>{{ $factura['metodo_pago'] }}</td>
+                </tr>
             </table>
 
             <!-- BANNER DINÁMICO DE ESTADO DE LA FACTURA -->
-            <div class="text-center banner-estado {{ $esAnulada ? 'banner-anulado' : '' }}">
+            <div class="text-center mb-2 mt-2{{ $esAnulada ? '' : '' }}">
                 @if($esAnulada)
                     *** FACTURA ANULADA ***
-                @else
-                    *** {{ $i === 1 ? 'COMPROBANTE ORIGINAL' : 'COMPROBANTE COPIA' }} ***
                 @endif
             </div>
 
@@ -167,10 +169,10 @@
 
             <!-- DATOS DE AUDITORÍA -->
             <table class="info-table" style="font-size: 8pt;">
-                <tr>
+               <!-- <tr>
                     <td class="bold" style="width: 55%;">TOTAL UNIDADES ENTREGADAS:</td>
-                    <td class="text-right">{{ number_format($factura['total_unidades'], 2) }}</td>
-                </tr>
+                    <td class="text-right">number_format($factura['total_unidades'], 2) </td>
+                </tr>-->
                 <tr>
                     <td class="bold">CANTIDAD DE ÍTEMS:</td>
                     <td class="text-right">{{ $factura['total_items'] }}</td>

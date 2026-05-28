@@ -38,6 +38,7 @@ class CompraController extends Controller
             'codigo_factura' => 'required|string',
             'proveedor_nombre' => 'required|string',
             'total_compra' => 'required|numeric',
+            'metodo_pago' => 'required|in:EFECTIVO,TARJETA',
             'productos' => 'required|array|min:1'
         ]);
 
@@ -59,7 +60,8 @@ class CompraController extends Controller
                  'proveedor_nombre' => $request->proveedor_nombre ?? 'PROVEEDOR GENERAL',
                  'id_estado' => $activo->id_estado,
                  'id_usuario' => Auth::id() ?? 1,
-                 'id_apertura' => $caja->id_apertura
+                 'id_apertura' => $caja->id_apertura,
+                 'metodo_pago' => $request->metodo_pago
                  // Otros campos necesarios
              ]);
 
@@ -137,7 +139,20 @@ class CompraController extends Controller
              }
 
             // 3. AFECTACIÓN FINANCIERA: Restar el costo total del dinero físico del sistema
-            $caja->total_teorico_esperado -= $request->total_compra;
+            if ($compra->metodo_pago === 'EFECTIVO') {
+                // Si sale de caja física, disminuye directamente el efectivo real esperado
+                $caja->total_teorico_esperado -= $request->total_compra;
+                CajaMovimiento::create([
+                    'id_apertura' => $caja->id_apertura,
+                    'tipo'        => 'EGRESO',
+                    'monto'       => $request->total_compra,
+                    'concepto'    => "COMPRA DE MERCADERÍA - REGISTRO N° {$compra->id_compra}",
+                ]);
+            } //else {
+                // Si se pagó con tarjeta corporativa, disminuye de la cuenta bancaria del arqueo
+                // (Opcional: Si cuentas con la columna en tu BD, puedes crear $caja->egresos_tarjeta += ...)
+                // Si solo manejas el teórico del dinero líquido de caja, las compras con tarjeta no alteran el efectivo.
+            //}
             $caja->save();
 
              DB::commit();

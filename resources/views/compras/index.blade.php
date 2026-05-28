@@ -22,12 +22,36 @@
                                 <i class="ri-barcode-box-fill"></i>
                             </div>
                         </div>
-                        <div>
+                        <div class="mb-3">
                             <label for="proveedor_input" class="form-label fs-11 text-uppercase fw-medium text-muted">Proveedor (Nombre/Razón Social)</label>
                             <div class="form-icon">
                                 <input type="text" class="form-control form-control-sm text-uppercase form-control-icon" id="proveedor_input"
                                        placeholder="Ej: Distribuidora Local S.A.">
                                 <i class="ri-user-shared-line"></i>
+                            </div>
+                        </div>
+
+                        <div class="mb-3 px-1">
+                            <label class="form-label text-muted fs-11 text-uppercase fw-bold mb-1.5">Método de Pago</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <div class="form-check card-radio p-0">
+                                        <input id="pago_efectivo" name="metodo_pago" type="radio" value="EFECTIVO" class="form-check-input" checked>
+                                        <label class="form-check-label d-flex align-items-center p-2 border rounded-2" for="pago_efectivo" style="cursor: pointer;">
+                                            <i class="ri-money-dollar-circle-line text-success fs-18 me-2"></i>
+                                            <span class="fs-12 fw-medium">Efectivo</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="form-check card-radio p-0">
+                                        <input id="pago_tarjeta" name="metodo_pago" type="radio" value="TARJETA" class="form-check-input">
+                                        <label class="form-check-label d-flex align-items-center p-2 border rounded-2" for="pago_tarjeta" style="cursor: pointer;">
+                                            <i class="ri-bank-card-line text-info fs-18 me-2"></i>
+                                            <span class="fs-12 fw-medium">Tarjeta</span>
+                                        </label>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
