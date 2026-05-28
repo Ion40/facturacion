@@ -98,5 +98,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/arqueo/aperturar', [ArqueoController::class, 'aperturar'])->name('arqueo.aperturar');
         Route::post('/arqueo/cerrar', [ArqueoController::class, 'cerrar'])->name('arqueo.cerrar');
         Route::post('/arqueo/guardar-movimiento', [ArqueoController::class, 'guardarMovimiento'])->name('arqueo.guardarMovimiento');
+        Route::get('/arqueo/generar-ticket-cierre', [ArqueoController::class, 'generarTicketCierre'])->name('arqueo.ticketCierre');
     });
 });

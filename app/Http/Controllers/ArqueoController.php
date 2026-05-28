@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\CajaSesion;
 use App\Models\CajaMovimiento;
 use App\Models\Estado;
+use App\Models\Venta;
 use App\Services\CajaService;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -203,5 +205,72 @@ class ArqueoController extends Controller
             'res' => true,
             'message' => 'La caja ha sido arqueada y cerrada exitosamente.'
         ]);
+    }
+
+    public function generarTicketCierre()
+    {
+        try {
+            // 1. Obtener la sesión de caja activa usando tu servicio
+            $caja = $this->cajaService->obtenerCajaActivaHoy();
+
+            if (!$caja) {
+                return response()->json(['status' => 'error', 'message' => 'No hay ninguna sesión de caja activa para cerrar.'], 400);
+            }
+
+            // 2. Obtener estadísticas de operaciones de esta caja para la auditoría
+            $estados = Estado::whereIn('nombre_estado', ['FACTURADA', 'ANULADA'])->pluck('id_estado', 'nombre_estado');
+            $idFacturada = $estados->get('FACTURADA', 0);
+            $idAnulada   = $estados->get('ANULADA', 0);
+
+            // Consultamos las ventas asociadas a esta apertura de caja
+            $ventasCaja = Venta::where('id_apertura', $caja->id_apertura)->get();
+
+            $cantFacturadas = $ventasCaja->where('id_estado', $idFacturada)->count();
+            $cantAnuladas   = $ventasCaja->where('id_estado', $idAnulada)->count();
+            $totalAnulado   = $ventasCaja->where('id_estado', $idAnulada)->sum('total_venta');
+
+            // 3. Agrupar los movimientos manuales de entrada/salida de efectivo de la caja
+            // Asumiendo que en CajaMovimiento diferencias con una columna 'tipo' (INGRESO/EGRESO)
+            $movimientos = CajaMovimiento::where('id_apertura', $caja->id_apertura)->get();
+
+            // Excluimos el concepto automático de ventas para capturar solo movimientos manuales (ej: pago proveedores)
+            $ingresosManuales = $movimientos->where('tipo', 'INGRESO')->where('concepto', 'NOT LIKE', 'VENTA%')->sum('monto');
+            $egresosManuales  = $movimientos->where('tipo', 'EGRESO')->where('concepto', 'NOT LIKE', 'ANULACIÓN%')->sum('monto');
+
+            // 4. Estructurar la data del reporte de cierre
+            $cierreData = [
+                'empresa' => [
+                    'nombre'    => 'LA CAPITAL DEL CORTE',
+                    'direccion' => 'Ciudad Sandino zona 11, De la iglesia cristo viene 1c al Norte.',
+                    'telefono'  => '86801557'
+                ],
+                'caja' => [
+                    'id_apertura'       => $caja->id_apertura,
+                    'cajero'            => Auth::user()->nombre ?? 'Cajero Core',
+                    'fecha_apertura'    => Carbon::parse($caja->fecha_apertura)->format('d/m/Y h:i A'),
+                    'fecha_cierre'      => now()->format('d/m/Y h:i A'),
+                    'monto_apertura'    => (float) $caja->monto_apertura, // Ajusta si el nombre de tu columna base varía
+                    'ventas_efectivo'   => (float) $caja->total_ventas_efectivo,
+                    'ingresos_manuales' => (float) $ingresosManuales,
+                    'egresos_manuales'  => (float) $egresosManuales,
+                    'efectivo_esperado' => (float) $caja->total_teorico_esperado,
+                    'ventas_tarjeta'    => (float) $caja->informativo_tarjetas,
+                    'total_neto_dia'    => (float) ($caja->total_ventas_efectivo + $caja->informativo_tarjetas),
+                ],
+                'auditoria' => [
+                    'cant_facturadas' => $cantFacturadas,
+                    'cant_anuladas'   => $cantAnuladas,
+                    'total_anulado'   => (float) $totalAnulado,
+                ]
+            ];
+
+            // Renderizar la vista compacta
+            $html = view('facturas.cierre_print', compact('cierreData'))->render();
+
+            return response()->json(['status' => 'success', 'html' => $html]);
+
+        } catch (Exception $e) {
+            return response()->json(['status' => 'error', 'message' => 'Error al generar el cierre: ' . $e->getMessage()], 500);
+        }
     }
 }

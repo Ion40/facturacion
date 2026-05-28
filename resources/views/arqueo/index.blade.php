@@ -25,7 +25,6 @@
             </div>
         @endif
 
-        <!-- 1. ESTADO ACTUAL DE LA CAJA (Alerta Dinámica) -->
         <div class="row mb-3">
             <div class="col-12">
                 <div id="alert_estado_caja"
@@ -34,7 +33,6 @@
                     <i class="ri-error-warning-line align-middle fs-20 me-2 text-warning"></i>
                     <div class="flex-grow-1">
                         <span class="fw-semibold text-uppercase fs-12">Estado de Caja:</span>
-                        <!-- El ID de sesión se cargará dinámicamente aquí -->
                         <span id="badge_estado_texto"
                               class="badge bg-warning-subtle text-warning badge-border text-uppercase ms-1 fs-10">Inactiva</span>
                         <span id="Sesion_caja_info" class="ms-2 text-muted fs-12 d-block d-sm-inline">Debe aperturar la caja con un fondo inicial para poder operar el sistema de facturación y compras.</span>
@@ -58,7 +56,6 @@
             </div>
         </div>
 
-        <!-- GUÍA DE AYUDA AL USUARIO (Lenguaje Sencillo) -->
         <div class="collapse mb-3" id="collapseGuiaUsuario">
             <div class="card border border-dashed border-info bg-info-subtle mb-0 shadow-sm">
                 <div class="card-body p-3">
@@ -69,7 +66,7 @@
                             <div class="row text-dark fs-12">
                                 <div class="col-md-3 border-end border-info-subtle">
                                     <p class="mb-1 fw-bold text-info">1. EMPEZAR EL DÍA</p>
-                                    <p class="text-muted mb-0">Dale clic a <strong>Aperturar Caja</strong> y escribe cuánto dinero en efectivo (sencillo/cambio) estás dejando en la gaveta para dar vueltos.</p>
+                                    <p class="text-muted mb-0">Dale clic a <strong>Aperturar Caja</strong> y escribe cuánto dinero en efectivo estás dejando en la gaveta para dar vueltos.</p>
                                 </div>
                                 <div class="col-md-3 border-end border-info-subtle">
                                     <p class="mb-1 fw-bold text-info">2. TRABAJAR NORMAL</p>
@@ -89,8 +86,8 @@
                 </div>
             </div>
         </div>
+
         <div class="row">
-            <!-- COLUMNA IZQUIERDA: CONTEO FÍSICO DE EFECTIVO -->
             <div class="col-xl-6">
                 <div class="card shadow-sm card-height-100">
                     <div class="card-header border-bottom-dashed d-flex align-items-center bg-light-subtle py-3">
@@ -182,10 +179,7 @@
                 </div>
             </div>
 
-            <!-- COLUMNA DERECHA: BALANCE TEÓRICO INTEGRADO, OTROS PAGOS Y ACCIONES -->
             <div class="col-xl-6">
-
-                <!-- 2. CUADRE DE CAJA (Estructura Teórica Alimentada por Ventas y Compras) -->
                 <div class="card shadow-sm mb-3">
                     <div class="card-header border-bottom-dashed bg-light-subtle py-3">
                         <h4 class="card-title mb-0 fs-13 text-uppercase fw-semibold text-primary">
@@ -193,7 +187,6 @@
                         </h4>
                     </div>
                     <div class="card-body">
-                        <!-- Primera Línea: Flujo de Operaciones (Facturación y Sencillo) -->
                         <div class="row text-center border-bottom border-bottom-dashed pb-3 mb-3 fs-12">
                             <div class="col-3 border-end border-end-dashed">
                                 <span class="text-muted fs-10 text-uppercase d-block mb-1">Monto Apertura</span>
@@ -213,7 +206,6 @@
                             </div>
                         </div>
 
-                        <!-- Segunda Línea: Total Teórico Esperado -->
                         <div class="row text-center mb-3">
                             <div class="col-12">
                                 <span class="text-muted fs-11 text-uppercase d-block mb-1 fw-semibold">Total Teórico Esperado en Efectivo</span>
@@ -222,7 +214,6 @@
                             </div>
                         </div>
 
-                        <!-- 4. PANEL DE DIFERENCIAS (Resultado del Arqueo) -->
                         <div id="wrapper_resultado_arqueo" class="alert alert-light border p-3 rounded-3 text-center mb-0">
                             <span class="text-muted fs-11 text-uppercase d-block mb-1 fw-medium">Diferencia Final Calculada</span>
                             <h2 class="fw-bold mb-1 fs-24 text-muted" id="label_monto_diferencia">C$ 0.00</h2>
@@ -231,7 +222,6 @@
                     </div>
                 </div>
 
-                <!-- 3. SECCIÓN DE MOVIMIENTOS MANUALES (Entradas / Salidas de Turno) -->
                 <div class="card shadow-sm mb-3" id="card_movimientos_caja" style="display: none;">
                     <div class="card-header border-bottom-dashed bg-light-subtle py-2 d-flex align-items-center">
                         <h4 class="card-title mb-0 flex-grow-1 fs-12 text-uppercase fw-semibold text-muted">
@@ -267,7 +257,6 @@
                     </div>
                 </div>
 
-                <!-- MÉTODOS DE PAGO INFORMATIVOS (POS / Transferencias Bancarias) -->
                 <div class="card shadow-sm mb-3">
                     <div class="card-header border-bottom-dashed bg-light-subtle py-2">
                         <h4 class="card-title mb-0 fs-12 text-uppercase fw-semibold text-muted">
@@ -286,7 +275,6 @@
                     </div>
                 </div>
 
-                <!-- OBSERVACIONES Y ACCIONES DE CIERRE -->
                 <div class="card shadow-sm">
                     <div class="card-body">
                         <div class="mb-3">
@@ -298,6 +286,11 @@
                             <button type="button" class="btn btn-sm btn-soft-danger px-3 text-uppercase fw-semibold"
                                     onclick="limpiarFormularioArqueo()">
                                 <i class="ri-refresh-line align-middle me-1"></i> Limpiar Conteo
+                            </button>
+                            <button type="button" id="btn_previsualizar_cierre"
+                                    class="btn btn-sm btn-soft-info px-3 text-uppercase fw-semibold disabled"
+                                    onclick="previsualizarCierreCaja()">
+                                <i class="ri-eye-line align-middle me-1"></i> Previsualizar Reporte
                             </button>
                             <button type="button" id="btn_procesar_cierre"
                                     class="btn btn-sm btn-success btn-label right shadow-sm px-4 text-uppercase fw-semibold disabled"
@@ -311,7 +304,6 @@
         </div>
     </section>
 
-    <!-- MODAL DE APERTURA -->
     <div class="modal fade" id="modalAperturaCaja" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-sm">
             <div class="modal-content border-0 shadow">
@@ -338,6 +330,27 @@
         </div>
     </div>
 
+    <div class="modal fade" id="modalPrevisualizarCierre" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-dark p-3">
+                    <h5 class="modal-title text-white text-uppercase fs-13 fw-semibold">
+                        <i class="ri-printer-line me-1 align-middle"></i> Previsualización de Cierre
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-3 bg-light style-scroll" style="max-height: 500px; overflow-y: auto;" id="contenedor_ticket_cierre">
+                </div>
+                <div class="modal-footer bg-light p-2 d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-sm btn-light border text-uppercase" data-bs-dismiss="modal">Cerrar Ventana</button>
+                    <button type="button" class="btn btn-sm btn-primary text-uppercase fw-semibold" onclick="imprimirCierreDesdeModal()">
+                        <i class="ri-printer-fill me-1 align-middle"></i> Imprimir Ticket
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     @push('scripts')
         <script>
             const csrf_token = "{{ csrf_token() }}";
@@ -345,6 +358,7 @@
             const urlGuardarApertura = "{{ route('arqueo.aperturar') }}";
             const urlGuardarCierre = "{{ route('arqueo.cerrar') }}";
             const urlGuardarMovimientoManual = "{{ route('arqueo.guardarMovimiento') }}";
+            const urlTicketCierre = "{{ route('arqueo.ticketCierre') }}"; // <-- RUTA DE PREVISUALIZACIÓN AGREGADA
         </script>
         <script src="{{ asset('js/custom/arqueo/arqueo.js') }}"></script>
     @endpush
