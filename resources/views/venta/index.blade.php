@@ -64,19 +64,16 @@
 </style>
 
 <x-app-layout>
-    <x-page-title title="Sistema de Facturación
-" breadcrumb="Facturación" breadcrumb_action="Terminal POS"/>
+    <x-page-title title="Sistema de Facturación" breadcrumb="Facturación" breadcrumb_action="Terminal POS"/>
 
     <section>
         <div class="row layout-wrapper">
-            <!-- COLUMNA IZQUIERDA: Buscador y Catálogo de Productos -->
             <div class="col-xl-7 col-lg-7 mb-4 mb-lg-0">
                 <div class="card border-0 shadow-sm card-height-100 mb-0">
                     <div class="card-header bg-light border-0 py-2 d-flex justify-content-between align-items-center">
                         <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center fs-13">
                             <i class="ri-store-2-line text-primary me-2 fs-16"></i> Catálogo de Artículos
                         </h6>
-                        <!-- Selector rápido de Lista de Precios -->
                         <div style="width: 200px;">
                             <select class="form-control form-control-sm border-warning" id="select_lista_precio" name="id_lista_aplicada">
                                 <option value="">-- Seleccione Lista --</option>
@@ -89,7 +86,6 @@
 
                     <div class="card-body p-2.5 d-flex flex-column" style="height: calc(100vh - 200px); min-height: 550px;">
 
-                        <!-- REDISEÑO: Caja de Búsqueda de Alto Contraste -->
                         <div class="input-group mb-3">
                             <span class="input-group-text addon-busqueda px-3 rounded-start-2">
                                 <i class="ri-search-2-line fs-16 fw-bold"></i>
@@ -99,11 +95,9 @@
                                    placeholder="ESCANEA EL CÓDIGO DE BARRAS O ESCRIBE AQUÍ... [F2]">
                         </div>
 
-                        <!-- Contenedor con Scroll para las Tarjetas de Productos -->
                         <div class="flex-grow-1 overflow-y-auto px-1" id="contenedor_catalogo_pos">
                             <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-2" id="grid_productos_pos">
                                 @if(!isset($lista_defecto))
-                                    <!-- ALERT DE ADVERTENCIA INICIAL -->
                                     <div class="col-12 w-100" id="alert_lista_requerida">
                                         <div class="alert alert-warning alert-additional border-warning border-dashed fade show mt-2 p-3" role="alert">
                                             <div class="d-flex align-items-center mb-2">
@@ -133,7 +127,6 @@
                 </div>
             </div>
 
-            <!-- COLUMNA DERECHA: Carrito de Compras / Factura en Curso -->
             <div class="col-xl-5 col-lg-5">
                 <div class="card border-0 shadow-sm card-height-100 mb-0 d-flex flex-column"
                      style="height: calc(100vh - 200px); min-height: 550px;">
@@ -147,7 +140,6 @@
                         </span>
                     </div>
 
-                    <!-- REDISEÑO: Área de Datos del Cliente de Alta Visibilidad -->
                     <div class="px-3 pt-3 pb-2 border-bottom bg-light-subtle">
                         <div class="input-group">
                             <span class="input-group-text addon-cliente px-3 rounded-start-2 text-white fs-12 fw-bold">
@@ -161,7 +153,6 @@
                         </div>
                     </div>
 
-                    <!-- Tabla del Desglose de Factura -->
                     <div class="flex-grow-1 overflow-y-auto" style="max-height: calc(100vh - 435px);">
                         <table class="table table-sm table-centered table-hover align-middle mb-0" id="tabla_pos_factura">
                             <thead class="table-light fs-10 text-uppercase text-muted sticky-top" style="z-index: 2; top: 0;">
@@ -187,52 +178,83 @@
                         </table>
                     </div>
 
-                    <!-- Bloque de Liquidación Compactado -->
-                    <div class="border-top bg-light-subtle p-2 mt-auto">
-                        <div class="d-flex justify-content-between align-items-center mb-1.5 px-1">
-                            <span class="text-muted fs-12">Subtotal de la venta:</span>
-                            <span class="fw-semibold text-dark fs-13" id="lbl_subtotal">$0.00</span>
-                        </div>
+                    <div class="border-top bg-light-subtle p-3 mt-auto shadow-lg" style="border-top: 2px solid #e9ebec !important;">
 
-                        <div class="d-flex justify-content-between align-items-center bg-primary-subtle rounded-2 p-2 mb-2">
-                            <span class="text-primary fw-bold fs-13">TOTAL A PAGAR:</span>
-                            <span class="text-primary fw-bold fs-18" id="lbl_total">$0.00</span>
-                        </div>
-
-                        <!-- SELECCIÓN DE MÉTODO DE PAGO ESTILO VELZON -->
-                        <div class="mb-3 px-1">
-                            <label class="form-label text-muted fs-11 text-uppercase fw-bold mb-1.5">Método de Pago</label>
-                            <div class="row g-2">
-                                <div class="col-6">
-                                    <div class="form-check card-radio p-0">
-                                        <input id="pago_efectivo" name="metodo_pago" type="radio" value="EFECTIVO" class="form-check-input" checked>
-                                        <label class="form-check-label d-flex align-items-center p-2 border rounded-2" for="pago_efectivo" style="cursor: pointer;">
-                                            <i class="ri-money-dollar-circle-line text-success fs-18 me-2"></i>
-                                            <span class="fs-12 fw-medium">Efectivo</span>
-                                        </label>
-                                    </div>
-                                </div>
-                                <div class="col-6">
-                                    <div class="form-check card-radio p-0">
-                                        <input id="pago_tarjeta" name="metodo_pago" type="radio" value="TARJETA" class="form-check-input">
-                                        <label class="form-check-label d-flex align-items-center p-2 border rounded-2" for="pago_tarjeta" style="cursor: pointer;">
-                                            <i class="ri-bank-card-line text-info fs-18 me-2"></i>
-                                            <span class="fs-12 fw-medium">Tarjeta</span>
-                                        </label>
-                                    </div>
-                                </div>
+                        <div class="row g-2 mb-2 px-1">
+                            <div class="col-4">
+                                <span class="text-muted fw-medium fs-11 text-uppercase d-block mb-1">Total Factura</span>
+                                <h5 class="fw-bold text-dark fs-15 mb-0" id="lbl_subtotal">C$ 0.00</h5>
+                            </div>
+                            <div class="col-4 text-center">
+                                <span class="text-muted fw-medium fs-11 text-uppercase d-block mb-1">Total Recibido</span>
+                                <h5 class="fw-bold text-success fs-15 mb-0" id="lbl_total_abonado">C$ 0.00</h5>
+                            </div>
+                            <div class="col-4 text-end">
+                                <span id="lbl_estado_titulo" class="text-primary fw-medium fs-11 text-uppercase d-block mb-1">Saldo Pendiente</span>
+                                <h5 class="fw-bold text-primary fs-15 mb-0" id="lbl_total">C$ 0.00</h5>
                             </div>
                         </div>
 
-                        <div class="row g-1.5">
+                        <div class="p-2.5 bg-white rounded-3 border border-light-subtle mb-3">
+                            <label class="form-label text-dark fs-11 text-uppercase fw-bold mb-2 tracking-wider">
+                                <i class="ri-wallet-3-line me-1 text-primary"></i> Modalidad de Pago Seleccionada
+                            </label>
+
+                            <div class="mb-3">
+                                <select class="form-select form-select-sm fw-bold p-2 text-primary border-primary-subtle" id="input_caso_pago" style="height: 40px; background-color: #f8f9fa;">
+                                    <option value="CASE_NIO" selected>💵 EFECTIVO C$</option>
+                                    <option value="CASE_USD">💵 EFECTIVO $ (DÓLARES)</option>
+                                    <option value="CASE_CARD">💳 TARJETA</option>
+                                    <option value="MIX_NIO_USD">🔀 MIXTO (EFECTIVO C$ y $)</option>
+                                    <option value="MIX_NIO_CARD">🔀 MIXTO (EFECTIVO C$ y TARJETA)</option>
+                                    <option value="MIX_USD_CARD">🔀 MIXTO (EFECTIVO $ y TARJETA)</option>
+                                </select>
+                            </div>
+
+                            <div id="contenedor_inputs_dinamicos" class="row g-2">
+
+                                <div class="col-12 model-input-group" id="group_input_nio">
+                                    <label class="form-label text-muted fs-11 text-uppercase fw-semibold mb-1">Monto en Córdobas (C$)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light border-end-0 fw-bold text-muted px-2.5">C$</span>
+                                        <input type="number" id="monto_nio" class="form-control border-start-0 text-dark fw-bold fs-15 text-end input-cobro-val" placeholder="0.00" min="0" step="any" style="height: 38px;">
+                                        <button type="button" class="btn btn-sm btn-soft-secondary btn-pago-exacto-clic fw-semibold px-2" data-target="monto_nio">Exacto</button>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 model-input-group d-none" id="group_input_usd">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label class="form-label text-muted fs-11 text-uppercase fw-semibold mb-0">Monto en Dólares ($)</label>
+                                        <small class="text-success fw-bold" style="font-size: 10px;">Tasa: C$36.60</small>
+                                    </div>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light border-end-0 fw-bold text-muted px-2.5">$</span>
+                                        <input type="number" id="monto_usd" class="form-control border-start-0 text-dark fw-bold fs-15 text-end input-cobro-val" placeholder="0.00" min="0" step="any" style="height: 38px;">
+                                        <button type="button" class="btn btn-sm btn-soft-secondary btn-pago-exacto-clic fw-semibold px-2" data-target="monto_usd">Exacto</button>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 model-input-group d-none" id="group_input_card">
+                                    <label class="form-label text-muted fs-11 text-uppercase fw-semibold mb-1">Monto a Pasar por Tarjeta (Voucher)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light border-end-0 fw-bold text-muted px-2.5"><i class="ri-bank-card-line"></i></span>
+                                        <input type="number" id="monto_card" class="form-control border-start-0 text-dark fw-bold fs-15 text-end input-cobro-val" placeholder="0.00" min="0" step="any" style="height: 38px;">
+                                        <button type="button" class="btn btn-sm btn-soft-secondary btn-pago-exacto-clic fw-semibold px-2" data-target="monto_card">Exacto</button>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <div class="row g-2">
                             <div class="col-4">
-                                <button type="button" class="btn btn-sm btn-outline-danger w-100 py-2 fs-12" id="btn_cancelar_venta">
-                                    <i class="ri-delete-bin-line align-middle me-1"></i> Cancelar
+                                <button type="button" class="btn btn-md btn-outline-danger w-100 py-2.5 fs-12 fw-medium rounded-3" id="btn_cancelar_venta">
+                                    <i class="ri-delete-bin-line align-middle me-1 fs-14"></i> Cancelar
                                 </button>
                             </div>
                             <div class="col-8">
-                                <button type="button" class="btn btn-sm btn-success w-100 py-2 fs-13 fw-semibold btn-label right shadow-sm" id="btn_procesar_pago">
-                                    <i class="ri-currency-line label-icon align-middle fs-14 ms-2"></i> Procesar Cobro [F10]
+                                <button type="button" class="btn btn-md btn-success w-100 py-2.5 fs-14 fw-bold btn-label right shadow-md rounded-3 disabled" id="btn_procesar_pago">
+                                    <i class="ri-check-double-line label-icon align-middle fs-16 ms-2"></i> Emitir Factura [F10]
                                 </button>
                             </div>
                         </div>
@@ -248,8 +270,7 @@
             const urlListaPrecio = "{{ route('ventas.obtenerListaPrecios') }}";
             const urlPrecioPorLista = "{{ route('ventas.obtenerProductosPorLista') }}";
             const procesarVenta = "{{ route('ventas.procesarVenta') }}";
-
-            const previsualizarTicket = "{{ route("ventas.previsualizarTicket", ':id')  }}";
+            const previsualizarTicket = "{{ route('ventas.previsualizarTicket', ':id') }}";
         </script>
         <script src="{{ asset('js/custom/venta/index.js') }}"></script>
     @endpush

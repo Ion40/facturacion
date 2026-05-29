@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CajaMovimiento;
 use App\Models\Categoria;
 use App\Models\Compra;
 use App\Models\CompraDetalle;

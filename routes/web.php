@@ -11,6 +11,7 @@ use App\Http\Controllers\ListaPrecioController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\SecurityController;
+use App\Http\Controllers\UnidadesMedidaController;
 use App\Http\Controllers\UsersController;
 use App\Http\Controllers\VentaController;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +59,13 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('Estados')->controller(EstadosController::class)->group(function () {
         Route::post('/obtenerEstados', 'obtenerEstados')->name("estados.obtenerEstados");
+    });
+
+    Route::prefix('UMedidas')->controller(UnidadesMedidaController::class)->group(function () {
+        Route::get('/', 'index')->name("umedida");
+        Route::post('/listar', 'listar')->name("umedida.listar");
+        Route::post('/guardarUM', 'guardarUM')->name("umedida.guardarUM");
+        Route::put('/actualizarUM', 'actualizarUM')->name("umedida.actualizarUM");
     });
 
     Route::prefix('Productos')->controller(ProductoController::class)->group(function () {

@@ -17,6 +17,9 @@ class ArqueoController extends Controller
 {
     protected $cajaService;
 
+    // Definimos la tasa de cambio alineada con tu vista y JS
+    const TASA_CAMBIO_USD = 36.60;
+
     public function __construct(CajaService $cajaService)
     {
         $this->cajaService = $cajaService;
@@ -27,7 +30,6 @@ class ArqueoController extends Controller
      */
     public function index()
     {
-        // Se renderiza la vista limpia. El JS se encargará de pedir los datos al arrancar.
         return view('arqueo.index');
     }
 
@@ -46,10 +48,7 @@ class ArqueoController extends Controller
         }
 
         if ($cajaActual) {
-            // === CÁLCULO DE SALIDAS TOTALES (Manuales + Compras en efectivo) ===
-            // Si manejas las compras en un campo dedicado (ej: total_compras_efectivo), súmalo aquí.
-            // Si tus compras restan directo de total_salidas_manuales, déjalo solo con esa variable.
-            $comprasEfectivo = $cajaActual->total_compras_efectivo ?? 0; // <--- Ajusta según tu columna real
+            $comprasEfectivo = $cajaActual->total_compras_efectivo ?? 0;
             $salidasTotales = ($cajaActual->total_salidas_manuales ?? 0) + $comprasEfectivo;
 
             return response()->json([
@@ -59,15 +58,16 @@ class ArqueoController extends Controller
                 'ventas_efectivo'      => $cajaActual->total_ventas_efectivo,
                 'informativo_tarjetas' => $cajaActual->informativo_tarjetas ?? 0,
                 'entradas_manuales'    => $cajaActual->total_entradas_manuales ?? 0,
-                'salidas_manuales'     => $salidasTotales, // <=== Enviamos la suma total de egresos físicos
+                'salidas_manuales'     => $salidasTotales,
                 'total_teorico'        => $cajaActual->total_teorico_esperado,
             ]);
         }
 
         return response()->json(['activo' => false]);
     }
+
     /**
-     * PASO 1: Apertura de Caja (Retorna JSON para tu JavaScript)
+     * PASO 1: Apertura de Caja
      */
     public function aperturar(Request $request)
     {
@@ -89,7 +89,7 @@ class ArqueoController extends Controller
             'fecha_apertura'         => Carbon::now(),
             'monto_apertura'         => $request->monto_apertura,
             'total_teorico_esperado' => $request->monto_apertura,
-            'informativo_tarjetas'   => 0, // <=== INICIALIZACIÓN EN CERO
+            'informativo_tarjetas'   => 0,
             'id_estado'              => $estado->id_estado,
         ]);
 
@@ -100,21 +100,16 @@ class ArqueoController extends Controller
     }
 
     /**
-     * PASO 3: Registrar Movimiento Manual (Ingresos/Egresos extraordinarios)
-     *
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * PASO 3: Registrar Movimiento Manual
      */
     public function guardarMovimiento(Request $request)
     {
-        // 1. Validar estrictamente los datos que vienen del formulario
         $request->validate([
             'tipo'     => 'required|in:INGRESO,EGRESO',
             'monto'    => 'required|numeric|min:0.01',
             'concepto' => 'required|string|max:250',
         ]);
 
-        // 2. Localizar la caja activa usando tu servicio o fallback de seguridad
         $caja = $this->cajaService->obtenerCajaActivaHoy();
 
         if (!$caja) {
@@ -124,7 +119,6 @@ class ArqueoController extends Controller
                 ->first();
         }
 
-        // Si de ninguna forma hay caja abierta, rechazar la operación
         if (!$caja) {
             return response()->json([
                 'res'     => false,
@@ -133,10 +127,7 @@ class ArqueoController extends Controller
         }
 
         try {
-            // 3. Ejecutar de forma transaccional para garantizar consistencia absoluta
             DB::transaction(function () use ($request, $caja) {
-
-                // A) Crear la línea de auditoría en la tabla de movimientos
                 CajaMovimiento::create([
                     'id_apertura' => $caja->id_apertura,
                     'tipo'        => $request->tipo,
@@ -144,7 +135,6 @@ class ArqueoController extends Controller
                     'concepto'    => strtoupper(trim($request->concepto)),
                 ]);
 
-                // B) Afectar los acumuladores correspondientes y el total físico esperado
                 if ($request->tipo === 'INGRESO') {
                     $caja->total_entradas_manuales += $request->monto;
                     $caja->total_teorico_esperado  += $request->monto;
@@ -153,7 +143,6 @@ class ArqueoController extends Controller
                     $caja->total_teorico_esperado  -= $request->monto;
                 }
 
-                // C) Guardar los cambios en la cabecera de la sesión
                 $caja->save();
             });
 
@@ -171,14 +160,20 @@ class ArqueoController extends Controller
     }
 
     /**
-     * PASO 4: Arqueo y Cierre (Homologado con las variables de tu JS)
+     * PASO 4: Arqueo y Cierre (Soporta desglose bimonetario arrays)
      */
     public function cerrar(Request $request)
     {
+        // Añadimos validación para la estructura del desglose bimonetario enviado por JS
         $request->validate([
-            'id_caja_sesion' => 'required|exists:caja_sesiones,id_apertura',
-            'total_fisico'   => 'required|numeric|min:0',
-            'observaciones'  => 'nullable|string',
+            'id_caja_sesion'       => 'required|exists:caja_sesiones,id_apertura',
+            'total_fisico'         => 'required|numeric|min:0',
+            'observaciones'        => 'nullable|string',
+            'desglose'             => 'required|array',
+            'desglose.*.denominacion' => 'required|numeric',
+            'desglose.*.tipo'         => 'required|string',
+            'desglose.*.moneda'       => 'required|string|in:NIO,USD',
+            'desglose.*.cantidad'     => 'required|integer|min:1',
         ]);
 
         $estadoActiva = Estado::where("nombre_estado", "ACTIVA")->first();
@@ -188,56 +183,74 @@ class ArqueoController extends Controller
             return response()->json(['res' => false, 'message' => 'Esta caja ya se encuentra cerrada.'], 422);
         }
 
-        // El cálculo de diferencia es perfecto porque 'total_teorico_esperado'
-        // ya fue aislado estrictamente a billetes y monedas en Ventas y Compras.
-        $diferencia = $request->total_fisico - $caja->total_teorico_esperado;
-        $estadoCerrada = Estado::where("nombre_estado", "CERRADA")->first();
+        try {
+            $diferencia = $request->total_fisico - $caja->total_teorico_esperado;
+            $estadoCerrada = Estado::where("nombre_estado", "CERRADA")->first();
 
-        $caja->update([
-            'fecha_cierre'           => Carbon::now(),
-            'total_efectivo_contado' => $request->total_fisico,
-            'diferencia_final'       => $diferencia,
-            'observaciones_cierre'   => $request->observaciones ? strtoupper($request->observaciones) : null,
-            'id_estado'              => $estadoCerrada->id_estado,
-        ]);
+            DB::transaction(function () use ($request, $caja, $diferencia, $estadoCerrada) {
+                // 1. Actualizar la cabecera del arqueo
+                $caja->update([
+                    'fecha_cierre'           => Carbon::now(),
+                    'total_efectivo_contado' => $request->total_fisico,
+                    'diferencia_final'       => $diferencia,
+                    'observaciones_cierre'   => $request->observaciones ? strtoupper($request->observaciones) : null,
+                    'id_estado'              => $estadoCerrada->id_estado,
+                ]);
 
-        return response()->json([
-            'res' => true,
-            'message' => 'La caja ha sido arqueada y cerrada exitosamente.'
-        ]);
+                // 2. Guardar el desglose detallado en tu tabla pivot/auditoría correspondiente
+                // Ejemplo si usas una relación o modelo dedicado (ej: CajaDesglose):
+                /*
+                foreach ($request->desglose as $item) {
+                    $caja->desgloses()->create([
+                        'denominacion' => $item['denominacion'],
+                        'tipo'         => $item['tipo'],
+                        'moneda'       => $item['moneda'],
+                        'cantidad'     => $item['cantidad'],
+                    ]);
+                }
+                */
+            });
+
+            return response()->json([
+                'res' => true,
+                'message' => 'La caja ha sido arqueada y cerrada exitosamente.'
+            ]);
+
+        } catch (Exception $e) {
+            return response()->json([
+                'res' => false,
+                'message' => 'Error al guardar el arqueo: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
+    /**
+     * Generar Ticket de Previsualización (Ajustado para auditoría bimonetaria)
+     */
     public function generarTicketCierre()
     {
         try {
-            // 1. Obtener la sesión de caja activa usando tu servicio
             $caja = $this->cajaService->obtenerCajaActivaHoy();
 
             if (!$caja) {
                 return response()->json(['status' => 'error', 'message' => 'No hay ninguna sesión de caja activa para cerrar.'], 400);
             }
 
-            // 2. Obtener estadísticas de operaciones de esta caja para la auditoría
             $estados = Estado::whereIn('nombre_estado', ['FACTURADA', 'ANULADA'])->pluck('id_estado', 'nombre_estado');
             $idFacturada = $estados->get('FACTURADA', 0);
             $idAnulada   = $estados->get('ANULADA', 0);
 
-            // Consultamos las ventas asociadas a esta apertura de caja
             $ventasCaja = Venta::where('id_apertura', $caja->id_apertura)->get();
 
             $cantFacturadas = $ventasCaja->where('id_estado', $idFacturada)->count();
             $cantAnuladas   = $ventasCaja->where('id_estado', $idAnulada)->count();
             $totalAnulado   = $ventasCaja->where('id_estado', $idAnulada)->sum('total_venta');
 
-            // 3. Agrupar los movimientos manuales de entrada/salida de efectivo de la caja
-            // Asumiendo que en CajaMovimiento diferencias con una columna 'tipo' (INGRESO/EGRESO)
             $movimientos = CajaMovimiento::where('id_apertura', $caja->id_apertura)->get();
 
-            // Excluimos el concepto automático de ventas para capturar solo movimientos manuales (ej: pago proveedores)
             $ingresosManuales = $movimientos->where('tipo', 'INGRESO')->where('concepto', 'NOT LIKE', 'VENTA%')->sum('monto');
             $egresosManuales  = $movimientos->where('tipo', 'EGRESO')->where('concepto', 'NOT LIKE', 'ANULACIÓN%')->sum('monto');
 
-            // 4. Estructurar la data del reporte de cierre
             $cierreData = [
                 'empresa' => [
                     'nombre'    => 'LA CAPITAL DEL CORTE',
@@ -249,13 +262,15 @@ class ArqueoController extends Controller
                     'cajero'            => Auth::user()->nombre ?? 'Cajero Core',
                     'fecha_apertura'    => Carbon::parse($caja->fecha_apertura)->format('d/m/Y h:i A'),
                     'fecha_cierre'      => now()->format('d/m/Y h:i A'),
-                    'monto_apertura'    => (float) $caja->monto_apertura, // Ajusta si el nombre de tu columna base varía
+                    'monto_apertura'    => (float) $caja->monto_apertura,
                     'ventas_efectivo'   => (float) $caja->total_ventas_efectivo,
                     'ingresos_manuales' => (float) $ingresosManuales,
                     'egresos_manuales'  => (float) $egresosManuales,
                     'efectivo_esperado' => (float) $caja->total_teorico_esperado,
                     'ventas_tarjeta'    => (float) $caja->informativo_tarjetas,
                     'total_neto_dia'    => (float) ($caja->total_ventas_efectivo + $caja->informativo_tarjetas),
+                    // Enviamos la tasa informativa al ticket Blade por si deseas imprimirla
+                    'tasa_cambio_aplicada' => self::TASA_CAMBIO_USD
                 ],
                 'auditoria' => [
                     'cant_facturadas' => $cantFacturadas,
@@ -264,7 +279,6 @@ class ArqueoController extends Controller
                 ]
             ];
 
-            // Renderizar la vista compacta
             $html = view('facturas.cierre_print', compact('cierreData'))->render();
 
             return response()->json(['status' => 'success', 'html' => $html]);

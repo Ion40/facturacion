@@ -10,6 +10,7 @@ use App\Models\ListaPrecio;
 use App\Models\MovimientoInventario;
 use App\Models\Producto;
 use App\Models\Venta;
+use App\Models\VentaPago; // <-- NUEVO MODELO IMPORTADO
 use App\Services\CajaService;
 use Carbon\Carbon;
 use Exception;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 
 class VentaController extends Controller
 {
-    protected $cajaService; // <-- PROPIEDAD AGREGADA
+    protected $cajaService;
 
     // Constructor inyectando el CajaService
     public function __construct(CajaService $cajaService)
@@ -40,18 +41,16 @@ class VentaController extends Controller
     public function obtenerListaPrecios(Request $request): JsonResponse
     {
         $buscar = $request->get('term');
-
         $activo = Estado::where('nombre_estado', 'ACTIVO')->first();
 
         $listas = ListaPrecio::select('id_lista as id', 'nombre_lista as text')
             ->when($buscar, function ($query, $buscar) {
                 return $query->where('nombre_lista', 'LIKE', '%' . $buscar . '%');
             })
-            ->where('id_estado', $activo->id_estado) // Opcional: Solo traer listas activas si manejas estados
-            ->limit(10) // Limitar resultados por rendimiento
+            ->where('id_estado', $activo->id_estado)
+            ->limit(10)
             ->get();
 
-        // Select2 espera estrictamente un objeto con la propiedad "results"
         return response()->json([
             'results' => $listas
         ]);
@@ -59,17 +58,14 @@ class VentaController extends Controller
 
     public function obtenerProductosPorLista(Request $request): JsonResponse
     {
-        // Validar que se reciba el ID de la lista
         $idLista = $request->get('id_lista');
         if (!$idLista) {
             return response()->json([], 400);
         }
 
         $buscar = $request->get('buscar');
-
         $activo = Estado::where('nombre_estado', 'ACTIVO')->first();
 
-        // Construimos la consulta sobre el modelo de Producto
         $productos = Producto::select(
             'productos.id_producto',
             'productos.codigo',
@@ -78,17 +74,13 @@ class VentaController extends Controller
             'productos.costo_actual',
             'productos.codigo_barras',
             'pxl.margen_ganancia',
-            // Fórmula: costo * (1 + (margen / 100)) calculada desde la DB
             DB::raw('ROUND(productos.costo_actual * (1 + (pxl.margen_ganancia / 100)), 2) as precio_venta')
         )
-            // Hacemos el JOIN con tu tabla intermedia real 'precios_por_lista'
             ->join('precios_por_lista as pxl', function($join) use ($idLista) {
                 $join->on('productos.id_producto', '=', 'pxl.id_producto')
                     ->where('pxl.id_lista', '=', $idLista);
             })
-            // Solo productos activos (asumiendo que 1 es el ID del estado activo)
             ->where('productos.id_estado', $activo->id_estado)
-            // Filtro dinámico por código o descripción [F2]
             ->when($buscar, function ($query, $buscar) {
                 return $query->where(function($q) use ($buscar) {
                     $q->where('productos.descripcion', 'LIKE', "%{$buscar}%")
@@ -96,25 +88,29 @@ class VentaController extends Controller
                         ->orWhere('productos.codigo_barras', '=', $buscar);
                 });
             })
-            ->limit(24) // Romper en bloques para máxima fluidez en la interfaz POS
+            ->limit(24)
             ->get();
 
         return response()->json($productos);
     }
 
     /**
-     * Procesa y liquida una venta en el POS
-     * */
+     * Procesa y liquida una venta en el POS incorporando Multi-Moneda y Pagos Mixtos
+     */
     public function procesarVenta(Request $request) {
-        //Validar la estructura mínima requerida para facturar
+        // Validar la estructura mínima requerida para facturar con el desglose de abonos
         $request->validate([
-            'id_lista_aplicada' => 'required|integer',
-            'cliente'           => 'nullable|string|max:150',
-            'metodo_pago'       => 'required|in:EFECTIVO,TARJETA',
-            'productos'         => 'required|array|min:1',
-            'productos.*.id_producto' => 'required|integer',
-            'productos.*.cantidad'   => 'required|numeric|gt:0',
-            'productos.*.precio'     => 'required|numeric|gte:0',
+            'id_lista_aplicada'          => 'required|integer',
+            'cliente'                    => 'nullable|string|max:150',
+            'metodo_pago'                => 'required|in:EFECTIVO,TARJETA,MIXTO', // <-- Acepta MIXTO
+            'productos'                  => 'required|array|min:1',
+            'productos.*.id_producto'    => 'required|integer',
+            'productos.*.cantidad'       => 'required|numeric|gt:0',
+            'productos.*.precio'         => 'required|numeric|gte:0',
+            'abonos_desglose'            => 'required|array|min:1', // <-- NUEVA VALIDACIÓN
+            'abonos_desglose.*.tipo'     => 'required|string|in:EFECTIVO_COR,EFECTIVO_USD,TARJETA',
+            'abonos_desglose.*.monto_original' => 'required|numeric|gte:0',
+            'abonos_desglose.*.equivalente_nio'=> 'required|numeric|gte:0',
         ]);
 
         // 1. Capturar la sesión de caja activa mediante el servicio
@@ -127,6 +123,7 @@ class VentaController extends Controller
 
         try {
             $productosCarrito = $request->input('productos');
+            $abonosDesglose = $request->input('abonos_desglose');
             $totalVenta = 0;
 
             // Calcular el total real en el backend para evitar alteraciones del frontend
@@ -134,7 +131,7 @@ class VentaController extends Controller
                 $totalVenta += $item['cantidad'] * $item['precio'];
             }
 
-            // Generar el consecutivo de factura de forma interna (ej: 'FAC-00001')
+            // Generar el consecutivo de factura de forma interna
             $ultimaFactura = Venta::orderBy('id_venta', 'desc')->first();
             $siguienteNumero = 1;
 
@@ -143,10 +140,9 @@ class VentaController extends Controller
             }
 
             $noFactura = 'FAC-' . str_pad($siguienteNumero, 6, '0', STR_PAD_LEFT);
-
             $estado = Estado::where("nombre_estado", 'FACTURADA')->first();
 
-            // Crear la cabecera de la Venta
+            // Crear la cabecera de la Venta (mantiene tus nomenclaturas originales o mixtas)
             $venta = Venta::create([
                 'no_factura'        => $noFactura,
                 'cliente'           => $request->input('cliente') ?? 'Cliente Eventual',
@@ -159,20 +155,18 @@ class VentaController extends Controller
                 'fecha_venta'       => now(),
             ]);
 
-            //Procesar el desglose de productos y sus movimientos de inventario
+            // Procesar el desglose de productos y sus movimientos de inventario
             foreach ($productosCarrito as $item) {
-                //Validar stock del producto antes de descontar
                 $producto = Producto::find($item['id_producto']);
                 if (!$producto) {
-                    throw new Exception("El producto con ID {$producto->codigo} ya no existe en el catálogo.");
+                    throw new Exception("El producto con ID {$item['id_producto']} ya no existe en el catálogo.");
                 }
 
                 if ($producto->stock_actual < $item['cantidad']) {
-                    throw new Exception("Stock insuficiente para el producto '{$producto->descripcion}'.
-                    Stock actual: {$producto->stock_actual}, cantidad solicitada: {$item['cantidad']}.");
+                    throw new Exception("Stock insuficiente para el producto '{$producto->descripcion}'. Stock actual: {$producto->stock_actual}, cantidad solicitada: {$item['cantidad']}.");
                 }
 
-                //Insertar el detalle de la factura
+                // Insertar el detalle de la factura
                 DetalleVenta::create([
                     'id_venta'        => $venta->id_venta,
                     'id_producto'     => $item['id_producto'],
@@ -190,37 +184,96 @@ class VentaController extends Controller
                     'created_at'      => now()
                 ]);
 
-                // restar el stock
+                // Restar el stock decimal o entero de manera uniforme
                 $producto->decrement('stock_actual', $item['cantidad']);
             }
 
-            // === 3. AFECTACIÓN FINANCIERA SEGÚN MÉTODO DE PAGO ===
-            if ($venta->metodo_pago === 'EFECTIVO') {
-                $caja->total_ventas_efectivo += $totalVenta;
-                $caja->total_teorico_esperado += $totalVenta; // El efectivo real esperado sube
+            // === 3. PERSISTENCIA DE ABONOS Y AFECTACIÓN FINANCIERA CENTRALIZADA ===
+            $tasaFijaUSD = 36.60;
 
-                // NUEVO: Registrar auditoría detallada en el historial de movimientos de caja
+            // Variables acumuladoras temporales para procesar la factura de forma integral
+            $totalEfectivoNioFactura = 0;
+            $totalEfectivoUsdFactura = 0;
+            $totalTarjetaFactura     = 0;
+
+            foreach ($abonosDesglose as $abono) {
+                // Registrar cada abono físico en la nueva tabla para auditoría y arqueo posterior
+                VentaPago::create([
+                    'id_venta'        => $venta->id_venta,
+                    'tipo_pago'       => $abono['tipo'],
+                    'monto_original'  => $abono['monto_original'],
+                    'tasa_cambio'     => ($abono['tipo'] === 'EFECTIVO_USD') ? $tasaFijaUSD : 1.0000,
+                    'equivalente_nio' => $abono['equivalente_nio']
+                ]);
+
+                // En lugar de guardar registros fragmentados de caja dentro del bucle, sumamos transitoriamente
+                if ($abono['tipo'] === 'EFECTIVO_COR') {
+                    $totalEfectivoNioFactura += $abono['equivalente_nio'];
+                }
+                elseif ($abono['tipo'] === 'EFECTIVO_USD') {
+                    $totalEfectivoNioFactura += $abono['equivalente_nio'];
+                    $totalEfectivoUsdFactura += $abono['monto_original'];
+                }
+                elseif ($abono['tipo'] === 'TARJETA') {
+                    $totalTarjetaFactura     += $abono['equivalente_nio'];
+                }
+            }
+
+            // === 4. ASIGNACIÓN INTEGRAL EN LA SESIÓN Y LIBRO DE CAJA ===
+
+            // A) Si la venta incluyó abono en tarjeta
+            if ($totalTarjetaFactura > 0) {
+                $caja->informativo_tarjetas += $totalTarjetaFactura;
+            }
+
+            // B) Si la venta incluyó efectivo (ya sean Córdobas, Dólares o Mixtos), generamos UN SOLO movimiento consolidado
+            if ($totalEfectivoNioFactura > 0) {
+                $caja->total_ventas_efectivo  += $totalEfectivoNioFactura;
+                $caja->total_teorico_esperado += $totalEfectivoNioFactura;
+
+                // Construimos un concepto descriptivo e inteligente de auditoría
+                $conceptoIngreso = "VENTA EFECTIVO NIO - FACTURA N° {$noFactura}";
+
+                if ($totalEfectivoUsdFactura > 0) {
+                    // Si el equivalente total ingresado supera al monto neto de dólares, fue un pago mixto real
+                    $conceptoIngreso = ($totalEfectivoNioFactura > ($totalEfectivoUsdFactura * $tasaFijaUSD))
+                        ? "VENTA MIXTA (EFECTIVO NIO + \$ {$totalEfectivoUsdFactura}) - FACTURA N° {$noFactura}"
+                        : "VENTA EFECTIVO USD (\$ {$totalEfectivoUsdFactura}) - FACTURA N° {$noFactura}";
+                }
+
                 CajaMovimiento::create([
                     'id_apertura' => $caja->id_apertura,
                     'tipo'        => 'INGRESO',
-                    'monto'       => $totalVenta,
-                    'concepto'    => "VENTA EN EFECTIVO - FACTURA N° {$noFactura}",
+                    'monto'       => $totalEfectivoNioFactura,
+                    'concepto'    => $conceptoIngreso,
                 ]);
-            } else {
-                $caja->informativo_tarjetas += $totalVenta;  // Solo registro en el campo informativo de tarjetas
-                // Nota: El total_teorico_esperado NO se incrementa porque no ingresó papel moneda físico a la caja.
             }
-            $caja->save();
 
+            // C) Descontar el vuelto físico global en córdobas que salió de la caja
+            $totalAbonadoNIO = $totalEfectivoNioFactura + $totalTarjetaFactura;
+            $vueltoEntregado = $totalAbonadoNIO - $totalVenta;
+
+            if ($vueltoEntregado > 0.01) {
+                // CORRECCIÓN CLAVE: El vuelto también disminuye el neto de ventas en efectivo real de la sesión de caja
+                $caja->total_ventas_efectivo  -= $vueltoEntregado;
+                $caja->total_teorico_esperado -= $vueltoEntregado;
+
+                CajaMovimiento::create([
+                    'id_apertura' => $caja->id_apertura,
+                    'tipo'        => 'EGRESO',
+                    'monto'       => $vueltoEntregado,
+                    'concepto'    => "VUELTO ENTREGADO EN C\$ - FACTURA N° {$noFactura}",
+                ]);
+            }
+
+            $caja->save();
             DB::commit();
 
-            $return = [
-                'message' => 'Venta registrada correctamente.',
-                'data'   => $venta,
+            return $this->success([
+                'message'  => 'Venta registrada correctamente.',
+                'data'     => $venta,
                 'id_venta' => $venta->id_venta
-            ];
-
-            return $this->success($return);
+            ]);
 
         } catch (Exception $e) {
             DB::rollBack();
@@ -230,36 +283,22 @@ class VentaController extends Controller
 
     public function mostrarVentas(Request $request) {
         try {
-            // 1. Establecer rango de fechas inicial por defecto (el día de hoy)
             $fechaInicio = Carbon::today()->startOfDay();
             $fechaFin = Carbon::today()->endOfDay();
 
-            // 2. Procesar el rango de fechas dinámico si viene desde el frontend (Flatpickr)
             if ($request->filled('rango_fechas')) {
-                // Flatpickr envía: "21-05-2026 al 25-05-2026"
                 $fechas = explode(' al ', $request->get('rango_fechas'));
-
                 if (count($fechas) === 2) {
                     $fechaInicio = Carbon::createFromFormat('d-m-Y', trim($fechas[0]))->startOfDay();
                     $fechaFin = Carbon::createFromFormat('d-m-Y', trim($fechas[1]))->endOfDay();
                 }
             }
 
-            // 3. Obtener IDs de los estados desde la base de datos
-            $estados = Estado::whereIn('nombre_estado', ['FACTURADA', 'ANULADA'])
-                ->pluck('id_estado', 'nombre_estado');
-
+            $estados = Estado::whereIn('nombre_estado', ['FACTURADA', 'ANULADA'])->pluck('id_estado', 'nombre_estado');
             $idFacturada = $estados->get('FACTURADA', 0);
             $idAnulada   = $estados->get('ANULADA', 0);
 
-            // 4. Obtener las ventas del periodo seleccionado para las Métricas de las Cards
-            // NOTA: Si prefieres que las métricas SIEMPRE sean de hoy fijo sin importar el Flatpickr,
-            // cambia [$fechaInicio, $fechaFin] por [Carbon::today()->startOfDay(), Carbon::today()->endOfDay()]
-
-            //$ventasPeriodo = Venta::whereBetween('created_at', [$fechaInicio, $fechaFin])->get();
             $ventasPeriodo = Venta::whereBetween('created_at', [Carbon::today()->startOfDay(), Carbon::today()->endOfDay()])->get();
-
-            // Filtrar la colección en memoria para ahorrar queries a la BD
             $facturadas = $ventasPeriodo->where('id_estado', $idFacturada);
             $anuladas   = $ventasPeriodo->where('id_estado', $idAnulada);
 
@@ -270,16 +309,12 @@ class VentaController extends Controller
                 'count_anuladas'   => $anuladas->count(),
             ];
 
-            // 5. Preparar la consulta base para el listado de la Tabla
-            $query = Venta::with(['estado', 'listaPrecio']) // Agregamos cliente por si acaso
-            ->whereBetween('created_at', [$fechaInicio, $fechaFin]);
+            $query = Venta::with(['estado', 'listaPrecio'])->whereBetween('created_at', [$fechaInicio, $fechaFin]);
 
-            // 6. Filtrar por el Tab de Estado seleccionado
             if ($request->filled('id_estado')) {
                 $query->where('id_estado', $request->get('id_estado'));
             }
 
-            // 7. Filtrar por el Input de Búsqueda Personalizado
             if ($request->filled('buscar')) {
                 $busqueda = $request->get('buscar');
                 $query->where(function ($q) use ($busqueda) {
@@ -293,15 +328,10 @@ class VentaController extends Controller
                 });
             }
 
-            // 8. Ejecutar la consulta ordenada por lo más reciente
-            $listaVentas = $query->latest()->get();
-
-            $resultado = [
+            return $this->success([
                 'metricas'    => $metricas,
-                'listaVentas' => $listaVentas,
-            ];
-
-            return $this->success($resultado);
+                'listaVentas' => $query->latest()->get(),
+            ]);
 
         } catch (Exception $e) {
             return $this->error("Error al mostrar las ventas: " . $e->getMessage());
@@ -310,9 +340,7 @@ class VentaController extends Controller
 
     public function obtenerDetallesVenta($id) {
         try {
-            $venta = Venta::with(['detalles.producto', 'estado', 'usuario', 'listaPrecio'])
-                ->findOrFail($id);
-
+            $venta = Venta::with(['detalles.producto', 'pagos', 'estado', 'usuario', 'listaPrecio'])->findOrFail($id);
             return $this->success($venta);
         } catch (Exception $e) {
             return $this->error("Error al mostrar el detalle de la venta: " . $e->getMessage());
@@ -320,73 +348,83 @@ class VentaController extends Controller
     }
 
     /**
-     * Anula la venta y revierte el stock físico incrementándolo de nuevo.
+     * Anula la venta, revierte el stock e impacta la caja leyendo el desglose real de abonos
      */
     public function anularVenta($id)
     {
         DB::beginTransaction();
-
         try {
-            // Cargamos la venta con sus relaciones usando las FKs correctas
-            $venta = Venta::with(['detalles.producto', 'estado'])->findOrFail($id);
+            $venta = Venta::with(['detalles.producto', 'pagos', 'estado'])->findOrFail($id);
 
-            // 1. Evitar re-anulación
             if ($venta->estado && $venta->estado->nombre_estado === 'ANULADA') {
                 return $this->error("Esta factura ya se encuentra anulada");
             }
 
-            // 2. Localizar el ID del estado Anulado en tu sistema
             $estadoAnulado = Estado::where('nombre_estado', 'ANULADA')->first();
             if (!$estadoAnulado) {
-                throw new Exception("El estado 'ANULADA' no está parametrizado en el sistema.");
+                throw new Exception("El estado 'ANULADA' no está parametrizado.");
             }
 
-            // 3. Revertir inventario por cada artículo facturado
+            // 1. Revertir inventario físico de productos
             foreach ($venta->detalles as $detalle) {
                 $producto = $detalle->producto;
-
                 if ($producto) {
                     $producto->stock_actual += $detalle->cantidad;
                     $producto->save();
 
-                    // Registramos la devolución física en el kárdex
                     MovimientoInventario::create([
                         'id_producto'     => $producto->id_producto,
                         'tipo_movimiento' => 'ENTRADA',
                         'cantidad'        => $detalle->cantidad,
-                        'id_usuario'      => Auth::id() ?? 1, // Fallback por si corres pruebas sin sesión
+                        'id_usuario'      => Auth::id() ?? 1,
                         'referencia'      => 'ANUL. FACT: ' . $venta->no_factura,
                         'created_at'      => now()
                     ]);
                 }
             }
 
-            // REVERSIÓN DE DINERO EN CAJA:
-            // Buscamos si la caja a la que pertenece la factura aún sigue abierta (ACTIVA)
+            // 2. Revertir los canales de dinero basándonos en la tabla venta_pagos
             $cajaAsociada = CajaSesion::where('id_apertura', $venta->id_apertura)
-                ->whereHas('estado', function($q) {
-                    $q->where('nombre_estado', 'ACTIVA');
-                })->first();
+                ->whereHas('estado', function($q) { $q->where('nombre_estado', 'ACTIVA'); })
+                ->first();
 
-            // Si la caja sigue abierta, restamos el dinero del turno para evitar diferencias físicas ficticias
             if ($cajaAsociada) {
-                if ($venta->metodo_pago === 'EFECTIVO') {
-                    $cajaAsociada->total_ventas_efectivo -= $venta->total_venta;
-                    $cajaAsociada->total_teorico_esperado -= $venta->total_venta;
+                foreach ($venta->pagos as $pago) {
+                    if ($pago->tipo_pago === 'EFECTIVO_COR' || $pago->tipo_pago === 'EFECTIVO_USD') {
+                        $cajaAsociada->total_ventas_efectivo  -= $pago->equivalente_nio;
+                        $cajaAsociada->total_teorico_esperado -= $pago->equivalente_nio;
+
+                        CajaMovimiento::create([
+                            'id_apertura' => $cajaAsociada->id_apertura,
+                            'tipo'        => 'EGRESO',
+                            'monto'       => $pago->equivalente_nio,
+                            'concepto'    => "ANULACIÓN DE COBRO EFECTIVO ({$pago->tipo_pago}) - FAC N° {$venta->no_factura}",
+                        ]);
+                    }
+                    elseif ($pago->tipo_pago === 'TARJETA') {
+                        $cajaAsociada->informativo_tarjetas -= $pago->equivalente_nio;
+                    }
+                }
+
+                // SINCRONIZACIÓN DE ANULACIÓN: Al anular, se reintegra el vuelto original restado para balancear la sesión
+                $totalAbonado = $venta->pagos->sum('equivalente_nio');
+                $vueltoOriginal = $totalAbonado - $venta->total_venta;
+
+                if ($vueltoOriginal > 0.01) {
+                    $cajaAsociada->total_ventas_efectivo  += $vueltoOriginal; // <-- CORREGIDO AQUÍ TAMBIÉN
+                    $cajaAsociada->total_teorico_esperado += $vueltoOriginal;
 
                     CajaMovimiento::create([
                         'id_apertura' => $cajaAsociada->id_apertura,
-                        'tipo'        => 'EGRESO', // Sale dinero teórico para corregir el balance
-                        'monto'       => $venta->total_venta,
-                        'concepto'    => "ANULACIÓN DE FACTURA N° {$venta->no_factura}",
+                        'tipo'        => 'INGRESO',
+                        'monto'       => $vueltoOriginal,
+                        'concepto'    => "REINTEGRO DE VUELTO POR ANULACIÓN - FAC N° {$venta->no_factura}",
                     ]);
-                } else {
-                    $cajaAsociada->informativo_tarjetas -= $venta->total_venta;
                 }
+
                 $cajaAsociada->save();
             }
 
-            // 4. Actualizar el estado de la cabecera de la venta utilizando tu FK 'id_estado'
             $venta->id_estado = $estadoAnulado->id_estado;
             $venta->save();
 
@@ -394,7 +432,7 @@ class VentaController extends Controller
 
             return response()->json([
                 'status'  => 'success',
-                'message' => "La factura {$venta->no_factura} fue anulada y el stock se restableció correctamente."
+                'message' => "La factura {$venta->no_factura} fue anulada y el stock/caja se restablecieron correctamente."
             ], 200);
 
         } catch (Exception $e) {
@@ -408,26 +446,19 @@ class VentaController extends Controller
 
     public function previsualizarTicket($id)
     {
-        // Carga con las relaciones exactas de tus modelos
-        $venta = Venta::with([
-            'detalles.producto.unidad',
-            'usuario',
-            'estado'
-        ])->findOrFail($id);
+        $venta = Venta::with(['detalles.producto.unidad', 'usuario', 'estado', 'listaPrecio'])->findOrFail($id);
 
-        // Mapeamos el desglose de productos usando tus nombres de columnas
         $itemsMapeados = $venta->detalles->map(function ($detalle) {
             return [
                 'codigo'      => $detalle->producto->codigo ?? '',
                 'descripcion' => $detalle->producto->descripcion ?? 'PRODUCTO SIN NOMBRE',
-                'unidad'      => $detalle->producto->unidad->descripcion ?? 'UND', // Ajustar según tu tabla unidades
+                'unidad'      => $detalle->producto->unidad->descripcion ?? 'UND',
                 'cantidad'    => (float) $detalle->cantidad,
                 'precio'      => (float) $detalle->precio_aplicado,
-                'total'       => (float) $detalle->subtotal, // Usamos tu Accessor dinámico 'subtotal'
+                'total'       => (float) $detalle->subtotal,
             ];
         })->toArray();
 
-        // Estructura limpia adaptada a tus campos de base de datos
         $ticketData = [
             'empresa' => [
                 'empresa_nombre' => 'CARNICERIA/ABARROTERÍA',
@@ -449,15 +480,12 @@ class VentaController extends Controller
             ],
             'items' => $itemsMapeados,
             'totales' => [
-                // Al no haber IVA desglosado en fillable, asumimos total como neto o manejamos el cálculo respectivo
                 'subtotal'    => (float) $venta->total_venta,
                 'total_pagar' => (float) $venta->total_venta,
             ]
         ];
 
-        // Retornamos el HTML renderizado del componente para que el JS lo inyecte en el modal
         $html = view('facturas.ticket_print', compact('ticketData'))->render();
-
         return response()->json(['html' => $html]);
     }
 }

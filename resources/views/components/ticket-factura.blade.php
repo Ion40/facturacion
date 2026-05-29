@@ -39,7 +39,7 @@
         .bold { font-weight: bold; }
 
         .ticket-header { margin-bottom: 10px; }
-        .header-logo-top-left { text-align: left; margin-bottom: 8px; }
+        .header-logo-top-left { text-align: center; margin-bottom: 8px; }
         .header-logo-top-left img { width: 90px; height: auto; filter: grayscale(100%) contrast(120%); }
         .header-text { text-align: center; }
         .ticket-title { font-size: 11pt; font-weight: bold; }

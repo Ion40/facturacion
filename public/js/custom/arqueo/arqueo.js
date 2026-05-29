@@ -92,7 +92,6 @@ function abrirModalApertura() {
     modal.show();
 }
 
-// Mantiene limpia la recarga tras abrir turno
 function ejecutarAperturaCaja() {
     const inputMonto = document.getElementById('monto_apertura_input');
     const monto = parseFloat(inputMonto.value);
@@ -129,25 +128,54 @@ function ejecutarAperturaCaja() {
 
 function calcularArqueoFisico() {
     let totalEfectivoContado = 0;
-    const filas = document.querySelectorAll('#tabla_desglose_efectivo tbody tr');
 
-    filas.forEach(fila => {
+    // Validamos que exista la constante global definida en la vista, de lo contrario fallback por defecto
+    const tasaCambio = typeof TASA_CAMBIO_USD !== 'undefined' ? TASA_CAMBIO_USD : 36.60;
+
+    // 1. Procesar filas de la tabla de Córdobas (NIO)
+    const filasNIO = document.querySelectorAll('#tabla_desglose_efectivo tbody tr');
+    filasNIO.forEach(fila => {
         const denominacion = parseFloat(fila.getAttribute('data-denominacion'));
         const inputCantidad = fila.querySelector('.input-cantidad-dinero');
         const labelSubtotal = fila.querySelector('.label-subtotal-dinero');
 
-        let cantidad = parseInt(inputCantidad.value);
-        if (isNaN(cantidad) || cantidad < 0) cantidad = 0;
+        let cantidad = parseInt(inputCantidad.value) || 0;
+        if (cantidad < 0) cantidad = 0;
 
         const subtotalFila = cantidad * denominacion;
         totalEfectivoContado += subtotalFila;
 
-        labelSubtotal.innerText = `C$ ${subtotalFila.toFixed(2)}`;
-        labelSubtotal.className = subtotalFila > 0 ? "text-end fw-bold text-dark fs-13 label-subtotal-dinero" : "text-end fw-bold text-muted fs-13 label-subtotal-dinero";
+        if (labelSubtotal) {
+            labelSubtotal.innerText = `C$ ${subtotalFila.toFixed(2)}`;
+            labelSubtotal.className = subtotalFila > 0 ? "text-end fw-bold text-dark fs-13 label-subtotal-dinero" : "text-end fw-bold text-muted fs-13 label-subtotal-dinero";
+        }
     });
 
+    // 2. Procesar filas de la tabla de Dólares (USD)
+    const filasUSD = document.querySelectorAll('#tabla_desglose_dolares tbody tr');
+    filasUSD.forEach(fila => {
+        const denominacion = parseFloat(fila.getAttribute('data-denominacion'));
+        const inputCantidad = fila.querySelector('.input-cantidad-dinero');
+        const labelSubtotal = fila.querySelector('.label-subtotal-dinero');
+
+        let cantidad = parseInt(inputCantidad.value) || 0;
+        if (cantidad < 0) cantidad = 0;
+
+        // Calculamos primero el subtotal en USD y luego aplicamos conversión bimonetaria a Córdobas
+        const subtotalUSD = cantidad * denominacion;
+        const subtotalNIO = subtotalUSD * tasaCambio;
+        totalEfectivoContado += subtotalNIO;
+
+        if (labelSubtotal) {
+            labelSubtotal.innerText = `C$ ${subtotalNIO.toFixed(2)}`;
+            labelSubtotal.className = subtotalNIO > 0 ? "text-end fw-bold text-dark fs-13 label-subtotal-dinero" : "text-end fw-bold text-muted fs-13 label-subtotal-dinero";
+        }
+    });
+
+    // 3. Renderizar el Neto Unificado General
     document.getElementById('label_total_efectivo_conteo').innerText = `C$ ${totalEfectivoContado.toFixed(2)}`;
 
+    // 4. Lógica de balance y cálculo de diferencias teóricas
     if (cacheCajaTeorica.estado === 'ABIERTA') {
         const diferencia = totalEfectivoContado - cacheCajaTeorica.total_teorico;
         const contenedorResultado = document.getElementById('wrapper_resultado_arqueo');
@@ -156,7 +184,8 @@ function calcularArqueoFisico() {
 
         h2Diferencia.innerText = `C$ ${Math.abs(diferencia).toFixed(2)}`;
 
-        if (diferencia === 0) {
+        // Tolerancia a imprecisiones de coma flotante menores a un centavo (0.01)
+        if (Math.abs(diferencia) < 0.01) {
             contenedorResultado.className = "alert alert-success-subtle border border-success border-dashed p-3 rounded-3 text-center mb-0";
             h2Diferencia.className = "fw-bold mb-1 fs-24 text-success";
             badgeDiferencia.className = "badge bg-success text-white text-uppercase fs-11 px-3 py-1 mt-1";
@@ -177,15 +206,23 @@ function calcularArqueoFisico() {
 
 function procesarCierreCaja() {
     const desgloseMonetario = [];
-    document.querySelectorAll('#tabla_desglose_efectivo tbody tr').forEach(fila => {
-        const denominacion = parseFloat(fila.getAttribute('data-denominacion'));
-        const tipo = fila.getAttribute('data-tipo');
-        const cantidad = parseInt(fila.querySelector('.input-cantidad-dinero').value) || 0;
 
-        if (cantidad > 0) {
-            desgloseMonetario.push({denominacion, tipo, cantidad});
-        }
-    });
+    // Mapear ambas tablas incluyendo de manera estricta el atributo data-moneda
+    const mapearFilas = (selector) => {
+        document.querySelectorAll(selector).forEach(fila => {
+            const denominacion = parseFloat(fila.getAttribute('data-denominacion'));
+            const tipo = fila.getAttribute('data-tipo');
+            const moneda = fila.getAttribute('data-moneda') || 'NIO';
+            const cantidad = parseInt(fila.querySelector('.input-cantidad-dinero').value) || 0;
+
+            if (cantidad > 0) {
+                desgloseMonetario.push({denominacion, tipo, moneda, cantidad});
+            }
+        });
+    };
+
+    mapearFilas('#tabla_desglose_efectivo tbody tr');
+    mapearFilas('#tabla_desglose_dolares tbody tr');
 
     const totalFisico = parseFloat(document.getElementById('label_total_efectivo_conteo').innerText.replace('C$ ', '').replace(/,/g, ''));
     const observaciones = document.getElementById('observaciones_cierre').value.trim();
@@ -272,12 +309,10 @@ function registrarMovimientoManual() {
                     showConfirmButton: false
                 });
 
-                // Limpiar formulario manual
                 montoInput.value = '';
                 conceptoInput.value = '';
                 tipoSelect.selectedIndex = 0;
 
-                // REFRESCAR PANTALLA: Consume el controlador de nuevo y actualiza el balance en tiempo real
                 verificarEstadoCajaAlInicio();
             } else {
                 Swal.fire('Error', data.message, 'error');
@@ -290,11 +325,12 @@ function registrarMovimientoManual() {
 }
 
 function limpiarFormularioArqueo() {
-    document.querySelectorAll('.input-cantidad-dinero').forEach(input => input.value = 0);
+    // Busca y resetea a 0 los inputs de las dos tablas al mismo tiempo
+    document.querySelectorAll('#tabla_desglose_efectivo .input-cantidad-dinero, #tabla_desglose_dolares .input-cantidad-dinero')
+        .forEach(input => input.value = 0);
     calcularArqueoFisico();
 }
 
-// Función para mandar a traer el HTML renderizado por el controlador e inyectarlo al modal
 function previsualizarCierreCaja() {
     Swal.fire({
         title: 'Generando Previsualización...',
@@ -309,9 +345,7 @@ function previsualizarCierreCaja() {
         success: function(response) {
             Swal.close();
             if (response.status === 'success') {
-                // Inyectamos el HTML renderizado en el cuerpo del modal
                 $('#contenedor_ticket_cierre').html(response.html);
-                // Abrimos el modal de Bootstrap de forma programática
                 $('#modalPrevisualizarCierre').modal('show');
             } else {
                 Swal.fire({ icon: 'error', title: 'Error', text: response.message });
@@ -325,9 +359,7 @@ function previsualizarCierreCaja() {
     });
 }
 
-// Función para imprimir directamente el fragmento del ticket desde el modal
 function imprimirCierreDesdeModal() {
-    // Clonamos el div de impresión para no dañar el modal original
     const contenidoTicket = $('#contenedor_ticket_cierre').html();
     const divImpresion = $('<div id="zona-impresion-termica"></div>').html(contenidoTicket);
 

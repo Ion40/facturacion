@@ -55,7 +55,7 @@ class ListaPrecioController extends Controller
                     $message = 'Lista actualizada correctamente.';
                 } else {
                     $data['created_at'] = now();
-                    $data['id_usuario_crea'] = Auth::id();
+                    $data['id_usuario_crea'] = \Illuminate\Support\Facades\Auth::id();
                     ListaPrecio::insert($data);
                     $message = 'Lista agregada correctamente.';
                 }
