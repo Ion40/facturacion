@@ -11,7 +11,7 @@
     <title>{{ config('app.name', 'Laravel') }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- App favicon -->
-    <link rel="shortcut icon" href="{{asset('/images/logos/log_empresa.png') }}">
+    <link rel="shortcut icon" href="{{asset('/images/logos/logo_empresa_blanco.png') }}">
 
     <!--Swiper slider css-->
     <link href="{{asset("/css/swiper-bundle.min.css")}}" rel="stylesheet" type="text/css"/>
@@ -240,21 +240,21 @@
             <!-- Dark Logo-->
             <a href="index.html" class="logo logo-dark">
                     <span class="logo-sm">
-                        <img loading="lazy" id="menu-logo" src="{{ asset("images/logos/log_empresa.png") }}" class=""
+                        <img loading="lazy" id="menu-logo" src="{{ asset("images/logos/logo_empresa_blanco.png") }}" class=""
                              width="50">
                     </span>
                 <span class="logo-lg">
-                        <img loading="lazy" id="menu-logo" src="{{ asset("images/logos/log_empresa.png") }}" class=""
+                        <img loading="lazy" id="menu-logo" src="{{ asset("images/logos/logo_empresa_blanco.png") }}" class=""
                              width="50">
                     </span>
             </a>
             <!-- Light Logo-->
             <a href="javascript:void(0)" class="logo logo-light">
                     <span class="logo-sm">
-                        <img loading="lazy" id="menu-logo" src="{{ asset("images/logos/log_empresa.png") }}" class="" width="60">
+                        <img loading="lazy" id="menu-logo" src="{{ asset("images/logos/logo_empresa_blanco.png") }}" class="" width="60">
                     </span>
                 <span class="logo-lg">
-                        <img loading="lazy" id="menu-logo" src="{{ asset("images/logos/log_empresa.png") }}" class=""
+                        <img loading="lazy" id="menu-logo" src="{{ asset("images/logos/logo_empresa_blanco.png") }}" class=""
                              width="200">
                     </span>
             </a>
@@ -295,6 +295,18 @@
                         </a>
                     </li>
                     <li class="menu-title"><span data-key="t-Productos">Productos</span></li>
+                    <li class="nav-item">
+                        <a data-key="t-categorias" class="nav-link menu-link" href="{{ route('productos') }}">
+                            <i class="ri-file-list-2-line"></i>
+                            <span>Categorías</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a data-key="t-productos" class="nav-link menu-link" href="{{ route('umedida') }}">
+                            <i class="ri-menu-unfold-line"></i>
+                            <span>Unidad Medida</span>
+                        </a>
+                    </li>
                     <li class="nav-item">
                         <a data-key="t-listas-precios" class="nav-link menu-link" href="{{ route('listaPrecio') }}">
                             <i class="ri-price-tag-line"></i>

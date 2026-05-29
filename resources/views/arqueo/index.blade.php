@@ -88,97 +88,174 @@
         </div>
 
         <div class="row">
+            <!-- COLUMNA IZQUIERDA: CONTEO FISCO BIMONETARIO -->
             <div class="col-xl-6">
                 <div class="card shadow-sm card-height-100">
-                    <div class="card-header border-bottom-dashed d-flex align-items-center bg-light-subtle py-3">
+                    <div class="card-header border-bottom-dashed d-flex align-items-center bg-light-subtle py-2">
                         <h4 class="card-title mb-0 flex-grow-1 fs-13 text-uppercase fw-semibold text-primary">
-                            <i class="ri-coins-line align-middle me-1 fs-16"></i> Conteo Físico de Efectivo
+                            <i class="ri-coins-line align-middle me-1 fs-16"></i> Conteo Físico en Gaveta
                         </h4>
-                        <span class="text-muted fs-11 text-uppercase">Moneda: NIO</span>
+                        <!-- Nav tabs estilizados de Velzon para alternar monedas -->
+                        <ul class="nav nav-tabs-custom card-header-tabs border-bottom-0" role="tablist">
+                            <li class="nav-item">
+                                <a class="nav-link active text-uppercase fw-semibold fs-11" data-bs-toggle="tab" href="#tab_nio" role="tab">
+                                    Córdobas (NIO)
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-uppercase fw-semibold fs-11 text-success" data-bs-toggle="tab" href="#tab_usd" role="tab">
+                                    Dólares (USD)
+                                </a>
+                            </li>
+                        </ul>
                     </div>
-                    <div class="card-body p-0">
-                        <div class="table-responsive style-scroll" style="max-height: 520px; min-height: 520px;">
-                            <table class="table table-striped table-centered align-middle table-nowrap mb-0" id="tabla_desglose_efectivo">
-                                <thead class="table-light fs-11 text-uppercase text-muted">
-                                <tr>
-                                    <th scope="col" class="text-center" style="width: 15%;">Denominación</th>
-                                    <th scope="col" style="width: 35%;">Tipo</th>
-                                    <th scope="col" class="text-center" style="width: 25%;">Cantidad Física</th>
-                                    <th scope="col" class="text-end" style="width: 25%;">Subtotal</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                <tr data-denominacion="1000" data-tipo="BILLETE">
-                                    <td class="text-center fw-bold fs-13 text-dark">C$ 1,000</td>
-                                    <td><span class="badge bg-primary-subtle text-primary text-uppercase fs-10">Billete</span></td>
-                                    <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
-                                    <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
-                                </tr>
-                                <tr data-denominacion="500" data-tipo="BILLETE">
-                                    <td class="text-center fw-bold fs-13 text-dark">C$ 500</td>
-                                    <td><span class="badge bg-primary-subtle text-primary text-uppercase fs-10">Billete</span></td>
-                                    <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
-                                    <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
-                                </tr>
-                                <tr data-denominacion="200" data-tipo="BILLETE">
-                                    <td class="text-center fw-bold fs-13 text-dark">C$ 200</td>
-                                    <td><span class="badge bg-primary-subtle text-primary text-uppercase fs-10">Billete</span></td>
-                                    <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
-                                    <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
-                                </tr>
-                                <tr data-denominacion="100" data-tipo="BILLETE">
-                                    <td class="text-center fw-bold fs-13 text-dark">C$ 100</td>
-                                    <td><span class="badge bg-primary-subtle text-primary text-uppercase fs-10">Billete</span></td>
-                                    <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
-                                    <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
-                                </tr>
-                                <tr data-denominacion="50" data-tipo="BILLETE">
-                                    <td class="text-center fw-bold fs-13 text-dark">C$ 50</td>
-                                    <td><span class="badge bg-primary-subtle text-primary text-uppercase fs-10">Billete</span></td>
-                                    <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
-                                    <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
-                                </tr>
-                                <tr data-denominacion="20" data-tipo="BILLETE">
-                                    <td class="text-center fw-bold fs-13 text-dark">C$ 20</td>
-                                    <td><span class="badge bg-primary-subtle text-primary text-uppercase fs-10">Billete</span></td>
-                                    <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
-                                    <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
-                                </tr>
-                                <tr data-denominacion="10" data-tipo="BILLETE">
-                                    <td class="text-center fw-bold fs-13 text-dark">C$ 10</td>
-                                    <td><span class="badge bg-primary-subtle text-primary text-uppercase fs-10">Billete</span></td>
-                                    <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
-                                    <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
-                                </tr>
-                                <tr data-denominacion="5" data-tipo="MONEDA">
-                                    <td class="text-center fw-bold fs-13 text-dark">C$ 5</td>
-                                    <td><span class="badge bg-warning-subtle text-warning text-uppercase fs-10">Moneda</span></td>
-                                    <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
-                                    <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
-                                </tr>
-                                <tr data-denominacion="1" data-tipo="MONEDA">
-                                    <td class="text-center fw-bold fs-13 text-dark">C$ 1</td>
-                                    <td><span class="badge bg-warning-subtle text-warning text-uppercase fs-10">Moneda</span></td>
-                                    <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
-                                    <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
-                                </tr>
-                                <tr data-denominacion="0.50" data-tipo="MONEDA">
-                                    <td class="text-center fw-bold fs-13 text-dark">C$ 0.50</td>
-                                    <td><span class="badge bg-warning-subtle text-warning text-uppercase fs-10">Moneda</span></td>
-                                    <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
-                                    <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
-                                </tr>
-                                </tbody>
-                            </table>
+
+                    <div class="card-body p-0 tab-content">
+                        <!-- PESTAÑA 1: CÓRDOBAS (NIO) -->
+                        <div class="tab-pane active" id="tab_nio" role="tabpanel">
+                            <div class="table-responsive style-scroll" style="max-height: 465px; min-height: 465px;">
+                                <table class="table table-striped table-centered align-middle table-nowrap mb-0" id="tabla_desglose_efectivo">
+                                    <thead class="table-light fs-11 text-uppercase text-muted">
+                                    <tr>
+                                        <th scope="col" class="text-center" style="width: 15%;">Denominación</th>
+                                        <th scope="col" style="width: 35%;">Tipo</th>
+                                        <th scope="col" class="text-center" style="width: 25%;">Cantidad Física</th>
+                                        <th scope="col" class="text-end" style="width: 25%;">Subtotal</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr data-denominacion="1000" data-tipo="BILLETE" data-moneda="NIO">
+                                        <td class="text-center fw-bold fs-13 text-dark">C$ 1,000</td>
+                                        <td><span class="badge bg-primary-subtle text-primary text-uppercase fs-10">Billete</span></td>
+                                        <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
+                                        <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
+                                    </tr>
+                                    <tr data-denominacion="500" data-tipo="BILLETE" data-moneda="NIO">
+                                        <td class="text-center fw-bold fs-13 text-dark">C$ 500</td>
+                                        <td><span class="badge bg-primary-subtle text-primary text-uppercase fs-10">Billete</span></td>
+                                        <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
+                                        <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
+                                    </tr>
+                                    <tr data-denominacion="200" data-tipo="BILLETE" data-moneda="NIO">
+                                        <td class="text-center fw-bold fs-13 text-dark">C$ 200</td>
+                                        <td><span class="badge bg-primary-subtle text-primary text-uppercase fs-10">Billete</span></td>
+                                        <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
+                                        <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
+                                    </tr>
+                                    <tr data-denominacion="100" data-tipo="BILLETE" data-moneda="NIO">
+                                        <td class="text-center fw-bold fs-13 text-dark">C$ 100</td>
+                                        <td><span class="badge bg-primary-subtle text-primary text-uppercase fs-10">Billete</span></td>
+                                        <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
+                                        <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
+                                    </tr>
+                                    <tr data-denominacion="50" data-tipo="BILLETE" data-moneda="NIO">
+                                        <td class="text-center fw-bold fs-13 text-dark">C$ 50</td>
+                                        <td><span class="badge bg-primary-subtle text-primary text-uppercase fs-10">Billete</span></td>
+                                        <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
+                                        <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
+                                    </tr>
+                                    <tr data-denominacion="20" data-tipo="BILLETE" data-moneda="NIO">
+                                        <td class="text-center fw-bold fs-13 text-dark">C$ 20</td>
+                                        <td><span class="badge bg-primary-subtle text-primary text-uppercase fs-10">Billete</span></td>
+                                        <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
+                                        <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
+                                    </tr>
+                                    <tr data-denominacion="10" data-tipo="BILLETE" data-moneda="NIO">
+                                        <td class="text-center fw-bold fs-13 text-dark">C$ 10</td>
+                                        <td><span class="badge bg-primary-subtle text-primary text-uppercase fs-10">Billete</span></td>
+                                        <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
+                                        <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
+                                    </tr>
+                                    <tr data-denominacion="5" data-tipo="MONEDA" data-moneda="NIO">
+                                        <td class="text-center fw-bold fs-13 text-dark">C$ 5</td>
+                                        <td><span class="badge bg-warning-subtle text-warning text-uppercase fs-10">Moneda</span></td>
+                                        <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
+                                        <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
+                                    </tr>
+                                    <tr data-denominacion="1" data-tipo="MONEDA" data-moneda="NIO">
+                                        <td class="text-center fw-bold fs-13 text-dark">C$ 1</td>
+                                        <td><span class="badge bg-warning-subtle text-warning text-uppercase fs-10">Moneda</span></td>
+                                        <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
+                                        <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
+                                    </tr>
+                                    <tr data-denominacion="0.50" data-tipo="MONEDA" data-moneda="NIO">
+                                        <td class="text-center fw-bold fs-13 text-dark">C$ 0.50</td>
+                                        <td><span class="badge bg-warning-subtle text-warning text-uppercase fs-10">Moneda</span></td>
+                                        <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
+                                        <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
+
+                        <!-- PESTAÑA 2: DÓLARES (USD) -->
+                        <div class="tab-pane" id="tab_usd" role="tabpanel">
+                            <div class="table-responsive style-scroll" style="max-height: 465px; min-height: 465px;">
+                                <table class="table table-striped table-centered align-middle table-nowrap mb-0" id="tabla_desglose_dolares">
+                                    <thead class="table-light fs-11 text-uppercase text-success bg-success-subtle">
+                                    <tr>
+                                        <th scope="col" class="text-center" style="width: 15%;">Denominación</th>
+                                        <th scope="col" style="width: 35%;">Tipo</th>
+                                        <th scope="col" class="text-center" style="width: 25%;">Cantidad Física</th>
+                                        <th scope="col" class="text-end" style="width: 25%;">Subtotal (NIO)</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr data-denominacion="100" data-tipo="BILLETE" data-moneda="USD">
+                                        <td class="text-center fw-bold fs-13 text-success">$ 100</td>
+                                        <td><span class="badge bg-success-subtle text-success text-uppercase fs-10">Dólar</span></td>
+                                        <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
+                                        <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
+                                    </tr>
+                                    <tr data-denominacion="50" data-tipo="BILLETE" data-moneda="USD">
+                                        <td class="text-center fw-bold fs-13 text-success">$ 50</td>
+                                        <td><span class="badge bg-success-subtle text-success text-uppercase fs-10">Dólar</span></td>
+                                        <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
+                                        <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
+                                    </tr>
+                                    <tr data-denominacion="20" data-tipo="BILLETE" data-moneda="USD">
+                                        <td class="text-center fw-bold fs-13 text-success">$ 20</td>
+                                        <td><span class="badge bg-success-subtle text-success text-uppercase fs-10">Dólar</span></td>
+                                        <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
+                                        <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
+                                    </tr>
+                                    <tr data-denominacion="10" data-tipo="BILLETE" data-moneda="USD">
+                                        <td class="text-center fw-bold fs-13 text-success">$ 10</td>
+                                        <td><span class="badge bg-success-subtle text-success text-uppercase fs-10">Dólar</span></td>
+                                        <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
+                                        <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
+                                    </tr>
+                                    <tr data-denominacion="5" data-tipo="BILLETE" data-moneda="USD">
+                                        <td class="text-center fw-bold fs-13 text-success">$ 5</td>
+                                        <td><span class="badge bg-success-subtle text-success text-uppercase fs-10">Dólar</span></td>
+                                        <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
+                                        <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
+                                    </tr>
+                                    <tr data-denominacion="1" data-tipo="BILLETE" data-moneda="USD">
+                                        <td class="text-center fw-bold fs-13 text-success">$ 1</td>
+                                        <td><span class="badge bg-success-subtle text-success text-uppercase fs-10">Dólar</span></td>
+                                        <td><input type="number" min="0" class="form-control form-control-sm text-center input-cantidad-dinero fs-13 fw-semibold" value="0" oninput="calcularArqueoFisico()"></td>
+                                        <td class="text-end fw-bold text-muted fs-13 label-subtotal-dinero">C$ 0.00</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- PIE DE TARJETA: TOTAL UNIFICADO EN NIO -->
                         <div class="p-3 bg-light border-top border-top-dashed d-flex align-items-center justify-content-between">
-                            <span class="text-muted fs-12 text-uppercase fw-semibold">Total Efectivo Contado:</span>
+                            <div>
+                                <span class="text-muted fs-11 text-uppercase fw-semibold d-block">Total Efectivo Neto Contado (Unificado):</span>
+                                <small class="text-muted fs-10 text-uppercase" id="info_conversion_usd">Incluye Dólares cambiados a C$ 36.60</small>
+                            </div>
                             <span class="fw-bold fs-15 text-primary" id="label_total_efectivo_conteo">C$ 0.00</span>
                         </div>
                     </div>
                 </div>
             </div>
 
+            <!-- COLUMNA DERECHA: BALANCE, MOVIMIENTOS Y ACCIONES -->
             <div class="col-xl-6">
                 <div class="card shadow-sm mb-3">
                     <div class="card-header border-bottom-dashed bg-light-subtle py-3">
@@ -304,6 +381,7 @@
         </div>
     </section>
 
+    <!-- MODAL APERTURA -->
     <div class="modal fade" id="modalAperturaCaja" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-sm">
             <div class="modal-content border-0 shadow">
@@ -330,6 +408,7 @@
         </div>
     </div>
 
+    <!-- MODAL PREVISUALIZAR -->
     <div class="modal fade" id="modalPrevisualizarCierre" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
             <div class="modal-content border-0 shadow">
@@ -358,7 +437,10 @@
             const urlGuardarApertura = "{{ route('arqueo.aperturar') }}";
             const urlGuardarCierre = "{{ route('arqueo.cerrar') }}";
             const urlGuardarMovimientoManual = "{{ route('arqueo.guardarMovimiento') }}";
-            const urlTicketCierre = "{{ route('arqueo.ticketCierre') }}"; // <-- RUTA DE PREVISUALIZACIÓN AGREGADA
+            const urlTicketCierre = "{{ route('arqueo.ticketCierre') }}";
+
+            // Constante Global de conversión compartida con tu arqueo.js
+            const TASA_CAMBIO_USD = 36.60;
         </script>
         <script src="{{ asset('js/custom/arqueo/arqueo.js') }}"></script>
     @endpush

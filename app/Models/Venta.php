@@ -75,4 +75,12 @@ class Venta extends Model
     {
         return $this->hasMany(DetalleVenta::class, 'id_venta', 'id_venta');
     }
+
+    /**
+     * Relación: Una venta puede tener uno o varios desgloses de pago (Mixto/Dólares/Tarjeta).
+     */
+    public function pagos()
+    {
+        return $this->hasMany(VentaPago::class, 'id_venta', 'id_venta');
+    }
 }

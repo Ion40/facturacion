@@ -1,8 +1,14 @@
+const TASA_CAMBIO_USD = 36.60;
+let carritoVenta = [];
+
 document.addEventListener("DOMContentLoaded", function () {
+    // ==========================================
+    // CONFIGURACIÓN DE SELECT2 (LISTA DE PRECIOS)
+    // ==========================================
     $('#select_lista_precio').select2({
         placeholder: 'Seleccione lista...',
         allowClear: true,
-        minimumResultsForSearch: 0, // Con AJAX aparecerá siempre el buscador
+        minimumResultsForSearch: 0,
         width: '100%',
         theme: 'bootstrap-5',
         ajax: {
@@ -10,14 +16,10 @@ document.addEventListener("DOMContentLoaded", function () {
             dataType: 'json',
             delay: 250,
             data: function (params) {
-                return {
-                    term: params.term
-                };
+                return { term: params.term };
             },
             processResults: function (data) {
-                return {
-                    results: data.results
-                };
+                return { results: data.results };
             },
             cache: true
         }
@@ -39,22 +41,57 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (!buscar) return;
 
-        // Si el usuario o el lector presionan 'Enter', procesamos de inmediato sin esperar el delay
         if (e.key === 'Enter') {
             e.preventDefault();
             cargarProductosDelCatalogo(idLista, buscar, true);
             return;
         }
 
-        // Búsqueda regular por tipeo manual
         delayTimer = setTimeout(function() {
             cargarProductosDelCatalogo(idLista, buscar, false);
         }, 300);
     });
+
+    // ==========================================
+    // MANEJO DE MODALIDADES DE PAGO COMPLEJAS
+    // ==========================================
+    const selectorCaso = document.getElementById('input_caso_pago');
+    if (selectorCaso) {
+        selectorCaso.addEventListener('change', alternarEstructuraCasoPago);
+    }
+
+    // Oyente reactivo en tiempo real para cambios en montos de dinero
+    $(document).on('input', '.input-cobro-val', calcularDiferenciasYCambio);
+
+    // Botones rápidos de "Pago Exacto" individuales por campo
+    $(document).on('click', '.btn-pago-exacto-clic', function() {
+        const targetId = $(this).data('target');
+        const inputTarget = document.getElementById(targetId);
+        if (!inputTarget) return;
+
+        let totalFactura = parseFloat($('#lbl_subtotal').text().replace(/[^0-9.-]/g, '')) || 0;
+        if (totalFactura === 0) return;
+
+        // Limpiar los demás inputs del contenedor para evitar colisiones mixtas
+        $('.input-cobro-val').not(inputTarget).val('');
+
+        if (targetId === 'monto_usd') {
+            let totalEnUSD = totalFactura / TASA_CAMBIO_USD;
+            inputTarget.value = totalEnUSD.toFixed(2);
+        } else {
+            inputTarget.value = totalFactura.toFixed(2);
+        }
+
+        calcularDiferenciasYCambio();
+    });
+
+    // Inicializar el estado de los inputs cobro según la opción por defecto
+    alternarEstructuraCasoPago();
 });
 
-let carritoVenta = [];
-
+// ==========================================
+// RENDERIZADO Y CONTROL DEL CATÁLOGO
+// ==========================================
 function cargarProductosDelCatalogo(idLista, buscar = '', esEscaneo = false) {
     const grid = $('#grid_productos_pos');
 
@@ -68,10 +105,7 @@ function cargarProductosDelCatalogo(idLista, buscar = '', esEscaneo = false) {
     $.ajax({
         url: urlPrecioPorLista,
         method: 'GET',
-        data: {
-            id_lista: idLista,
-            buscar: buscar
-        },
+        data: { id_lista: idLista, buscar: buscar },
         success: function(productos) {
             grid.empty();
 
@@ -84,33 +118,22 @@ function cargarProductosDelCatalogo(idLista, buscar = '', esEscaneo = false) {
                             </div>
                         </div>
                         <p class="mb-0 fs-14 fw-medium text-dark">No se encontraron resultados</p>
-                        <p class="mb-0 fs-12 text-muted">Intenta con otro término o verifica la lista seleccionada.</p>
                     </div>
                 `);
                 return;
             }
 
-            // INTERCEPCIÓN DEL LECTOR: Auto-agregar si es un código exacto
             if (buscar !== '' && (esEscaneo || productos.length === 1)) {
                 const primerProd = productos[0];
-
-                // Valida contra código autogenerado o contra el campo comercial 'codigo_barras'
                 if (primerProd.codigo.toLowerCase() === buscar.toLowerCase() ||
                     (primerProd.codigo_barras && primerProd.codigo_barras.toLowerCase() === buscar.toLowerCase())) {
 
                     agregarProductoAlCarrito(
-                        primerProd.id_producto,
-                        primerProd.codigo,
-                        primerProd.descripcion,
-                        parseFloat(primerProd.costo_actual),
-                        parseFloat(primerProd.margen_ganancia),
-                        parseFloat(primerProd.stock_actual)
+                        primerProd.id_producto, primerProd.codigo, primerProd.descripcion,
+                        parseFloat(primerProd.costo_actual), parseFloat(primerProd.margen_ganancia), parseFloat(primerProd.stock_actual)
                     );
 
-                    // Limpiar y enfocar el input para el siguiente artículo
                     $('#pos_search_input').val('').focus();
-
-                    // Restaurar la vista del catálogo sin filtros
                     cargarProductosDelCatalogo(idLista, '');
                     return;
                 }
@@ -120,44 +143,34 @@ function cargarProductosDelCatalogo(idLista, buscar = '', esEscaneo = false) {
                 let stock = parseFloat(producto.stock_actual);
                 let costo = parseFloat(producto.costo_actual);
                 let margen = parseFloat(producto.margen_ganancia);
-
                 let precioVentaCalculado = costo * (1 + (margen / 100));
                 let esBajoStock = stock <= 5;
 
                 let cardHtml = `
                     <div class="col">
-                        <div class="card h-100 border border-dashed rounded-3 card-animate item-producto bg-white"
-                             style="cursor: pointer; transition: all 0.2s ease-in-out;"
-                             data-id="${producto.id_producto}"
-                             data-codigo="${producto.codigo}"
-                             data-descripcion="${producto.descripcion}"
-                             data-costo="${costo}"
-                             data-margen="${margen}"
-                             data-stock="${stock}"
-                             data-precio_venta="${precioVentaCalculado.toFixed(2)}">
-                            <div class="card-body p-3 d-flex flex-column justify-content-between" style="min-width: 0;">
+                        <div class="card border border-dashed ${esBajoStock ? 'border-danger' : 'border-primary'} rounded-3 card-animate item-producto"
+                             style="cursor: pointer;"
+                             data-id="${producto.id_producto}" data-codigo="${producto.codigo}"
+                             data-descripcion="${producto.descripcion}" data-costo="${costo}"
+                             data-margen="${margen}" data-stock="${stock}">
+                            <div class="card-body p-3 d-flex flex-column justify-content-between">
                                 <div>
                                     <div class="d-flex flex-wrap gap-1 justify-content-between align-items-center mb-2">
                                         <span class="badge bg-light text-primary border border-primary-subtle fs-11 px-2 py-1 fw-semibold text-truncate" style="max-width: 110px;">
                                             <i class="ri-barcode-line align-middle me-1"></i>${producto.codigo}
                                         </span>
-                                        <span class="badge ${esBajoStock ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'} fs-11 px-2 py-1 text-truncate">
-                                            ${esBajoStock ? '<i class="ri-alert-line me-1"></i>' : ''}Stock: ${stock % 1 === 0 ? parseInt(stock) : stock.toFixed(2)}
+                                        <span class="badge ${esBajoStock ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'} fs-11 px-2 py-1">
+                                            Stock: ${stock % 1 === 0 ? parseInt(stock) : stock.toFixed(2)}
                                         </span>
                                     </div>
                                     <h6 class="fs-13 text-dark fw-bold line-clamp-2 mb-0 mt-1 style-description" title="${producto.descripcion}">
                                         ${producto.descripcion}
                                     </h6>
                                 </div>
-
                                 <div class="d-flex justify-content-between align-items-end mt-3 pt-2 border-top border-light gap-2">
-                                    <div class="text-start" style="min-width: 0; flex-shrink: 1;">
-                                        <small class="text-muted d-block text-uppercase tracking-wider text-truncate" style="font-size: 10px;">Margen</small>
-                                        <span class="badge bg-info-subtle text-info fw-medium fs-12 text-truncate d-inline-block w-100">+${parseInt(margen)}% Ganancia</span>
-                                    </div>
+
                                     <div class="text-end" style="flex-shrink: 0;">
-                                        <small class="text-muted d-block text-uppercase tracking-wider" style="font-size: 10px;">P. Venta</small>
-                                        <h5 class="text-success fw-bold fs-16 mb-0 text-nowrap">C$${precioVentaCalculado.toFixed(2)}</h5>
+                                        <h5 class="text-success fw-bold fs-16 mb-0">C$${precioVentaCalculado.toFixed(2)}</h5>
                                     </div>
                                 </div>
                             </div>
@@ -170,62 +183,49 @@ function cargarProductosDelCatalogo(idLista, buscar = '', esEscaneo = false) {
     });
 }
 
-// Evento de clic físico en el catálogo
 $(document).on('click', '.item-producto', function() {
-    let id_producto = $(this).data('id');
-    let codigo = $(this).data('codigo');
-    let descripcion = $(this).data('descripcion');
-    let costo = parseFloat($(this).data('costo'));
-    let margen = parseFloat($(this).data('margen'));
-    let stockMax = parseFloat($(this).data('stock'));
-
-    agregarProductoAlCarrito(id_producto, codigo, descripcion, costo, margen, stockMax);
+    agregarProductoAlCarrito(
+        $(this).data('id'), $(this).data('codigo'), $(this).data('descripcion'),
+        parseFloat($(this).data('costo')), parseFloat($(this).data('margen')), parseFloat($(this).data('stock'))
+    );
 });
 
-// FUNCIÓN CENTRALIZADA PARA AGREGAR ITEMS AL CARRITO
+// ==========================================
+// GESTIÓN INTERNA DEL CARRITO DE COMPRAS
+// ==========================================
 function agregarProductoAlCarrito(id_producto, codigo, descripcion, costo, margen, stockMax) {
     let precio_venta = costo * (1 + (margen / 100));
     let productoExistente = carritoVenta.find(item => item.id_producto === id_producto);
 
     if (productoExistente) {
         if (productoExistente.cantidad + 1 > stockMax) {
-            Swal.fire({
-                icon: 'warning',
-                title: 'Stock Insuficiente',
-                text: `Solo quedan ${stockMax} unidades de este artículo.`,
-                confirmButtonColor: '#3085d6'
-            });
+            Swal.fire({ icon: 'warning', title: 'Stock Insuficiente', text: `Solo quedan ${stockMax} unidades.`, confirmButtonColor: '#3085d6' });
             return;
         }
         productoExistente.cantidad++;
     } else {
         if (stockMax <= 0) {
-            Swal.fire({
-                icon: 'warning',
-                title: 'Sin Existencias',
-                text: 'El producto seleccionado no cuenta con inventario disponible.',
-                confirmButtonColor: '#3085d6'
-            });
+            Swal.fire({ icon: 'warning', title: 'Sin Existencias', text: 'El producto no cuenta con inventario disponible.', confirmButtonColor: '#3085d6' });
             return;
         }
         carritoVenta.push({
-            id_producto: id_producto,
-            codigo: codigo,
-            descripcion: descripcion,
-            costo: costo,
-            margen: margen,
-            cantidad: 1,
-            stock_max: stockMax,
-            precio_venta: precio_venta
+            id_producto: id_producto, codigo: codigo, descripcion: descripcion,
+            costo: costo, margen: margen, cantidad: 1, stock_max: stockMax, precio_venta: precio_venta
         });
     }
-
     renderizarTablaFactura();
 }
 
 $(document).on('input', '.input-cantidad-pos', function() {
     let id_producto = $(this).data('id');
-    let nuevaCantidad = parseFloat($(this).val());
+    let valorRaw = $(this).val();
+
+    // Si está vacío o termina en punto (ej: "1."), dejamos que el usuario siga escribiendo
+    if (valorRaw === '' || valorRaw.endsWith('.')) {
+        return;
+    }
+
+    let nuevaCantidad = parseFloat(valorRaw);
     let item = carritoVenta.find(prod => prod.id_producto === id_producto);
 
     if (item) {
@@ -233,26 +233,40 @@ $(document).on('input', '.input-cantidad-pos', function() {
             eliminarProductoDelCarrito(id_producto);
             return;
         }
-
         if (nuevaCantidad > item.stock_max) {
-            Swal.fire({
-                icon: 'warning',
-                title: 'Límite de Stock',
-                text: `No puedes cargar más de ${item.stock_max} unidades.`,
-                confirmButtonColor: '#3085d6'
-            });
+            Swal.fire({ icon: 'warning', title: 'Límite de Stock', text: `No puedes cargar más de ${item.stock_max} unidades.`, confirmButtonColor: '#3085d6' });
             $(this).val(item.cantidad);
             return;
         }
 
         item.cantidad = nuevaCantidad;
-        renderizarTablaFactura();
+
+        // Calculamos el subtotal de la fila y los totales sin destruir el foco del input actual
+        let precioVentaItem = item.costo * (1 + (item.margen / 100));
+        let totalFila = item.cantidad * precioVentaItem;
+        $(this).closest('tr').find('.fw-bold.text-dark.fs-12').text(`C$${totalFila.toFixed(2)}`);
+
+        // Recalcular el gran total de la factura
+        let subtotalAcumulado = 0;
+        carritoVenta.forEach(prod => {
+            subtotalAcumulado += prod.cantidad * (prod.costo * (1 + (prod.margen / 100)));
+        });
+        actualizarTotalesMonetarios(subtotalAcumulado);
+    }
+});
+
+// Oyente complementario por si el cajero deja el input vacío al salir del campo
+$(document).on('blur', '.input-cantidad-pos', function() {
+    let valorRaw = $(this).val();
+    if (valorRaw === '' || isNaN(parseFloat(valorRaw)) || parseFloat(valorRaw) <= 0) {
+        eliminarProductoDelCarrito($(this).data('id'));
+    } else {
+        renderizarTablaFactura(); // Sincroniza y formatea visualmente de forma limpia
     }
 });
 
 $(document).on('click', '.btn-eliminar-item', function() {
-    let id_producto = $(this).data('id');
-    eliminarProductoDelCarrito(id_producto);
+    eliminarProductoDelCarrito($(this).data('id'));
 });
 
 function eliminarProductoDelCarrito(id_producto) {
@@ -268,11 +282,6 @@ function renderizarTablaFactura() {
         tbody.html(`
             <tr id="fila_vacia_pos">
                 <td colspan="4" class="text-center py-5 text-muted">
-                    <div class="avatar-sm mx-auto mb-2" style="width: 30px; height: 30px;">
-                        <div class="avatar-title bg-light text-muted rounded-circle fs-16">
-                            <i class="ri-inbox-line"></i>
-                        </div>
-                    </div>
                     <span class="fs-12">No hay artículos cargados en la venta</span>
                 </td>
             </tr>
@@ -282,7 +291,6 @@ function renderizarTablaFactura() {
     }
 
     let subtotalAcumulado = 0;
-
     carritoVenta.forEach(item => {
         let precioVentaItem = item.costo * (1 + (item.margen / 100));
         let totalFila = item.cantidad * precioVentaItem;
@@ -291,28 +299,17 @@ function renderizarTablaFactura() {
         let filaHtml = `
             <tr class="align-middle">
                 <td class="ps-2 py-1">
-                    <div class="text-truncate" style="max-width: 220px; font-weight: 600; color: #212529; font-size: 12.5px;" title="${item.descripcion}">
-                        ${item.descripcion}
-                    </div>
-                    <small class="text-muted" style="font-size: 10px; display: block; margin-top: -2px;">Cod: ${item.codigo}</small>
+                    <div class="text-truncate" style="max-width: 220px; font-weight: 600;" title="${item.descripcion}">${item.descripcion}</div>
+                    <small class="text-muted" style="font-size: 10px;">Cod: ${item.codigo}</small>
                 </td>
                 <td class="text-center py-1">
-                    <input type="number"
-                           class="form-control form-control-sm text-center input-cantidad-pos mx-auto fw-bold"
-                           value="${item.cantidad}"
-                           min="1"
-                           max="${item.stock_max}"
-                           data-id="${item.id_producto}"
-                           style="width: 55px; height: 24px; padding: 0px 4px; font-size: 12px;">
+                    <input type="number" class="form-control form-control-sm text-center input-cantidad-pos mx-auto fw-bold" value="${item.cantidad}" data-id="${item.id_producto}" style="width: 55px; height: 24px; padding: 0px; font-size: 12px;">
                 </td>
                 <td class="text-end py-1 pe-2">
                     <span class="fw-bold text-dark fs-12">C$${totalFila.toFixed(2)}</span>
-                    <small class="text-muted d-block" style="font-size: 10px; margin-top: -3px;">C$${precioVentaItem.toFixed(2)} u.</small>
                 </td>
                 <td class="text-center py-1 pe-2">
-                    <button type="button" class="btn btn-link link-danger btn-sm p-0 m-0 btn-eliminar-item rounded-circle" data-id="${item.id_producto}" style="width: 24px; height: 24px;">
-                        <i class="ri-delete-bin-5-line fs-13"></i>
-                    </button>
+                    <button type="button" class="btn btn-link link-danger btn-sm p-0 btn-eliminar-item" data-id="${item.id_producto}"><i class="ri-delete-bin-5-line"></i></button>
                 </td>
             </tr>
         `;
@@ -323,46 +320,146 @@ function renderizarTablaFactura() {
 }
 
 function actualizarTotalesMonetarios(total) {
-    let totalFormateado = `C$${parseFloat(total).toFixed(2)}`;
+    let totalFormateado = `C$ ${parseFloat(total).toFixed(2)}`;
     $('#lbl_subtotal').text(totalFormateado);
-    $('#lbl_total').text(totalFormateado);
+
+    // Al actualizar los productos de la cesta, se sincronizan los inputs automáticos de pago
+    alternarEstructuraCasoPago();
 }
 
+// ==========================================
+// REACCIONES DINÁMICAS DE ENTRADA Y CÁLCULO
+// ==========================================
+function alternarEstructuraCasoPago() {
+    const caso = document.getElementById('input_caso_pago').value;
+
+    $('.model-input-group').addClass('d-none');
+    $('.input-cobro-val').val('');
+    $('#group_input_nio, #group_input_usd, #group_input_card').removeClass('col-12 col-6');
+
+    let totalVenta = parseFloat($('#lbl_subtotal').text().replace(/[^0-9.-]/g, '')) || 0;
+
+    switch (caso) {
+        case 'CASE_NIO':
+            $('#group_input_nio').removeClass('d-none').addClass('col-12');
+            break;
+        case 'CASE_USD':
+            $('#group_input_usd').removeClass('d-none').addClass('col-12');
+            break;
+        case 'CASE_CARD':
+            $('#group_input_card').removeClass('d-none').addClass('col-12');
+            if (totalVenta > 0) {
+                document.getElementById('monto_card').value = totalVenta.toFixed(2);
+            }
+            break;
+        case 'MIX_NIO_USD':
+            $('#group_input_nio').removeClass('d-none').addClass('col-6');
+            $('#group_input_usd').removeClass('d-none').addClass('col-6');
+            break;
+        case 'MIX_NIO_CARD':
+            $('#group_input_nio').removeClass('d-none').addClass('col-6');
+            $('#group_input_card').removeClass('d-none').addClass('col-6');
+            break;
+        case 'MIX_USD_CARD':
+            $('#group_input_usd').removeClass('d-none').addClass('col-6');
+            $('#group_input_card').removeClass('d-none').addClass('col-6');
+            break;
+    }
+
+    calcularDiferenciasYCambio();
+}
+
+function calcularDiferenciasYCambio() {
+    let totalFacturaNIO = parseFloat($('#lbl_subtotal').text().replace(/[^0-9.-]/g, '')) || 0;
+
+    let ingresadoNIO = parseFloat(document.getElementById('monto_nio').value) || 0;
+    let ingresadoUSD = parseFloat(document.getElementById('monto_usd').value) || 0;
+    let ingresadoCARD = parseFloat(document.getElementById('monto_card').value) || 0;
+
+    // Conversión centralizada a moneda nacional base (Córdobas)
+    let totalAbonadoNIO = ingresadoNIO + (ingresadoUSD * TASA_CAMBIO_USD) + ingresadoCARD;
+    document.getElementById('lbl_total_abonado').innerText = `C$ ${totalAbonadoNIO.toFixed(2)}`;
+
+    let diferencia = totalFacturaNIO - totalAbonadoNIO;
+
+    //const panel = document.getElementById('panel_estado_pago');
+    const titleStatus = document.getElementById('lbl_estado_titulo');
+    const h3Total = document.getElementById('lbl_total');
+    const btnCobrar = document.getElementById('btn_procesar_pago');
+
+    if (totalFacturaNIO === 0) {
+        //panel.className = "alert alert-primary rounded-3 p-2.5 mb-3 text-center border-dashed";
+        titleStatus.innerText = "Saldo Pendiente";
+        h3Total.innerText = "C$ 0.00";
+        btnCobrar.classList.add('disabled');
+        return;
+    }
+
+    if (diferencia > 0.01) {
+        //panel.className = "alert alert-primary rounded-3 p-2.5 mb-3 text-center border-dashed";
+        titleStatus.className = "text-primary fw-bold fs-11 tracking-wide text-uppercase d-block mb-1";
+        titleStatus.innerText = "Saldo Pendiente";
+        h3Total.innerText = `C$ ${diferencia.toFixed(2)}`;
+        h3Total.className = "text-primary fw-black fs-15 lh-1 mb-0";
+        btnCobrar.classList.add('disabled');
+    } else if (Math.abs(diferencia) <= 0.01) {
+        //panel.className = "alert alert-success rounded-3 p-2.5 mb-3 text-center border-dashed";
+        titleStatus.className = "text-success fw-bold fs-11 tracking-wide text-uppercase d-block mb-1";
+        titleStatus.innerText = "Monto Total Cubierto";
+        h3Total.innerText = "C$ 0.00";
+        h3Total.className = "text-success fw-black fs-15 lh-1 mb-0";
+        btnCobrar.classList.remove('disabled');
+    } else {
+        let vuelto = Math.abs(diferencia);
+        //panel.className = "alert alert-info rounded-3 p-2.5 mb-3 text-center border-dashed";
+        titleStatus.className = "text-info fw-bold fs-11 tracking-wide text-uppercase d-block mb-1";
+        titleStatus.innerText = "Cambio a Entregar (Córdobas)";
+        h3Total.innerText = `C$ ${vuelto.toFixed(2)}`;
+        h3Total.className = "text-info fw-black fs-15 lh-1 mb-0";
+        btnCobrar.classList.remove('disabled');
+    }
+}
+
+// ==========================================
+// DISPARADORES FINALES Y PROCESAMIENTO
+// ==========================================
 $('#btn_cancelar_venta').on('click', function() {
     if(carritoVenta.length > 0) {
-        carritoVenta = [];
-        renderizarTablaFactura();
-        $('#pos_cliente_input').val('Cliente Eventual');
+        limpiarInterfazPOS();
     }
 });
 
 async function procesarCobroPOS() {
     if (typeof carritoVenta === 'undefined' || carritoVenta.length === 0) {
-        Swal.fire({
-            icon: 'warning',
-            title: 'Carrito Vacío',
-            text: 'Agrega al menos un producto para procesar el pago.',
-            confirmButtonColor: '#3085d6'
-        });
+        Swal.fire({ icon: 'warning', title: 'Carrito Vacío', text: 'Agrega productos.', confirmButtonColor: '#3085d6' });
         return;
     }
 
     const idListaPrecio = $('#select_lista_precio').val();
     if (!idListaPrecio) {
-        Swal.fire({
-            icon: 'warning',
-            title: 'Lista de Precios Requerida',
-            text: 'Por favor, seleccione una lista de precios válida antes de cobrar.',
-            confirmButtonColor: '#405189'
-        });
+        Swal.fire({ icon: 'warning', title: 'Falta Lista de Precios', text: 'Por favor, seleccione una lista.', confirmButtonColor: '#405189' });
         return;
     }
 
     const nombreCliente = $('#pos_cliente_input').val().trim() || 'Cliente Eventual';
-    const metodoPago = document.querySelector('input[name="metodo_pago"]:checked').value;
+    const casoSeleccionado = document.getElementById('input_caso_pago').value;
+
+    let nio = parseFloat(document.getElementById('monto_nio').value) || 0;
+    let usd = parseFloat(document.getElementById('monto_usd').value) || 0;
+    let card = parseFloat(document.getElementById('monto_card').value) || 0;
+
+    // Crear el desglose preciso de abonos monetarios para la Base de Datos
+    const abonosPayload = [];
+    if (nio > 0) abonosPayload.push({ tipo: 'EFECTIVO_COR', monto_original: nio, equivalente_nio: nio });
+    if (usd > 0) abonosPayload.push({ tipo: 'EFECTIVO_USD', monto_original: usd, equivalente_nio: (usd * TASA_CAMBIO_USD) });
+    if (card > 0) abonosPayload.push({ tipo: 'TARJETA', monto_original: card, equivalente_nio: card });
+
+    let metodoDominante = 'EFECTIVO';
+    if (casoSeleccionado === 'CASE_CARD') metodoDominante = 'TARJETA';
+    if (casoSeleccionado.startsWith('MIX_')) metodoDominante = 'MIXTO';
 
     const productosPayload = carritoVenta.map(item => {
-        let precio = parseFloat(item.precio_venta || item.precio) * parseFloat(item.cantidad);
+        let precio = parseFloat(item.precio_venta) * parseFloat(item.cantidad);
         return {
             id_producto: item.id_producto,
             cantidad: parseFloat(item.cantidad),
@@ -370,14 +467,7 @@ async function procesarCobroPOS() {
         };
     });
 
-    Swal.fire({
-        title: 'Procesando Factura...',
-        text: 'Por favor espere mientras se registra la venta en el sistema.',
-        allowOutsideClick: false,
-        didOpen: () => {
-            Swal.showLoading();
-        }
-    });
+    Swal.fire({ title: 'Procesando Factura...', text: 'Registrando venta multi-moneda...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
 
     try {
         const response = await fetch(procesarVenta, {
@@ -391,7 +481,8 @@ async function procesarCobroPOS() {
             body: JSON.stringify({
                 id_lista_aplicada: parseInt(idListaPrecio),
                 cliente: nombreCliente,
-                metodo_pago: metodoPago,
+                metodo_pago: metodoDominante,
+                abonos_desglose: abonosPayload,
                 productos: productosPayload
             })
         });
@@ -399,13 +490,13 @@ async function procesarCobroPOS() {
         const resultado = await response.json();
 
         if (!response.ok || resultado.code !== 200) {
-            throw new Error(resultado.message || 'Error desconocido en el servidor.');
+            throw new Error(resultado.message || 'Error en el servidor.');
         }
 
         Swal.fire({
             icon: 'success',
             title: '¡Venta Procesada!',
-            text: `La factura ${resultado.body?.data?.no_factura || ''} ha sido registrada con éxito mediante ${metodoPago}.`,
+            text: `La factura ${resultado.body?.data?.no_factura || ''} ha sido registrada con éxito.`,
             confirmButtonColor: '#0ab39c'
         });
 
@@ -414,35 +505,33 @@ async function procesarCobroPOS() {
         reimprimirRegistroTermico(resultado.body?.id_venta, previsualizarTicket);
 
     } catch (error) {
-        Swal.fire({
-            icon: 'error',
-            title: 'Error de Facturación',
-            text: error.message,
-            confirmButtonColor: '#f06548'
-        });
+        Swal.fire({ icon: 'error', title: 'Error de Facturación', text: error.message, confirmButtonColor: '#f06548' });
     }
 }
 
 function limpiarInterfazPOS() {
     carritoVenta = [];
-    if (typeof renderizarTablaFactura === 'function') {
-        renderizarTablaFactura();
-    }
+    renderizarTablaFactura();
     $('#pos_cliente_input').val('Cliente Eventual');
+    document.getElementById('input_caso_pago').selectedIndex = 0;
+    alternarEstructuraCasoPago();
     $('#pos_search_input').val('').focus();
 }
 
 document.getElementById('btn_procesar_pago').addEventListener('click', async function(e) {
     e.preventDefault();
-    await procesarCobroPOS();
+    if (!this.classList.contains('disabled')) {
+        await procesarCobroPOS();
+    }
 });
 
 document.addEventListener('keydown', async (e) => {
     if (e.key === 'F10') {
-        e.preventDefault();
-        await procesarCobroPOS();
+        if (!document.getElementById('btn_procesar_pago').classList.contains('disabled')) {
+            e.preventDefault();
+            await procesarCobroPOS();
+        }
     }
-
     if (e.key === 'F2') {
         e.preventDefault();
         $('#pos_search_input').val('').focus();
