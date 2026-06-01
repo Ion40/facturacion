@@ -289,14 +289,14 @@
                     </li>-->
                     <li class="menu-title"><span data-key="t-Usuarios">Usuarios</span></li>
                     <li class="nav-item">
-                        <a data-key="t-usuarios" class="nav-link menu-link" href="javascript:void(0);">
+                        <a data-key="t-usuarios" class="nav-link menu-link" href="{{route('users.index')}}">
                             <i class="ri-user-3-line"></i>
                             <span>Usuarios</span>
                         </a>
                     </li>
                     <li class="menu-title"><span data-key="t-Productos">Productos</span></li>
                     <li class="nav-item">
-                        <a data-key="t-categorias" class="nav-link menu-link" href="{{ route('productos') }}">
+                        <a data-key="t-categorias" class="nav-link menu-link" href="{{ route('categoria') }}">
                             <i class="ri-file-list-2-line"></i>
                             <span>Categorías</span>
                         </a>

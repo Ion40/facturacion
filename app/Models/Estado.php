@@ -17,8 +17,17 @@ class Estado extends Model
     ];
 
     /**
-     * RELACIÓN AGREGADA: Un estado puede estar en muchas sesiones de caja
-     * Ejemplo: El estado "ACTIVA" (id_estado = 1) lo tendrán múltiples arqueos
+     * RELACIÓN AGREGADA: Un estado puede estar asignado a muchos roles.
+     * Ejemplo: El estado "ACTIVO" lo tiene el rol ADMIN y VENDEDOR.
+     */
+    public function roles(): HasMany
+    {
+        // 1. Modelo relacionado, 2. Llave foránea en la tabla roles, 3. Llave primaria en esta tabla (estados)
+        return $this->hasMany(Rol::class, 'id_estado', 'id_estado');
+    }
+
+    /**
+     * RELACIÓN: Un estado puede estar en muchas sesiones de caja.
      */
     public function cajaSesiones(): HasMany
     {
@@ -30,10 +39,12 @@ class Estado extends Model
      */
     public function usuarios(): HasMany
     {
-        // CORRECCIÓN: Apuntamos explícitamente a User::class
         return $this->hasMany(User::class, 'id_estado', 'id_estado');
     }
 
+    /**
+     * Un estado puede estar asignado a muchas listas de precios.
+     */
     public function listasPrecios(): HasMany
     {
         return $this->hasMany(ListaPrecio::class, 'id_estado', 'id_estado');
