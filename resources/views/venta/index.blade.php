@@ -61,21 +61,68 @@
         background-color: var(--vz-success) !important;
         color: #ffffff !important;
     }
+
+    /* ==========================================================================
+       RESPONSIVE POS OPTIMIZATIONS (Velzon Custom Integration)
+       ========================================================================== */
+
+    /* Computadoras y Pantallas Grandes: Forzar viewport exacto sin scroll de página */
+    @media (min-width: 992px) {
+        .pos-container {
+            height: calc(100vh - 160px) !important;
+            min-height: 600px;
+        }
+        .contenedor-tabla-articulos {
+            max-height: calc(100vh - 435px) !important;
+            overflow-y: auto;
+        }
+    }
+
+    /* Tablets y Móviles: Permitir scroll natural y adaptar contenedores */
+    @media (max-width: 991.98px) {
+        .pos-container {
+            height: auto !important;
+            min-height: auto !important;
+        }
+        .contenedor-tabla-articulos {
+            max-height: 350px !important; /* Altura controlada en móviles para no perder el totalizador */
+            overflow-y: auto;
+        }
+        .addon-cliente {
+            padding-left: 10px !important;
+            padding-right: 10px !important;
+            font-size: 11px !important;
+        }
+    }
+
+    /* Ajustes específicos para pantallas muy pequeñas (Celulares) */
+    @media (max-width: 575.98px) {
+        .card-header-pos {
+            flex-direction: column;
+            align-items: flex-start !important;
+            gap: 10px;
+        }
+        .select-lista-contenedor {
+            width: 100% !important;
+        }
+        .input-busqueda-pos {
+            font-size: 12px !important;
+        }
+    }
 </style>
 
 <x-app-layout>
-    <x-page-title title="Sistema de Facturación" breadcrumb="Facturación" breadcrumb_action="Terminal POS"/>
 
     <section>
-        <div class="row layout-wrapper">
-            <div class="col-xl-7 col-lg-7 mb-4 mb-lg-0">
-                <div class="card border-0 shadow-sm card-height-100 mb-0">
-                    <div class="card-header bg-light border-0 py-2 d-flex justify-content-between align-items-center">
+        <div class="row">
+            <div class="col-xl-7 col-lg-7 mb-3 mb-lg-0">
+                <div class="card border-0 shadow-sm mb-0 d-flex flex-column pos-container">
+                    <div class="card-header bg-light border-0 py-2 d-flex justify-content-between align-items-center card-header-pos">
                         <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center fs-13">
                             <i class="ri-store-2-line text-primary me-2 fs-16"></i> Catálogo de Artículos
                         </h6>
-                        <div style="width: 200px;">
-                            <select class="form-control form-control-sm border-warning" id="select_lista_precio" name="id_lista_aplicada">
+                        <div class="select-lista-contenedor" style="width: 200px;">
+                            <select class="form-select form-select-sm border-warning" id="select_lista_precio" name="id_lista_aplicada">
                                 <option value="">-- Seleccione Lista --</option>
                                 @if(isset($lista_defecto))
                                     <option value="{{ $lista_defecto->id_lista }}" selected>{{ $lista_defecto->nombre_lista }}</option>
@@ -84,8 +131,7 @@
                         </div>
                     </div>
 
-                    <div class="card-body p-2.5 d-flex flex-column" style="height: calc(100vh - 200px); min-height: 550px;">
-
+                    <div class="card-body p-2.5 d-flex flex-column flex-grow-1" style="min-height: 400px;">
                         <div class="input-group mb-3">
                             <span class="input-group-text addon-busqueda px-3 rounded-start-2">
                                 <i class="ri-search-2-line fs-16 fw-bold"></i>
@@ -128,9 +174,7 @@
             </div>
 
             <div class="col-xl-5 col-lg-5">
-                <div class="card border-0 shadow-sm card-height-100 mb-0 d-flex flex-column"
-                     style="height: calc(100vh - 200px); min-height: 550px;">
-
+                <div class="card border-0 shadow-sm mb-0 d-flex flex-column pos-container">
                     <div class="card-header bg-light border-0 py-2 d-flex justify-content-between align-items-center">
                         <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center fs-13">
                             <i class="ri-shopping-cart-2-line text-success me-2 fs-16"></i> Detalle de la Venta
@@ -153,19 +197,19 @@
                         </div>
                     </div>
 
-                    <div class="flex-grow-1 overflow-y-auto" style="max-height: calc(100vh - 435px);">
+                    <div class="flex-grow-1 contenedor-tabla-articulos">
                         <table class="table table-sm table-centered table-hover align-middle mb-0" id="tabla_pos_factura">
                             <thead class="table-light fs-10 text-uppercase text-muted sticky-top" style="z-index: 2; top: 0;">
                             <tr>
-                                <th scope="col" class="ps-3 py-1.5" style="width: 55%;">Artículo</th>
+                                <th scope="col" class="ps-3 py-1.5" style="width: 50%;">Artículo</th>
                                 <th scope="col" class="text-center py-1.5" style="width: 15%;">Cant.</th>
-                                <th scope="col" class="text-end py-1.5" style="width: 20%;">Precio / Total</th>
+                                <th scope="col" class="text-end py-1.5" style="width: 25%;">Precio / Total</th>
                                 <th scope="col" class="text-center pe-3 py-1.5" style="width: 10%;"></th>
                             </tr>
                             </thead>
                             <tbody id="tbody_pos_detalle">
                             <tr id="fila_vacia_pos">
-                                <td colspan="4" class="text-center py-5 text-muted">
+                                <td colspan="4" class="text-center py-4 text-muted">
                                     <div class="avatar-sm mx-auto mb-2" style="width: 30px; height: 30px;">
                                         <div class="avatar-title bg-light text-muted rounded-circle fs-16">
                                             <i class="ri-inbox-line"></i>
@@ -183,24 +227,24 @@
                         <div class="row g-2 mb-2 px-1">
                             <div class="col-4">
                                 <span class="text-muted fw-medium fs-11 text-uppercase d-block mb-1">Total Factura</span>
-                                <h5 class="fw-bold text-dark fs-15 mb-0" id="lbl_subtotal">C$ 0.00</h5>
+                                <h5 class="fw-bold text-dark fs-14 mb-0" id="lbl_subtotal">C$ 0.00</h5>
                             </div>
                             <div class="col-4 text-center">
                                 <span class="text-muted fw-medium fs-11 text-uppercase d-block mb-1">Total Recibido</span>
-                                <h5 class="fw-bold text-success fs-15 mb-0" id="lbl_total_abonado">C$ 0.00</h5>
+                                <h5 class="fw-bold text-success fs-14 mb-0" id="lbl_total_abonado">C$ 0.00</h5>
                             </div>
                             <div class="col-4 text-end">
                                 <span id="lbl_estado_titulo" class="text-primary fw-medium fs-11 text-uppercase d-block mb-1">Saldo Pendiente</span>
-                                <h5 class="fw-bold text-primary fs-15 mb-0" id="lbl_total">C$ 0.00</h5>
+                                <h5 class="fw-bold text-primary fs-14 mb-0" id="lbl_total">C$ 0.00</h5>
                             </div>
                         </div>
 
                         <div class="p-2.5 bg-white rounded-3 border border-light-subtle mb-3">
                             <label class="form-label text-dark fs-11 text-uppercase fw-bold mb-2 tracking-wider">
-                                <i class="ri-wallet-3-line me-1 text-primary"></i> Modalidad de Pago Seleccionada
+                                <i class="ri-wallet-3-line me-1 text-primary"></i> Modalidad de Pago
                             </label>
 
-                            <div class="mb-3">
+                            <div class="mb-2">
                                 <select class="form-select form-select-sm fw-bold p-2 text-primary border-primary-subtle" id="input_caso_pago" style="height: 40px; background-color: #f8f9fa;">
                                     <option value="CASE_NIO" selected>💵 EFECTIVO C$</option>
                                     <option value="CASE_USD">💵 EFECTIVO $ (DÓLARES)</option>
@@ -212,12 +256,11 @@
                             </div>
 
                             <div id="contenedor_inputs_dinamicos" class="row g-2">
-
                                 <div class="col-12 model-input-group" id="group_input_nio">
                                     <label class="form-label text-muted fs-11 text-uppercase fw-semibold mb-1">Monto en Córdobas (C$)</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light border-end-0 fw-bold text-muted px-2.5">C$</span>
-                                        <input type="number" id="monto_nio" class="form-control border-start-0 text-dark fw-bold fs-15 text-end input-cobro-val" placeholder="0.00" min="0" step="any" style="height: 38px;">
+                                        <input type="number" id="monto_nio" class="form-control border-start-0 text-dark fw-bold fs-14 text-end input-cobro-val" placeholder="0.00" min="0" step="any" style="height: 38px;">
                                         <button type="button" class="btn btn-sm btn-soft-secondary btn-pago-exacto-clic fw-semibold px-2" data-target="monto_nio">Exacto</button>
                                     </div>
                                 </div>
@@ -229,20 +272,19 @@
                                     </div>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light border-end-0 fw-bold text-muted px-2.5">$</span>
-                                        <input type="number" id="monto_usd" class="form-control border-start-0 text-dark fw-bold fs-15 text-end input-cobro-val" placeholder="0.00" min="0" step="any" style="height: 38px;">
+                                        <input type="number" id="monto_usd" class="form-control border-start-0 text-dark fw-bold fs-14 text-end input-cobro-val" placeholder="0.00" min="0" step="any" style="height: 38px;">
                                         <button type="button" class="btn btn-sm btn-soft-secondary btn-pago-exacto-clic fw-semibold px-2" data-target="monto_usd">Exacto</button>
                                     </div>
                                 </div>
 
                                 <div class="col-12 model-input-group d-none" id="group_input_card">
-                                    <label class="form-label text-muted fs-11 text-uppercase fw-semibold mb-1">Monto a Pasar por Tarjeta (Voucher)</label>
+                                    <label class="form-label text-muted fs-11 text-uppercase fw-semibold mb-1">Monto a Pasar por Tarjeta</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light border-end-0 fw-bold text-muted px-2.5"><i class="ri-bank-card-line"></i></span>
-                                        <input type="number" id="monto_card" class="form-control border-start-0 text-dark fw-bold fs-15 text-end input-cobro-val" placeholder="0.00" min="0" step="any" style="height: 38px;">
+                                        <input type="number" id="monto_card" class="form-control border-start-0 text-dark fw-bold fs-14 text-end input-cobro-val" placeholder="0.00" min="0" step="any" style="height: 38px;">
                                         <button type="button" class="btn btn-sm btn-soft-secondary btn-pago-exacto-clic fw-semibold px-2" data-target="monto_card">Exacto</button>
                                     </div>
                                 </div>
-
                             </div>
                         </div>
 
@@ -253,11 +295,12 @@
                                 </button>
                             </div>
                             <div class="col-8">
-                                <button type="button" class="btn btn-md btn-success w-100 py-2.5 fs-14 fw-bold btn-label right shadow-md rounded-3 disabled" id="btn_procesar_pago">
-                                    <i class="ri-check-double-line label-icon align-middle fs-16 ms-2"></i> Emitir Factura [F10]
+                                <button type="button" class="btn btn-md btn-success w-100 py-2.5 fs-13 fw-bold btn-label right shadow-md rounded-3 disabled" id="btn_procesar_pago">
+                                    <i class="ri-check-double-line label-icon align-middle fs-15 ms-2"></i> Emitir Factura [F10]
                                 </button>
                             </div>
                         </div>
+
                     </div>
                 </div>
             </div>

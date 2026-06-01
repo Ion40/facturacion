@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ArqueoController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\CompraController;
 use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\DashboardController;
@@ -46,6 +47,10 @@ Route::middleware('auth')->group(function () {
 
     Route::controller(UsersController::class)->group(function () {
         Route::get("/Profile", "userProfile")->name("users.profile");
+        Route::get("/users", "index")->name("users.index");
+        Route::get("/listar", "listar")->name("users.listar");
+        Route::post("/store", "store")->name("users.store");
+        Route::put("/update", "update")->name("users.update");
     });
 
     Route::prefix('ListasPrecio')->controller(ListaPrecioController::class)->group(function () {
@@ -66,6 +71,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/listar', 'listar')->name("umedida.listar");
         Route::post('/guardarUM', 'guardarUM')->name("umedida.guardarUM");
         Route::put('/actualizarUM', 'actualizarUM')->name("umedida.actualizarUM");
+    });
+
+    Route::prefix('Categorias')->controller(CategoriaController::class)->group(function () {
+        Route::get('/', 'index')->name("categoria");
+        Route::get('/listar', 'listar')->name("categorias.listar");
+        Route::post('/store', 'store')->name("categorias.store");
+        Route::put('/update', 'update')->name("categorias.update");
     });
 
     Route::prefix('Productos')->controller(ProductoController::class)->group(function () {
