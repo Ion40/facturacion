@@ -159,8 +159,9 @@
                                     <i class="ri-toggle-line"></i>
                                 </span>
                                 <select class="form-select fw-medium" id="id_estado" name="id_estado">
-                                    <option value="1">ACTIVO</option>
-                                    <option value="2">INACTIVO</option>
+                                    @foreach($estados as $estado)
+                                        <option value="{{ $estado->id_estado }}">{{ $estado->nombre_estado }}</option>
+                                    @endforeach
                                 </select>
                             </div>
                         </div>
