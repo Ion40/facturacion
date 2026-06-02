@@ -30,7 +30,9 @@ class UsersController extends Controller
             $q->where('nombre_estado', 'ACTIVO');
         })->get();
 
-        return view('users.index', compact('roles'));
+        $estados = Estado::whereIn('nombre_estado', ['ACTIVO', 'INACTIVO'])->get();
+
+        return view('users.index', compact('roles', 'estados'));
     }
 
     /**
