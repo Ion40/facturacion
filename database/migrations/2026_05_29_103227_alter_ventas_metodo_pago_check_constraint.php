@@ -10,18 +10,23 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Ejecutamos en una transacción nativa para asegurar que se aplique correctamente
         DB::transaction(function () {
-            // 1. Eliminar la restricción CHECK antigua restrictiva
-            // Usamos un bloque TRY/CATCH nativo de SQL Server por si la restricción ya fue eliminada manualmente
+            // 1. Buscamos CUALQUIER CHECK constraint asociado a la columna 'metodo_pago' y lo eliminamos
             DB::statement("
-                IF OBJECT_ID('dbo.CK__ventas__metodo_p__14270015', 'C') IS NOT NULL
+                DECLARE @ConstraintName NVARCHAR(200);
+
+                SELECT @ConstraintName = name
+                FROM sys.check_constraints
+                WHERE parent_object_id = OBJECT_ID('dbo.ventas')
+                  AND definition LIKE '%metodo_pago%';
+
+                IF @ConstraintName IS NOT NULL
                 BEGIN
-                    ALTER TABLE dbo.ventas DROP CONSTRAINT CK__ventas__metodo_p__14270015;
+                    EXEC('ALTER TABLE dbo.ventas DROP CONSTRAINT ' + @ConstraintName);
                 END
             ");
 
-            // 2. Crear la nueva restricción incorporando la opción MIXTO
+            // 2. Creamos la nueva restricción con un nombre controlado por ti
             DB::statement("
                 ALTER TABLE dbo.ventas ADD CONSTRAINT CK_ventas_metodo_pago
                 CHECK (metodo_pago IN ('EFECTIVO', 'TARJETA', 'MIXTO'));
@@ -35,7 +40,7 @@ return new class extends Migration
     public function down(): void
     {
         DB::transaction(function () {
-            // Revertimos el proceso: eliminamos la nueva y regresamos a la original
+            // Eliminamos tu restricción controlada
             DB::statement("
                 IF OBJECT_ID('dbo.CK_ventas_metodo_pago', 'C') IS NOT NULL
                 BEGIN
@@ -43,8 +48,9 @@ return new class extends Migration
                 END
             ");
 
+            // Devolvemos el comportamiento original (pero ahora con un nombre limpio)
             DB::statement("
-                ALTER TABLE dbo.ventas ADD CONSTRAINT CK__ventas__metodo_p__14270015
+                ALTER TABLE dbo.ventas ADD CONSTRAINT CK_ventas_metodo_pago_original
                 CHECK (metodo_pago IN ('EFECTIVO', 'TARJETA'));
             ");
         });

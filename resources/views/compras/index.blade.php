@@ -34,21 +34,30 @@
                         <div class="mb-3 px-1">
                             <label class="form-label text-muted fs-11 text-uppercase fw-bold mb-1.5">Método de Pago</label>
                             <div class="row g-2">
-                                <div class="col-6">
+                                <div class="col-4">
                                     <div class="form-check card-radio p-0">
                                         <input id="pago_efectivo" name="metodo_pago" type="radio" value="EFECTIVO" class="form-check-input" checked>
                                         <label class="form-check-label d-flex align-items-center p-2 border rounded-2" for="pago_efectivo" style="cursor: pointer;">
-                                            <i class="ri-money-dollar-circle-line text-success fs-18 me-2"></i>
-                                            <span class="fs-12 fw-medium">Efectivo</span>
+                                            <i class="ri-money-dollar-circle-line text-success fs-16 me-1"></i>
+                                            <span class="fs-11 fw-medium">Efectivo</span>
                                         </label>
                                     </div>
                                 </div>
-                                <div class="col-6">
+                                <div class="col-4">
                                     <div class="form-check card-radio p-0">
                                         <input id="pago_tarjeta" name="metodo_pago" type="radio" value="TARJETA" class="form-check-input">
                                         <label class="form-check-label d-flex align-items-center p-2 border rounded-2" for="pago_tarjeta" style="cursor: pointer;">
-                                            <i class="ri-bank-card-line text-info fs-18 me-2"></i>
-                                            <span class="fs-12 fw-medium">Tarjeta</span>
+                                            <i class="ri-bank-card-line text-info fs-16 me-1"></i>
+                                            <span class="fs-11 fw-medium">Tarjeta</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="form-check card-radio p-0">
+                                        <input id="pago_bolsillo" name="metodo_pago" type="radio" value="BOLSILLO" class="form-check-input">
+                                        <label class="form-check-label d-flex align-items-center p-2 border rounded-2" for="pago_bolsillo" style="cursor: pointer;">
+                                            <i class="ri-wallet-3-line text-warning fs-16 me-1"></i>
+                                            <span class="fs-11 fw-medium">Fondos Propios</span>
                                         </label>
                                     </div>
                                 </div>
