@@ -9,11 +9,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('ventas', function (Blueprint $table) {
-            $table->enum('metodo_pago', ['EFECTIVO', 'TARJETA'])->default('EFECTIVO')->after('id_apertura');
+            $table->enum('metodo_pago', ['EFECTIVO', 'TARJETA','MIXTO'])->default('EFECTIVO')->after('id_apertura');
         });
 
         Schema::table('compras', function (Blueprint $table) {
-            $table->enum('metodo_pago', ['EFECTIVO', 'TARJETA'])->default('EFECTIVO')->after('id_apertura');
+            $table->enum('metodo_pago', ['EFECTIVO', 'TARJETA','MIXTO'])->default('EFECTIVO')->after('id_apertura');
         });
     }
 

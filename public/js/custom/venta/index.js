@@ -1,5 +1,13 @@
-const TASA_CAMBIO_USD = 36.60;
+// SE REMUEVE LA CONSTANTE ESTÁTICA Y SE DEJA EL CARRITO GLOBAL
 let carritoVenta = [];
+
+/**
+ * Función centralizada para obtener la tasa de cambio viva del DOM
+ */
+function getTasaCambio() {
+    const inputTasa = document.getElementById('tasa_cambio_input');
+    return inputTasa ? (parseFloat(inputTasa.value) || 36.60) : 36.60;
+}
 
 document.addEventListener("DOMContentLoaded", function () {
     // ==========================================
@@ -53,6 +61,25 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // ==========================================
+    // ESCUCHA REACTIVA PARA EL INPUT DE TASA DE CAMBIO
+    // ==========================================
+    const inputTasaElement = document.getElementById('tasa_cambio_input');
+    if (inputTasaElement) {
+        inputTasaElement.addEventListener('input', function() {
+            let tasaActual = getTasaCambio();
+            const badgeDinamico = document.getElementById('tasa_badge_dinamico');
+
+            // Actualiza el badge pequeño que está sobre el input de dólares
+            if (badgeDinamico) {
+                badgeDinamico.innerText = tasaActual.toFixed(2);
+            }
+
+            // Disparar recálculo de vuelto/saldo pendiente con la nueva tasa
+            calcularDiferenciasYCambio();
+        });
+    }
+
+    // ==========================================
     // MANEJO DE MODALIDADES DE PAGO COMPLEJAS
     // ==========================================
     const selectorCaso = document.getElementById('input_caso_pago');
@@ -76,7 +103,7 @@ document.addEventListener("DOMContentLoaded", function () {
         $('.input-cobro-val').not(inputTarget).val('');
 
         if (targetId === 'monto_usd') {
-            let totalEnUSD = totalFactura / TASA_CAMBIO_USD;
+            let totalEnUSD = totalFactura / getTasaCambio(); // Uso de tasa dinámica
             inputTarget.value = totalEnUSD.toFixed(2);
         } else {
             inputTarget.value = totalFactura.toFixed(2);
@@ -168,7 +195,6 @@ function cargarProductosDelCatalogo(idLista, buscar = '', esEscaneo = false) {
                                     </h6>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-end mt-3 pt-2 border-top border-light gap-2">
-
                                     <div class="text-end" style="flex-shrink: 0;">
                                         <h5 class="text-success fw-bold fs-16 mb-0">C$${precioVentaCalculado.toFixed(2)}</h5>
                                     </div>
@@ -220,7 +246,6 @@ $(document).on('input', '.input-cantidad-pos', function() {
     let id_producto = $(this).data('id');
     let valorRaw = $(this).val();
 
-    // Si está vacío o termina en punto (ej: "1."), dejamos que el usuario siga escribiendo
     if (valorRaw === '' || valorRaw.endsWith('.')) {
         return;
     }
@@ -241,12 +266,10 @@ $(document).on('input', '.input-cantidad-pos', function() {
 
         item.cantidad = nuevaCantidad;
 
-        // Calculamos el subtotal de la fila y los totales sin destruir el foco del input actual
         let precioVentaItem = item.costo * (1 + (item.margen / 100));
         let totalFila = item.cantidad * precioVentaItem;
         $(this).closest('tr').find('.fw-bold.text-dark.fs-12').text(`C$${totalFila.toFixed(2)}`);
 
-        // Recalcular el gran total de la factura
         let subtotalAcumulado = 0;
         carritoVenta.forEach(prod => {
             subtotalAcumulado += prod.cantidad * (prod.costo * (1 + (prod.margen / 100)));
@@ -255,13 +278,12 @@ $(document).on('input', '.input-cantidad-pos', function() {
     }
 });
 
-// Oyente complementario por si el cajero deja el input vacío al salir del campo
 $(document).on('blur', '.input-cantidad-pos', function() {
     let valorRaw = $(this).val();
     if (valorRaw === '' || isNaN(parseFloat(valorRaw)) || parseFloat(valorRaw) <= 0) {
         eliminarProductoDelCarrito($(this).data('id'));
     } else {
-        renderizarTablaFactura(); // Sincroniza y formatea visualmente de forma limpia
+        renderizarTablaFactura();
     }
 });
 
@@ -323,7 +345,6 @@ function actualizarTotalesMonetarios(total) {
     let totalFormateado = `C$ ${parseFloat(total).toFixed(2)}`;
     $('#lbl_subtotal').text(totalFormateado);
 
-    // Al actualizar los productos de la cesta, se sincronizan los inputs automáticos de pago
     alternarEstructuraCasoPago();
 }
 
@@ -338,6 +359,12 @@ function alternarEstructuraCasoPago() {
     $('#group_input_nio, #group_input_usd, #group_input_card').removeClass('col-12 col-6');
 
     let totalVenta = parseFloat($('#lbl_subtotal').text().replace(/[^0-9.-]/g, '')) || 0;
+
+    // Sincroniza dinámicamente el badge de la tasa en la vista al cambiar de pestaña
+    const badgeDinamico = document.getElementById('tasa_badge_dinamico');
+    if (badgeDinamico) {
+        badgeDinamico.innerText = getTasaCambio().toFixed(2);
+    }
 
     switch (caso) {
         case 'CASE_NIO':
@@ -376,19 +403,17 @@ function calcularDiferenciasYCambio() {
     let ingresadoUSD = parseFloat(document.getElementById('monto_usd').value) || 0;
     let ingresadoCARD = parseFloat(document.getElementById('monto_card').value) || 0;
 
-    // Conversión centralizada a moneda nacional base (Córdobas)
-    let totalAbonadoNIO = ingresadoNIO + (ingresadoUSD * TASA_CAMBIO_USD) + ingresadoCARD;
+    // Conversión centralizada usando la tasa de cambio dinámica leída del input superior
+    let totalAbonadoNIO = ingresadoNIO + (ingresadoUSD * getTasaCambio()) + ingresadoCARD;
     document.getElementById('lbl_total_abonado').innerText = `C$ ${totalAbonadoNIO.toFixed(2)}`;
 
     let diferencia = totalFacturaNIO - totalAbonadoNIO;
 
-    //const panel = document.getElementById('panel_estado_pago');
     const titleStatus = document.getElementById('lbl_estado_titulo');
     const h3Total = document.getElementById('lbl_total');
     const btnCobrar = document.getElementById('btn_procesar_pago');
 
     if (totalFacturaNIO === 0) {
-        //panel.className = "alert alert-primary rounded-3 p-2.5 mb-3 text-center border-dashed";
         titleStatus.innerText = "Saldo Pendiente";
         h3Total.innerText = "C$ 0.00";
         btnCobrar.classList.add('disabled');
@@ -396,14 +421,12 @@ function calcularDiferenciasYCambio() {
     }
 
     if (diferencia > 0.01) {
-        //panel.className = "alert alert-primary rounded-3 p-2.5 mb-3 text-center border-dashed";
         titleStatus.className = "text-primary fw-bold fs-11 tracking-wide text-uppercase d-block mb-1";
         titleStatus.innerText = "Saldo Pendiente";
         h3Total.innerText = `C$ ${diferencia.toFixed(2)}`;
         h3Total.className = "text-primary fw-black fs-15 lh-1 mb-0";
         btnCobrar.classList.add('disabled');
     } else if (Math.abs(diferencia) <= 0.01) {
-        //panel.className = "alert alert-success rounded-3 p-2.5 mb-3 text-center border-dashed";
         titleStatus.className = "text-success fw-bold fs-11 tracking-wide text-uppercase d-block mb-1";
         titleStatus.innerText = "Monto Total Cubierto";
         h3Total.innerText = "C$ 0.00";
@@ -411,7 +434,6 @@ function calcularDiferenciasYCambio() {
         btnCobrar.classList.remove('disabled');
     } else {
         let vuelto = Math.abs(diferencia);
-        //panel.className = "alert alert-info rounded-3 p-2.5 mb-3 text-center border-dashed";
         titleStatus.className = "text-info fw-bold fs-11 tracking-wide text-uppercase d-block mb-1";
         titleStatus.innerText = "Cambio a Entregar (Córdobas)";
         h3Total.innerText = `C$ ${vuelto.toFixed(2)}`;
@@ -444,14 +466,17 @@ async function procesarCobroPOS() {
     const nombreCliente = $('#pos_cliente_input').val().trim() || 'Cliente Eventual';
     const casoSeleccionado = document.getElementById('input_caso_pago').value;
 
+    // Captura de la tasa activa exacta utilizada para el cierre de esta venta
+    const tasaActivaVenta = getTasaCambio();
+
     let nio = parseFloat(document.getElementById('monto_nio').value) || 0;
     let usd = parseFloat(document.getElementById('monto_usd').value) || 0;
     let card = parseFloat(document.getElementById('monto_card').value) || 0;
 
-    // Crear el desglose preciso de abonos monetarios para la Base de Datos
+    // Desglose de abonos utilizando la tasa activa dinámica
     const abonosPayload = [];
     if (nio > 0) abonosPayload.push({ tipo: 'EFECTIVO_COR', monto_original: nio, equivalente_nio: nio });
-    if (usd > 0) abonosPayload.push({ tipo: 'EFECTIVO_USD', monto_original: usd, equivalente_nio: (usd * TASA_CAMBIO_USD) });
+    if (usd > 0) abonosPayload.push({ tipo: 'EFECTIVO_USD', monto_original: usd, equivalente_nio: (usd * tasaActivaVenta) });
     if (card > 0) abonosPayload.push({ tipo: 'TARJETA', monto_original: card, equivalente_nio: card });
 
     let metodoDominante = 'EFECTIVO';
@@ -463,7 +488,7 @@ async function procesarCobroPOS() {
         return {
             id_producto: item.id_producto,
             cantidad: parseFloat(item.cantidad),
-            precio: precio
+            precio: item.precio_venta
         };
     });
 
@@ -482,6 +507,7 @@ async function procesarCobroPOS() {
                 id_lista_aplicada: parseInt(idListaPrecio),
                 cliente: nombreCliente,
                 metodo_pago: metodoDominante,
+                tasa_cambio: tasaActivaVenta, // Se envía la tasa utilizada al backend
                 abonos_desglose: abonosPayload,
                 productos: productosPayload
             })
@@ -516,6 +542,7 @@ function limpiarInterfazPOS() {
     document.getElementById('input_caso_pago').selectedIndex = 0;
     alternarEstructuraCasoPago();
     $('#pos_search_input').val('').focus();
+    // Nota: Mantenemos el valor de la tasa de cambio intacto para no obligar al cajero a digitarlo en cada venta.
 }
 
 document.getElementById('btn_procesar_pago').addEventListener('click', async function(e) {

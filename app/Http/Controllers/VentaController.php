@@ -10,7 +10,7 @@ use App\Models\ListaPrecio;
 use App\Models\MovimientoInventario;
 use App\Models\Producto;
 use App\Models\Venta;
-use App\Models\VentaPago; // <-- NUEVO MODELO IMPORTADO
+use App\Models\VentaPago;
 use App\Services\CajaService;
 use Carbon\Carbon;
 use Exception;
@@ -95,19 +95,20 @@ class VentaController extends Controller
     }
 
     /**
-     * Procesa y liquida una venta en el POS incorporando Multi-Moneda y Pagos Mixtos
+     * Procesa y liquida una venta en el POS incorporando Multi-Moneda y Pagos Mixtos Dinámicos
      */
     public function procesarVenta(Request $request) {
-        // Validar la estructura mínima requerida para facturar con el desglose de abonos
+        // Validar la estructura mínima requerida para facturar incorporando la tasa activa
         $request->validate([
             'id_lista_aplicada'          => 'required|integer',
             'cliente'                    => 'nullable|string|max:150',
-            'metodo_pago'                => 'required|in:EFECTIVO,TARJETA,MIXTO', // <-- Acepta MIXTO
+            'metodo_pago'                => 'required|in:EFECTIVO,TARJETA,MIXTO',
+            'tasa_cambio'                => 'required|numeric|gt:0', // <-- NUEVA VALIDACIÓN DE TASA VIVA
             'productos'                  => 'required|array|min:1',
             'productos.*.id_producto'    => 'required|integer',
             'productos.*.cantidad'       => 'required|numeric|gt:0',
             'productos.*.precio'         => 'required|numeric|gte:0',
-            'abonos_desglose'            => 'required|array|min:1', // <-- NUEVA VALIDACIÓN
+            'abonos_desglose'            => 'required|array|min:1',
             'abonos_desglose.*.tipo'     => 'required|string|in:EFECTIVO_COR,EFECTIVO_USD,TARJETA',
             'abonos_desglose.*.monto_original' => 'required|numeric|gte:0',
             'abonos_desglose.*.equivalente_nio'=> 'required|numeric|gte:0',
@@ -124,6 +125,7 @@ class VentaController extends Controller
         try {
             $productosCarrito = $request->input('productos');
             $abonosDesglose = $request->input('abonos_desglose');
+            $tasaActivaVenta = floatval($request->input('tasa_cambio')); // <-- CAPTURA DE TASA DINÁMICA DEL FRONTEND
             $totalVenta = 0;
 
             // Calcular el total real en el backend para evitar alteraciones del frontend
@@ -142,7 +144,7 @@ class VentaController extends Controller
             $noFactura = 'FAC-' . str_pad($siguienteNumero, 6, '0', STR_PAD_LEFT);
             $estado = Estado::where("nombre_estado", 'FACTURADA')->first();
 
-            // Crear la cabecera de la Venta (mantiene tus nomenclaturas originales o mixtas)
+            // Crear la cabecera de la Venta
             $venta = Venta::create([
                 'no_factura'        => $noFactura,
                 'cliente'           => $request->input('cliente') ?? 'Cliente Eventual',
@@ -189,24 +191,20 @@ class VentaController extends Controller
             }
 
             // === 3. PERSISTENCIA DE ABONOS Y AFECTACIÓN FINANCIERA CENTRALIZADA ===
-            $tasaFijaUSD = 36.60;
-
-            // Variables acumuladoras temporales para procesar la factura de forma integral
             $totalEfectivoNioFactura = 0;
             $totalEfectivoUsdFactura = 0;
             $totalTarjetaFactura     = 0;
 
             foreach ($abonosDesglose as $abono) {
-                // Registrar cada abono físico en la nueva tabla para auditoría y arqueo posterior
+                // Registrar cada abono físico aplicando la tasa de cambio enviada por el POS
                 VentaPago::create([
                     'id_venta'        => $venta->id_venta,
                     'tipo_pago'       => $abono['tipo'],
                     'monto_original'  => $abono['monto_original'],
-                    'tasa_cambio'     => ($abono['tipo'] === 'EFECTIVO_USD') ? $tasaFijaUSD : 1.0000,
+                    'tasa_cambio'     => ($abono['tipo'] === 'EFECTIVO_USD') ? $tasaActivaVenta : 1.0000,
                     'equivalente_nio' => $abono['equivalente_nio']
                 ]);
 
-                // En lugar de guardar registros fragmentados de caja dentro del bucle, sumamos transitoriamente
                 if ($abono['tipo'] === 'EFECTIVO_COR') {
                     $totalEfectivoNioFactura += $abono['equivalente_nio'];
                 }
@@ -226,17 +224,16 @@ class VentaController extends Controller
                 $caja->informativo_tarjetas += $totalTarjetaFactura;
             }
 
-            // B) Si la venta incluyó efectivo (ya sean Córdobas, Dólares o Mixtos), generamos UN SOLO movimiento consolidado
+            // B) Si la venta incluyó efectivo, generamos UN SOLO movimiento consolidado
             if ($totalEfectivoNioFactura > 0) {
                 $caja->total_ventas_efectivo  += $totalEfectivoNioFactura;
                 $caja->total_teorico_esperado += $totalEfectivoNioFactura;
 
-                // Construimos un concepto descriptivo e inteligente de auditoría
+                // Construimos un concepto descriptivo dinámico usando la tasa activa
                 $conceptoIngreso = "VENTA EFECTIVO NIO - FACTURA N° {$noFactura}";
 
                 if ($totalEfectivoUsdFactura > 0) {
-                    // Si el equivalente total ingresado supera al monto neto de dólares, fue un pago mixto real
-                    $conceptoIngreso = ($totalEfectivoNioFactura > ($totalEfectivoUsdFactura * $tasaFijaUSD))
+                    $conceptoIngreso = ($totalEfectivoNioFactura > ($totalEfectivoUsdFactura * $tasaActivaVenta))
                         ? "VENTA MIXTA (EFECTIVO NIO + \$ {$totalEfectivoUsdFactura}) - FACTURA N° {$noFactura}"
                         : "VENTA EFECTIVO USD (\$ {$totalEfectivoUsdFactura}) - FACTURA N° {$noFactura}";
                 }
@@ -254,7 +251,6 @@ class VentaController extends Controller
             $vueltoEntregado = $totalAbonadoNIO - $totalVenta;
 
             if ($vueltoEntregado > 0.01) {
-                // CORRECCIÓN CLAVE: El vuelto también disminuye el neto de ventas en efectivo real de la sesión de caja
                 $caja->total_ventas_efectivo  -= $vueltoEntregado;
                 $caja->total_teorico_esperado -= $vueltoEntregado;
 
@@ -411,7 +407,7 @@ class VentaController extends Controller
                 $vueltoOriginal = $totalAbonado - $venta->total_venta;
 
                 if ($vueltoOriginal > 0.01) {
-                    $cajaAsociada->total_ventas_efectivo  += $vueltoOriginal; // <-- CORREGIDO AQUÍ TAMBIÉN
+                    $cajaAsociada->total_ventas_efectivo  += $vueltoOriginal;
                     $cajaAsociada->total_teorico_esperado += $vueltoOriginal;
 
                     CajaMovimiento::create([

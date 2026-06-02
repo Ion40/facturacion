@@ -99,11 +99,16 @@
     @media (max-width: 575.98px) {
         .card-header-pos {
             flex-direction: column;
-            align-items: flex-start !important;
-            gap: 10px;
+            align-items: stretch !important;
+            gap: 8px;
         }
         .select-lista-contenedor {
             width: 100% !important;
+            justify-content: space-between;
+        }
+        .select-lista-contenedor > div,
+        .select-lista-contenedor .input-group {
+            width: 50% !important;
         }
         .input-busqueda-pos {
             font-size: 12px !important;
@@ -117,17 +122,33 @@
         <div class="row">
             <div class="col-xl-7 col-lg-7 mb-3 mb-lg-0">
                 <div class="card border-0 shadow-sm mb-0 d-flex flex-column pos-container">
-                    <div class="card-header bg-light border-0 py-2 d-flex justify-content-between align-items-center card-header-pos">
-                        <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center fs-13">
+                    <div class="card-header bg-light border-0 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2 card-header-pos">
+                        <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center fs-13 me-auto">
                             <i class="ri-store-2-line text-primary me-2 fs-16"></i> Catálogo de Artículos
                         </h6>
-                        <div class="select-lista-contenedor" style="width: 200px;">
-                            <select class="form-select form-select-sm border-warning" id="select_lista_precio" name="id_lista_aplicada">
-                                <option value="">-- Seleccione Lista --</option>
-                                @if(isset($lista_defecto))
-                                    <option value="{{ $lista_defecto->id_lista }}" selected>{{ $lista_defecto->nombre_lista }}</option>
-                                @endif
-                            </select>
+
+                        <div class="d-flex align-items-center gap-2 select-lista-contenedor">
+
+                            <div class="input-group input-group-sm" style="width: 155px;">
+                                <span class="input-group-text bg-warning-subtle text-warning border-warning fw-bold fs-11 px-2">
+                                    Tasa $
+                                </span>
+                                <input type="number" id="tasa_cambio_input"
+                                       class="form-control border-warning text-end fw-bold fs-13 text-dark bg-white"
+                                       value="36.60"
+                                       step="0.01"
+                                       min="1"
+                                       placeholder="0.00">
+                            </div>
+
+                            <div style="width: 175px;">
+                                <select class="form-select form-select-sm border-warning fw-semibold text-dark" id="select_lista_precio" name="id_lista_aplicada">
+                                    <option value="">-- Lista Precios --</option>
+                                    @if(isset($lista_defecto))
+                                        <option value="{{ $lista_defecto->id_lista }}" selected>{{ $lista_defecto->nombre_lista }}</option>
+                                    @endif
+                                </select>
+                            </div>
                         </div>
                     </div>
 
@@ -138,7 +159,7 @@
                             </span>
                             <input type="text" id="pos_search_input"
                                    class="form-control input-busqueda-pos py-2.5 ps-3 fs-14 rounded-end-2"
-                                   placeholder="ESCANEA EL CÓDIGO DE BARRAS O ESCRIBE AQUÍ... [F2]">
+                                   placeholder="ESCANEA EL CÓDIGO DE BARRAS OR ESCRIBE AQUÍ... [F2]">
                         </div>
 
                         <div class="flex-grow-1 overflow-y-auto px-1" id="contenedor_catalogo_pos">
@@ -268,7 +289,7 @@
                                 <div class="col-12 model-input-group d-none" id="group_input_usd">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
                                         <label class="form-label text-muted fs-11 text-uppercase fw-semibold mb-0">Monto en Dólares ($)</label>
-                                        <small class="text-success fw-bold" style="font-size: 10px;">Tasa: C$36.60</small>
+                                        <small class="text-success fw-bold" style="font-size: 10px;">Tasa: C$<span id="tasa_badge_dinamico">36.60</span></small>
                                     </div>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light border-end-0 fw-bold text-muted px-2.5">$</span>
