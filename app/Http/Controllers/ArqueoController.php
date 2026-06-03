@@ -6,6 +6,7 @@ use App\Models\CajaSesion;
 use App\Models\CajaMovimiento;
 use App\Models\Estado;
 use App\Models\Venta;
+use App\Models\Compra; // <-- IMPORTANTE: Agregar el modelo Compra
 use App\Services\CajaService;
 use Carbon\Carbon;
 use Exception;
@@ -34,7 +35,7 @@ class ArqueoController extends Controller
     }
 
     /**
-     * Alimenta la función verificarEstadoCajaAlInicio() de JS
+     * Alimenta la función verificarEstadoCajaAlInicio() de JS y rellena las tarjetas informativas
      */
     public function obtenerEstadoCaja()
     {
@@ -48,18 +49,30 @@ class ArqueoController extends Controller
         }
 
         if ($cajaActual) {
-            $comprasEfectivo = $cajaActual->total_compras_efectivo ?? 0;
-            $salidasTotales = ($cajaActual->total_salidas_manuales ?? 0) + $comprasEfectivo;
+            // 1. Obtener las compras del turno según su método de pago
+            $comprasTurno = Compra::where('id_apertura', $cajaActual->id_apertura)->get();
+
+            $comprasEfectivo = $comprasTurno->where('metodo_pago', 'EFECTIVO')->sum('total_compra');
+            $comprasTarjeta  = $comprasTurno->where('metodo_pago', 'TARJETA')->sum('total_compra');
+            $comprasBolsillo = $comprasTurno->where('metodo_pago', 'BOLSILLO')->sum('total_compra');
+
+            // 2. Calcular las salidas que de verdad afectaron la gaveta física
+            $salidasTotalesEfectivo = ($cajaActual->total_salidas_manuales ?? 0) + $comprasEfectivo;
 
             return response()->json([
                 'activo'               => true,
                 'id_caja_sesion'       => $cajaActual->id_apertura,
                 'monto_apertura'       => $cajaActual->monto_apertura,
                 'ventas_efectivo'      => $cajaActual->total_ventas_efectivo,
-                'informativo_tarjetas' => $cajaActual->informativo_tarjetas ?? 0,
                 'entradas_manuales'    => $cajaActual->total_entradas_manuales ?? 0,
-                'salidas_manuales'     => $salidasTotales,
-                'total_teorico'        => $cajaActual->total_teorico_esperado,
+                'salidas_manuales'     => $salidasTotalesEfectivo, // Dinero físico que salió
+                'total_teorico'        => $cajaActual->total_teorico_esperado, // Cuadre estricto de billetes
+
+                // === NUEVOS FLUJOS INFORMATIVOS PARA TU VISTA ===
+                'ventas_tarjeta'       => $cajaActual->informativo_tarjetas ?? 0, // total_pagos_tarjeta en JS
+                'compras_tarjeta'      => $comprasTarjeta,  // total_compras_tarjeta en JS
+                'compras_bolsillo'     => $comprasBolsillo, // total_compras_bolsillo en JS
+                'ventas_transferencia' => $cajaActual->informativo_transferencias ?? 0, // total_pagos_transferencia en JS
             ]);
         }
 
@@ -164,7 +177,6 @@ class ArqueoController extends Controller
      */
     public function cerrar(Request $request)
     {
-        // Añadimos validación para la estructura del desglose bimonetario enviado por JS
         $request->validate([
             'id_caja_sesion'       => 'required|exists:caja_sesiones,id_apertura',
             'total_fisico'         => 'required|numeric|min:0',
@@ -188,7 +200,6 @@ class ArqueoController extends Controller
             $estadoCerrada = Estado::where("nombre_estado", "CERRADA")->first();
 
             DB::transaction(function () use ($request, $caja, $diferencia, $estadoCerrada) {
-                // 1. Actualizar la cabecera del arqueo
                 $caja->update([
                     'fecha_cierre'           => Carbon::now(),
                     'total_efectivo_contado' => $request->total_fisico,
@@ -196,19 +207,6 @@ class ArqueoController extends Controller
                     'observaciones_cierre'   => $request->observaciones ? strtoupper($request->observaciones) : null,
                     'id_estado'              => $estadoCerrada->id_estado,
                 ]);
-
-                // 2. Guardar el desglose detallado en tu tabla pivot/auditoría correspondiente
-                // Ejemplo si usas una relación o modelo dedicado (ej: CajaDesglose):
-                /*
-                foreach ($request->desglose as $item) {
-                    $caja->desgloses()->create([
-                        'denominacion' => $item['denominacion'],
-                        'tipo'         => $item['tipo'],
-                        'moneda'       => $item['moneda'],
-                        'cantidad'     => $item['cantidad'],
-                    ]);
-                }
-                */
             });
 
             return response()->json([
@@ -225,7 +223,7 @@ class ArqueoController extends Controller
     }
 
     /**
-     * Generar Ticket de Previsualización (Ajustado para auditoría bimonetaria)
+     * Generar Ticket de Previsualización (Auditoría Integral Bancaria y de Bolsillo)
      */
     public function generarTicketCierre()
     {
@@ -246,10 +244,26 @@ class ArqueoController extends Controller
             $cantAnuladas   = $ventasCaja->where('id_estado', $idAnulada)->count();
             $totalAnulado   = $ventasCaja->where('id_estado', $idAnulada)->sum('total_venta');
 
+            $cajaActual = CajaSesion::where('id_estado', $caja->id_estado)
+                ->whereNull('fecha_cierre')
+                ->first();
+
             $movimientos = CajaMovimiento::where('id_apertura', $caja->id_apertura)->get();
 
             $ingresosManuales = $movimientos->where('tipo', 'INGRESO')->where('concepto', 'NOT LIKE', 'VENTA%')->sum('monto');
-            $egresosManuales  = $movimientos->where('tipo', 'EGRESO')->where('concepto', 'NOT LIKE', 'ANULACIÓN%')->sum('monto');
+
+            // 1. Egresos manuales puros (salidas de caja de mantenimiento, viáticos sueltos, etc.)
+            $egresosManualesPuros = $cajaActual->total_salidas_manuales ?? 0;
+
+            // 2. Traer y agrupar de manera estricta todas las compras del turno actual
+            $comprasTurno = Compra::where('id_apertura', $caja->id_apertura)->get();
+
+            $comprasEfectivo = $comprasTurno->where('metodo_pago', 'EFECTIVO')->sum('total_compra');
+            $comprasTarjeta  = $comprasTurno->where('metodo_pago', 'TARJETA')->sum('total_compra');
+            $comprasBolsillo = $comprasTurno->where('metodo_pago', 'BOLSILLO')->sum('total_compra');
+
+            // 3. CONCILIACIÓN DE EFECTIVO REAL: Sumamos egresos manuales de caja + compras liquidadas en efectivo
+            $totalSalidasGavetaEfectivo = $egresosManualesPuros + $comprasEfectivo;
 
             $cierreData = [
                 'empresa' => [
@@ -265,12 +279,18 @@ class ArqueoController extends Controller
                     'monto_apertura'    => (float) $caja->monto_apertura,
                     'ventas_efectivo'   => (float) $caja->total_ventas_efectivo,
                     'ingresos_manuales' => (float) $ingresosManuales,
-                    'egresos_manuales'  => (float) $egresosManuales,
+
+                    // === AQUÍ SE INYECTA EL CÁLCULO SUMADO COMPRAS + EGRESOS MANUALES ===
+                    'egresos_manuales'  => (float) $totalSalidasGavetaEfectivo,
+
                     'efectivo_esperado' => (float) $caja->total_teorico_esperado,
                     'ventas_tarjeta'    => (float) $caja->informativo_tarjetas,
                     'total_neto_dia'    => (float) ($caja->total_ventas_efectivo + $caja->informativo_tarjetas),
-                    // Enviamos la tasa informativa al ticket Blade por si deseas imprimirla
-                    'tasa_cambio_aplicada' => self::TASA_CAMBIO_USD
+                    'tasa_cambio_aplicada' => self::TASA_CAMBIO_USD,
+
+                    // Propiedades para renderizar en los flujos informativos
+                    'compras_tarjeta'   => (float) $comprasTarjeta,
+                    'compras_bolsillo'  => (float) $comprasBolsillo,
                 ],
                 'auditoria' => [
                     'cant_facturadas' => $cantFacturadas,

@@ -7,13 +7,16 @@ const FETCH_HEADERS = {
     'Content-Type': 'application/json'
 };
 
+// Palabras clave de unidades de medida que SOLO aceptan números enteros
+const UNIDADES_ENTERAS = ['UNIDAD', 'UNIDADES', 'PIEZA', 'CAJA', 'PAQUETE', 'UND', 'PZ', 'PZA'];
+
 $(document).ready(function () {
     // Inicializar Select2 Híbrido para Productos
     $('#id_producto_select').select2({
         placeholder: 'Busque producto o escriba una descripción nueva...',
         tags: true,
         allowClear: true,
-        minimumResultsForSearch: 0, // Cambiado a 0 para que con AJAX aparezca siempre el buscador
+        minimumResultsForSearch: 0,
         width: '100%',
         theme: 'bootstrap-5',
         ajax: {
@@ -21,14 +24,10 @@ $(document).ready(function () {
             dataType: 'json',
             delay: 250,
             data: function (params) {
-                return {
-                    term: params.term
-                };
+                return { term: params.term };
             },
             processResults: function (data) {
-                return {
-                    results: data.results
-                };
+                return { results: data.results };
             },
             cache: true
         },
@@ -59,28 +58,85 @@ $(document).ready(function () {
         const valor = $(this).val();
         const contenedorCat = document.getElementById('contenedor_categoria_nueva');
 
-        // Si el valor comienza con nuestro prefijo, mostramos el selector de categorías
         if (valor && valor.startsWith('NUEVO_PROD_')) {
             contenedorCat.classList.remove('d-none');
+            // Por defecto permitimos decimales hasta que elija una U.M. específica
+            establecerAtributosCantidad('0.01', '0.00');
         } else {
             contenedorCat.classList.add('d-none');
+            // Limpiar inputs dinámicos de producto nuevo
+            document.getElementById('codigo_barra_nuevo_input').value = '';
             $('#id_categoria_select').val('').trigger('change');
+            $('#id_unidad_medida_select').val('').trigger('change');
+
+            // Evaluar la unidad de medida del producto seleccionado existente
+            const dataSelect2 = $(this).select2('data')[0];
+            if (dataSelect2) {
+                const textoUnidad = dataSelect2.unidad ? (dataSelect2.unidad.descripcion || '') : '';
+                evaluarYConfigurarUnidad(textoUnidad);
+            } else {
+                establecerAtributosCantidad('0.01', '0.00');
+            }
         }
     });
+
+    // Evento para escuchar cambios en la U.M. cuando el producto es NUEVO
+    $('#id_unidad_medida_select').on('change', function () {
+        const textoUnidad = $(this).find('option:selected').text();
+        evaluarYConfigurarUnidad(textoUnidad);
+    });
 });
+
+/**
+ * Evalúa si la descripción de la unidad exige enteros o permite decimales
+ */
+function evaluarYConfigurarUnidad(textoUnidad) {
+    if (!textoUnidad) return;
+    const uUpper = textoUnidad.toUpperCase().trim();
+    const esEntero = UNIDADES_ENTERAS.some(u => uUpper.includes(u));
+
+    if (esEntero) {
+        establecerAtributosCantidad('1', '0');
+        const inputCantidad = document.getElementById('cantidad_input');
+        if (inputCantidad.value) {
+            inputCantidad.value = Math.round(parseFloat(inputCantidad.value));
+        }
+    } else {
+        establecerAtributosCantidad('0.01', '0.00');
+    }
+}
+
+/**
+ * Modifica el paso y placeholder del input de cantidades
+ */
+function establecerAtributosCantidad(step, placeholder) {
+    const input = document.getElementById('cantidad_input');
+    if (input) {
+        input.setAttribute('step', step);
+        input.placeholder = placeholder;
+    }
+}
 
 function agregarProductoAlCarrito() {
     const select = document.getElementById('id_producto_select');
     const inputCantidad = document.getElementById('cantidad_input');
-    const inputCosto = document.getElementById('costo_input'); // Nuevo
+    const inputCosto = document.getElementById('costo_input');
     const selectCategoria = document.getElementById('id_categoria_select');
     const selectUnidad = document.getElementById('id_unidad_medida_select');
+    const inputCodigoBarra = document.getElementById('codigo_barra_nuevo_input');
 
     if (!validateField(select) || !validateField(inputCantidad, 1) || !validateField(inputCosto, 1)) return;
 
     const valorSelect = select.value;
     const cantidad = parseFloat(inputCantidad.value);
     const costoUnitario = parseFloat(inputCosto.value);
+
+    // CONTROL FRONTEND: Validar si el step es 1 (Entero) y tiene punto decimal activo
+    const stepActual = inputCantidad.getAttribute('step');
+    if (stepActual === '1' && cantidad % 1 !== 0) {
+        Swal.fire('Cantidad Inválida', 'La unidad de medida de este producto no acepta fracciones o decimales.', 'warning');
+        return;
+    }
 
     if (cantidad <= 0 || costoUnitario < 0) {
         Swal.fire('Valores Incorrectos', 'La cantidad y el costo deben ser mayores a cero.', 'warning');
@@ -93,6 +149,7 @@ function agregarProductoAlCarrito() {
     let nombreCategoria = 'N/A';
     let nombreUnidad = 'N/A';
     let codigo = '';
+    let codigoBarra = null;
     let descripcion = '';
     let esNuevo = false;
 
@@ -107,7 +164,9 @@ function agregarProductoAlCarrito() {
         idUnidadMedida = selectUnidad.value;
         nombreUnidad = selectUnidad.options[selectUnidad.selectedIndex].text.toUpperCase();
         descripcion = valorSelect.replace('NUEVO_PROD_', '').toUpperCase();
-        codigo = 'PENDIENTE';
+
+        codigoBarra = inputCodigoBarra.value.trim().toUpperCase() || null;
+        codigo = codigoBarra || 'PENDIENTE';
     } else {
         const dataSelect2 = $('#id_producto_select').select2('data')[0];
         if (!dataSelect2) return;
@@ -115,19 +174,26 @@ function agregarProductoAlCarrito() {
         idProducto = dataSelect2.id;
         descripcion = dataSelect2.text.toUpperCase();
         codigo = dataSelect2.codigo || 'S/C';
-        nombreCategoria = dataSelect2.categoria ? dataSelect2.categoria.nombre_categoria.toUpperCase() : 'SIN CAT';
-        nombreUnidad = dataSelect2.unidad ? dataSelect2.unidad.descripcion.toUpperCase() : 'SIN UM';
+        codigoBarra = dataSelect2.codigo_barra || null;
+
+        idCategoria = dataSelect2.id_categoria || (dataSelect2.categoria ? dataSelect2.categoria.id_categoria : null);
+        nombreCategoria = dataSelect2.categoria ? (dataSelect2.categoria.nombre_categoria || 'SIN CAT').toUpperCase() : 'SIN CAT';
+
+        idUnidadMedida = dataSelect2.id_unidad || (dataSelect2.unidad ? dataSelect2.unidad.id_unidad : null);
+        nombreUnidad = dataSelect2.unidad ? (dataSelect2.unidad.descripcion || 'SIN UM').toUpperCase() : 'SIN UM';
     }
 
     const subtotal = cantidad * costoUnitario;
-
-    // Duplicados: Si ya existe, recalculamos cantidades y promediamos el costo o dejamos el último
     const existeIndex = carritoCompra.findIndex(item => esNuevo ? (item.descripcion === descripcion) : (item.id_producto === idProducto));
 
     if (existeIndex !== -1) {
         carritoCompra[existeIndex].cantidad += cantidad;
-        carritoCompra[existeIndex].costo_unitario = costoUnitario; // Asume el último costo ingresado
+        carritoCompra[existeIndex].costo_unitario = costoUnitario;
         carritoCompra[existeIndex].subtotal = carritoCompra[existeIndex].cantidad * costoUnitario;
+        if (esNuevo) {
+            carritoCompra[existeIndex].codigo_barra = codigoBarra;
+            carritoCompra[existeIndex].codigo = codigo;
+        }
     } else {
         carritoCompra.push({
             id_producto: idProducto,
@@ -136,6 +202,7 @@ function agregarProductoAlCarrito() {
             nombre_categoria: nombreCategoria,
             nombre_unidad: nombreUnidad,
             codigo: codigo,
+            codigo_barra: codigoBarra,
             descripcion: descripcion,
             cantidad: cantidad,
             costo_unitario: costoUnitario,
@@ -144,12 +211,16 @@ function agregarProductoAlCarrito() {
         });
     }
 
-    // Resetear formulario interno
+    // Resetear formulario interno de inserción
     inputCantidad.value = '';
     inputCosto.value = '';
+    inputCodigoBarra.value = '';
     $('#id_producto_select').val('').trigger('change');
     $('#id_categoria_select').val('').trigger('change');
     $('#id_unidad_medida_select').val('').trigger('change');
+
+    // Restablecer atributos del input de cantidad por defecto
+    establecerAtributosCantidad('0.01', '0.00');
 
     renderizarTablaDetalle();
 }
@@ -207,7 +278,9 @@ function limpiarMóduloCompra() {
     renderizarTablaDetalle();
     document.getElementById('codigo_factura_input').value = '';
     document.getElementById('proveedor_input').value = '';
+    document.getElementById('codigo_barra_nuevo_input').value = '';
     document.getElementById('contenedor_categoria_nueva').classList.add('d-none');
+    establecerAtributosCantidad('0.01', '0.00');
 }
 
 function guardarCompraSistema() {
@@ -236,7 +309,7 @@ function guardarCompraSistema() {
 
     Swal.fire({
         title: '¿Confirmar Entrada?',
-        text: `Se registrará el ingreso de mercadería y la creación de nuevos productos si aplica en ${metodoPago} .`,
+        text: `Se registrará el ingreso de mercadería y la creación de nuevos productos si aplica en método: ${metodoPago}.`,
         icon: 'question',
         showCancelButton: true,
         confirmButtonClass: 'btn btn-sm btn-primary text-uppercase px-3 me-2',
@@ -256,7 +329,7 @@ function guardarCompraSistema() {
 
             fetch(guardarCompra, {
                 method: 'POST',
-                headers:FETCH_HEADERS,
+                headers: FETCH_HEADERS,
                 body: JSON.stringify(payload)
             })
                 .then(response => {
@@ -264,13 +337,11 @@ function guardarCompraSistema() {
                     return response.json();
                 })
                 .then(data => {
-                    if (data.code === 200) {
-                        Swal.fire('¡Éxito!', data.body.message, 'success');
-                        //const urlPrevisualizar = "{{ route('compras.previsualizarTicket', ':id') }}";
-                        //reimprimirRegistroTermico(data.id_compra, urlPrevisualizar);
+                    if (data.status === 'success' || data.code === 200) {
+                        Swal.fire('¡Éxito!', data.message || data.body?.message || 'Compra procesada correctamente', 'success');
                         limpiarMóduloCompra();
                     } else {
-                        Swal.fire('Error',data.body.message, 'error');
+                        Swal.fire('Error', data.message || data.body?.message || 'Error desconocido', 'error');
                     }
                 })
                 .catch(error => {

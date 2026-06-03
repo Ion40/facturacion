@@ -88,14 +88,13 @@
         </div>
 
         <div class="row">
-            <!-- COLUMNA IZQUIERDA: CONTEO FISCO BIMONETARIO -->
+            <!-- COLUMNA IZQUIERDA: CONTEO FISICO BIMONETARIO -->
             <div class="col-xl-6">
                 <div class="card shadow-sm card-height-100">
                     <div class="card-header border-bottom-dashed d-flex align-items-center bg-light-subtle py-2">
                         <h4 class="card-title mb-0 flex-grow-1 fs-13 text-uppercase fw-semibold text-primary">
                             <i class="ri-coins-line align-middle me-1 fs-16"></i> Conteo Físico en Gaveta
                         </h4>
-                        <!-- Nav tabs estilizados de Velzon para alternar monedas -->
                         <ul class="nav nav-tabs-custom card-header-tabs border-bottom-0" role="tablist">
                             <li class="nav-item">
                                 <a class="nav-link active text-uppercase fw-semibold fs-11" data-bs-toggle="tab" href="#tab_nio" role="tab">
@@ -264,6 +263,7 @@
                         </h4>
                     </div>
                     <div class="card-body">
+                        <!-- El texto explicativo de abajo ahora especifica "en EFECTIVO" -->
                         <div class="row text-center border-bottom border-bottom-dashed pb-3 mb-3 fs-12">
                             <div class="col-3 border-end border-end-dashed">
                                 <span class="text-muted fs-10 text-uppercase d-block mb-1">Monto Apertura</span>
@@ -287,7 +287,7 @@
                             <div class="col-12">
                                 <span class="text-muted fs-11 text-uppercase d-block mb-1 fw-semibold">Total Teórico Esperado en Efectivo</span>
                                 <h4 class="fw-bold text-primary mb-0 fs-18" id="resumen_total_teorico">C$ 0.00</h4>
-                                <small class="text-muted fs-10">(Apertura + Ventas + Entradas) - Salidas</small>
+                                <small class="text-muted fs-10">(Apertura + Ventas Efectivo + Entradas) - Salidas Efectivo</small>
                             </div>
                         </div>
 
@@ -334,20 +334,34 @@
                     </div>
                 </div>
 
+                <!-- SECCIÓN OPTIMIZADA: FLUJOS INFORMATIVOS (MÉTODOS BANCARIOS Y PROPIOS) -->
                 <div class="card shadow-sm mb-3">
                     <div class="card-header border-bottom-dashed bg-light-subtle py-2">
                         <h4 class="card-title mb-0 fs-12 text-uppercase fw-semibold text-muted">
-                            <i class="ri-bank-card-line align-middle me-1 fs-14"></i> Otros Métodos de Pago (Informativo Ventas)
+                            <i class="ri-git-repository-private-line align-middle me-1 fs-14"></i> Conciliación de Flujos Informativos (Fuera de Caja)
                         </h4>
                     </div>
-                    <div class="card-body py-2">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="text-muted fs-12"><i class="ri-visa-line align-middle me-1"></i> Transacciones POS / Tarjetas:</span>
-                            <span class="fw-semibold fs-13 text-dark" id="total_pagos_tarjeta">C$ 0.00</span>
+                    <div class="card-body py-2 fs-12">
+                        <!-- Bloque de Tarjetas / POS -->
+                        <div class="d-flex justify-content-between align-items-center mb-1 pb-1 border-bottom border-bottom-dashed">
+                            <span class="text-muted"><i class="ri-visa-line align-middle me-1"></i> Ventas por Tarjetas / POS:</span>
+                            <span class="fw-semibold text-success" id="total_pagos_tarjeta">C$ 0.00</span>
                         </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom border-bottom-dashed">
+                            <span class="text-muted"><i class="ri-shopping-bag-3-line align-middle me-1"></i> Compras con Tarjeta Corporativa:</span>
+                            <span class="fw-semibold text-danger" id="total_compras_tarjeta">C$ 0.00</span>
+                        </div>
+
+                        <!-- Bloque de Transferencias -->
+                        <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom border-bottom-dashed">
+                            <span class="text-muted"><i class="ri-bank-line align-middle me-1"></i> Transferencias Recibidas (Ventas):</span>
+                            <span class="fw-semibold text-dark" id="total_pagos_transferencia">C$ 0.00</span>
+                        </div>
+
+                        <!-- Bloque Nuevo: Fondos Propios -->
                         <div class="d-flex justify-content-between align-items-center mb-0">
-                            <span class="text-muted fs-12"><i class="ri-bank-line align-middle me-1"></i> Transferencias Bancarias (BAC/LAFISE):</span>
-                            <span class="fw-semibold fs-13 text-dark" id="total_pagos_transferencia">C$ 0.00</span>
+                            <span class="text-muted fw-medium text-info"><i class="ri-wallet-3-line align-middle me-1"></i> Compras Financiadas (BOLSILLO):</span>
+                            <span class="fw-bold text-info" id="total_compras_bolsillo">C$ 0.00</span>
                         </div>
                     </div>
                 </div>

@@ -12,6 +12,7 @@ use App\Http\Controllers\ListaPrecioController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\SecurityController;
+use App\Http\Controllers\TransaccionController;
 use App\Http\Controllers\UnidadesMedidaController;
 use App\Http\Controllers\UsersController;
 use App\Http\Controllers\VentaController;

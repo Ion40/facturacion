@@ -1,4 +1,4 @@
-@props(['data' => []])
+@props(['cierreData' => []])
 
 @php
     $empresa   = $cierreData['empresa'] ?? [];
@@ -27,13 +27,13 @@
         .totals-table td { padding: 2px 0; font-size: 8.5pt; }
 
         .banner-cierre {
-            border: 1px solid #000;
+            /*border: 1px solid #000;*/
             padding: 5px;
             margin: 8px 0;
             font-size: 10pt;
             font-weight: bold;
-            background-color: #000;
-            color: #fff;
+            /*background-color: #fff;
+            color: #000;*/
         }
 
         @media print {
@@ -55,71 +55,82 @@
         </div>
 
         <table class="totals-table">
-            <tr><td class="bold" style="width: 40%;">Nº APERTURA:</td><td>{{ str_pad($caja['id_apertura'], 5, '0', STR_PAD_LEFT) }}</td></tr>
-            <tr><td class="bold">CAJERO:</td><td>{{ strtoupper($caja['cajero']) }}</td></tr>
-            <tr><td class="bold">APERTURA:</td><td>{{ $caja['fecha_apertura'] }}</td></tr>
-            <tr><td class="bold">CIERRE:</td><td>{{ $caja['fecha_cierre'] }}</td></tr>
+            <tr><td class="bold" style="width: 40%;">Nº APERTURA:</td><td>{{ str_pad($caja['id_apertura'] ?? 0, 5, '0', STR_PAD_LEFT) }}</td></tr>
+            <tr><td class="bold">CAJERO:</td><td>{{ strtoupper($caja['cajero'] ?? 'S/N') }}</td></tr>
+            <tr><td class="bold">APERTURA:</td><td>{{ $caja['fecha_apertura'] ?? 'N/A' }}</td></tr>
+            <tr><td class="bold">CIERRE:</td><td>{{ $caja['fecha_cierre'] ?? 'N/A' }}</td></tr>
+            @if(isset($caja['tasa_cambio_aplicada']))
+                <tr><td class="bold">T. CAMBIO:</td><td>C$ {{ number_format($caja['tasa_cambio_aplicada'], 2) }}</td></tr>
+            @endif
         </table>
 
-        <div class="divider"></div>
+        <div class="divider mt-2 mb-2"></div>
 
-        <div class="bold" style="margin-bottom: 4px;">CONCILIACIÓN DE EFECTIVO</div>
+        <div class="bold" style="margin-bottom: 4px;">CONCILIACIÓN DE EFECTIVO (GAVETA)</div>
         <table class="totals-table">
             <tr>
                 <td style="width: 65%;">(+) FONDO APERTURA:</td>
-                <td class="text-right">C${{ number_format($caja['monto_apertura'], 2) }}</td>
+                <td class="text-right">C${{ number_format($caja['monto_apertura'] ?? 0, 2) }}</td>
             </tr>
             <tr>
                 <td>(+) VENTAS EFECTIVO:</td>
-                <td class="text-right">C${{ number_format($caja['ventas_efectivo'], 2) }}</td>
+                <td class="text-right">C${{ number_format($caja['ventas_efectivo'] ?? 0, 2) }}</td>
             </tr>
-            <tr>
+            <!--<tr>
                 <td>(+) ENTRADAS MANUALES:</td>
-                <td class="text-right">C${{ number_format($caja['ingresos_manuales'], 2) }}</td>
+                <td class="text-right">C$ number_format($caja['ingresos_manuales'] ?? 0, 2) }}</td>
             </tr>
             <tr>
-                <td>(-) SALIDAS MANUALES:</td>
-                <td class="text-right">C${{ number_format($caja['egresos_manuales'], 2) }}</td>
-            </tr>
+                <td>(-) SALIDAS MANUALES/COMPRAS:</td>
+                <td class="text-right">C$number_format($caja['egresos_manuales'] ?? 0, 2) }}</td>
+            </tr>-->
             <tr class="bold" style="font-size: 9.5pt;">
                 <td style="border-top: 1px dashed #000; padding-top: 4px;">(=) EFECTIVO ESPERADO:</td>
-                <td class="text-right" style="border-top: 1px dashed #000; padding-top: 4px;">C${{ number_format($caja['efectivo_esperado'], 2) }}</td>
+                <td class="text-right" style="border-top: 1px dashed #000; padding-top: 4px;">C${{ number_format($caja['efectivo_esperado'] ?? 0, 2) }}</td>
             </tr>
         </table>
 
-        <div class="divider"></div>
+        <div class="divider mt2 mb-2"></div>
 
-        <div class="bold" style="margin-bottom: 4px;">OTROS MEDIOS (INFORMATIVO)</div>
+        <div class="bold" style="margin-bottom: 4px;">FLUJOS INFORMATIVOS (FUERA DE CAJA)</div>
         <table class="totals-table">
             <tr>
-                <td style="width: 65%;">VENTAS TARJETA:</td>
-                <td class="text-right">C${{ number_format($caja['ventas_tarjeta'], 2) }}</td>
+                <td style="width: 65%;">VENTAS TARJETA (POS):</td>
+                <td class="text-right">C${{ number_format($caja['ventas_tarjeta'] ?? 0, 2) }}</td>
             </tr>
+            <!--<tr>
+                <td>COMPRAS TARJETA (CORP):</td>
+                <td class="text-right">C$ number_format($caja['compras_tarjeta'] ?? 0, 2) }}</td>
+            </tr>
+            <tr>
+                <td class="bold text-info">COMPRAS BOLSILLO (SOCIO):</td>
+                <td class="text-right bold text-info">C$ number_format($caja['compras_bolsillo'] ?? 0, 2) }}</td>
+            </tr>-->
             <tr class="bold">
-                <td style="border-top: 1px solid #000; padding-top: 2px;">TOTAL NETO VENDIDO:</td>
-                <td class="text-right" style="border-top: 1px solid #000; padding-top: 2px;">C${{ number_format($caja['total_neto_dia'], 2) }}</td>
+                <td style="border-top: 1px solid #000; padding-top: 2px;">TOTAL NETO VENDIDO EFFECT+CARD:</td>
+                <td class="text-right" style="border-top: 1px solid #000; padding-top: 2px;">C${{ number_format($caja['total_neto_dia'] ?? 0, 2) }}</td>
             </tr>
         </table>
 
         <div class="divider"></div>
 
-        <div class="bold" style="margin-bottom: 4px;">AUDITORÍA DE OPERACIONES</div>
+        <!--<div class="bold" style="margin-bottom: 4px;">AUDITORÍA DE OPERACIONES</div>
         <table class="totals-table">
             <tr>
                 <td style="width: 65%;">FACTURAS EMITIDAS:</td>
-                <td class="text-right">{{ $auditoria['cant_facturadas'] }} u.</td>
+                <td class="text-right"> $auditoria['cant_facturadas'] ?? 0 }} u.</td>
             </tr>
             <tr>
                 <td>FACTURAS ANULADAS:</td>
-                <td class="text-right">{{ $auditoria['cant_anuladas'] }} u.</td>
+                <td class="text-right"> $auditoria['cant_anuladas'] ?? 0 }} u.</td>
             </tr>
             <tr>
-                <td class="text-muted">TOTAL DEV/ANULADO:</td>
-                <td class="text-right text-muted">C${{ number_format($auditoria['total_anulado'], 2) }}</td>
+                <td>TOTAL ANULADO:</td>
+                <td class="text-right">C$number_format($auditoria['total_anulado'] ?? 0, 2) }}</td>
             </tr>
         </table>
 
-        <div class="divider"></div>
+        <div class="divider"></div>-->
 
         <div style="margin-top: 45px;">
             <table style="width: 100%; border-collapse: collapse;">

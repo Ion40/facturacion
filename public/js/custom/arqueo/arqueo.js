@@ -1,10 +1,14 @@
 let cacheCajaTeorica = {
     monto_apertura: 0.00,
     ventas_efectivo: 0.00,
-    entradas_manuales: 0.00,     // <=== CAPTURADO
-    salidas_manuales: 0.00,      // <=== CAPTURADO
-    informativo_tarjetas: 0.00,  // <=== CAPTURADO
+    entradas_manuales: 0.00,
+    salidas_manuales: 0.00,
+    informativo_tarjetas: 0.00,
     total_teorico: 0.00,
+    // === NUEVAS PROPIEDADES EN CACHÉ ===
+    compras_tarjeta: 0.00,
+    compras_bolsillo: 0.00,
+    ventas_transferencia: 0.00,
     id_caja_sesion: null,
     estado: 'CERRADA'
 };
@@ -26,8 +30,12 @@ function verificarEstadoCajaAlInicio() {
                     ventas_efectivo: parseFloat(data.ventas_efectivo),
                     entradas_manuales: parseFloat(data.entradas_manuales || 0),
                     salidas_manuales: parseFloat(data.salidas_manuales || 0),
-                    informativo_tarjetas: parseFloat(data.informativo_tarjetas || 0),
+                    informativo_tarjetas: parseFloat(data.ventas_tarjeta || 0), // Vinculado con el backend
                     total_teorico: parseFloat(data.total_teorico),
+                    // === MASTRICULACIÓN DE FLUJOS NUEVOS ===
+                    compras_tarjeta: parseFloat(data.compras_tarjeta || 0),
+                    compras_bolsillo: parseFloat(data.compras_bolsillo || 0),
+                    ventas_transferencia: parseFloat(data.ventas_transferencia || 0),
                     id_caja_sesion: data.id_caja_sesion,
                     estado: 'ABIERTA'
                 };
@@ -40,19 +48,35 @@ function verificarEstadoCajaAlInicio() {
 }
 
 function inyectarDatosTeoricosPantalla() {
-    // 1. Inyección del flujo superior en el Balance del Sistema
+    // 1. Inyección del flujo superior en el Balance del Sistema (Gaveta de Efectivo)
     document.getElementById('resumen_monto_apertura').innerText = `C$ ${cacheCajaTeorica.monto_apertura.toFixed(2)}`;
     document.getElementById('resumen_ventas_efectivo').innerText = `C$ ${cacheCajaTeorica.ventas_efectivo.toFixed(2)}`;
     document.getElementById('resumen_entradas_manuales').innerText = `C$ ${cacheCajaTeorica.entradas_manuales.toFixed(2)}`;
     document.getElementById('resumen_salidas_totales').innerText = `C$ ${cacheCajaTeorica.salidas_manuales.toFixed(2)}`;
 
-    // 2. Total Teórico en Efectivo Esperado (Centro del panel)
+    // 2. Total Teórico en Efectivo Esperado (Centro del panel - Moneda Líquida)
     document.getElementById('resumen_total_teorico').innerText = `C$ ${cacheCajaTeorica.total_teorico.toFixed(2)}`;
 
-    // 3. Métodos de Pago Informativos (Tarjetas / POS)
+    // 3. Métodos de Pago Informativos Bancarios / Externos (Ventas y Egresos)
     const elementoTarjetas = document.getElementById('total_pagos_tarjeta');
     if (elementoTarjetas) {
         elementoTarjetas.innerText = `C$ ${cacheCajaTeorica.informativo_tarjetas.toFixed(2)}`;
+    }
+
+    const elementoTransferencias = document.getElementById('total_pagos_transferencia');
+    if (elementoTransferencias) {
+        elementoTransferencias.innerText = `C$ ${cacheCajaTeorica.ventas_transferencia.toFixed(2)}`;
+    }
+
+    // === INYECCIÓN DE COMPRAS DE AUDITORÍA (TARJETA Y BOLSILLO) ===
+    const elementoComprasTarjeta = document.getElementById('total_compras_tarjeta');
+    if (elementoComprasTarjeta) {
+        elementoComprasTarjeta.innerText = `C$ ${cacheCajaTeorica.compras_tarjeta.toFixed(2)}`;
+    }
+
+    const elementoComprasBolsillo = document.getElementById('total_compras_bolsillo');
+    if (elementoComprasBolsillo) {
+        elementoComprasBolsillo.innerText = `C$ ${cacheCajaTeorica.compras_bolsillo.toFixed(2)}`;
     }
 
     // 4. Control de alertas y estados visuales
@@ -69,7 +93,7 @@ function inyectarDatosTeoricosPantalla() {
     document.querySelectorAll('.input-cantidad-dinero').forEach(input => input.disabled = false);
     document.getElementById('observaciones_cierre').disabled = false;
 
-    // Si tu vista incluye el contenedor de movimientos manuales, lo hacemos visible
+    // Visibilidad del contenedor de movimientos manuales
     const cardMovimientos = document.getElementById('card_movimientos_caja');
     if (cardMovimientos) cardMovimientos.style.display = 'block';
 
@@ -117,7 +141,7 @@ function ejecutarAperturaCaja() {
                 const modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
                 modalInstance.hide();
 
-                Swal.fire('¡Caja Abierta!', data.message, 'success').then(() => {
+                Swal.fire('¡Caja Aberta!', data.message, 'success').then(() => {
                     verificarEstadoCajaAlInicio();
                 });
             } else {
@@ -128,8 +152,6 @@ function ejecutarAperturaCaja() {
 
 function calcularArqueoFisico() {
     let totalEfectivoContado = 0;
-
-    // Validamos que exista la constante global definida en la vista, de lo contrario fallback por defecto
     const tasaCambio = typeof TASA_CAMBIO_USD !== 'undefined' ? TASA_CAMBIO_USD : 36.60;
 
     // 1. Procesar filas de la tabla de Córdobas (NIO)
@@ -161,7 +183,6 @@ function calcularArqueoFisico() {
         let cantidad = parseInt(inputCantidad.value) || 0;
         if (cantidad < 0) cantidad = 0;
 
-        // Calculamos primero el subtotal en USD y luego aplicamos conversión bimonetaria a Córdobas
         const subtotalUSD = cantidad * denominacion;
         const subtotalNIO = subtotalUSD * tasaCambio;
         totalEfectivoContado += subtotalNIO;
@@ -184,7 +205,6 @@ function calcularArqueoFisico() {
 
         h2Diferencia.innerText = `C$ ${Math.abs(diferencia).toFixed(2)}`;
 
-        // Tolerancia a imprecisiones de coma flotante menores a un centavo (0.01)
         if (Math.abs(diferencia) < 0.01) {
             contenedorResultado.className = "alert alert-success-subtle border border-success border-dashed p-3 rounded-3 text-center mb-0";
             h2Diferencia.className = "fw-bold mb-1 fs-24 text-success";
@@ -207,7 +227,6 @@ function calcularArqueoFisico() {
 function procesarCierreCaja() {
     const desgloseMonetario = [];
 
-    // Mapear ambas tablas incluyendo de manera estricta el atributo data-moneda
     const mapearFilas = (selector) => {
         document.querySelectorAll(selector).forEach(fila => {
             const denominacion = parseFloat(fila.getAttribute('data-denominacion'));
@@ -325,7 +344,6 @@ function registrarMovimientoManual() {
 }
 
 function limpiarFormularioArqueo() {
-    // Busca y resetea a 0 los inputs de las dos tablas al mismo tiempo
     document.querySelectorAll('#tabla_desglose_efectivo .input-cantidad-dinero, #tabla_desglose_dolares .input-cantidad-dinero')
         .forEach(input => input.value = 0);
     calcularArqueoFisico();
