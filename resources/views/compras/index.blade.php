@@ -4,9 +4,7 @@
 
     <section class="container-fluid">
         <div class="row">
-            <!-- Columna Izquierda: Datos del Comprobante e Inserción -->
             <div class="col-xl-4">
-                <!-- Bloque 1: Datos de Referencia de la Factura -->
                 <div class="card mb-3 shadow-sm">
                     <div class="card-header border-bottom-dashed d-flex align-items-center bg-light-subtle py-3">
                         <h4 class="card-title mb-0 flex-grow-1 fs-13 text-uppercase fw-semibold text-primary">
@@ -39,7 +37,7 @@
                                         <input id="pago_efectivo" name="metodo_pago" type="radio" value="EFECTIVO" class="form-check-input" checked>
                                         <label class="form-check-label d-flex align-items-center p-2 border rounded-2" for="pago_efectivo" style="cursor: pointer;">
                                             <i class="ri-money-dollar-circle-line text-success fs-16 me-1"></i>
-                                            <span class="fs-11 fw-medium">Efectivo</span>
+                                            <span class="fs-11 fw-medium">Efectivo (Caja)</span>
                                         </label>
                                     </div>
                                 </div>
@@ -66,7 +64,6 @@
                     </div>
                 </div>
 
-                <!-- Bloque 2: Selector de productos -->
                 <div class="card shadow-sm">
                     <div class="card-header border-bottom-dashed d-flex align-items-center bg-light-subtle py-3">
                         <h4 class="card-title mb-0 flex-grow-1 fs-13 text-uppercase fw-semibold text-primary">
@@ -84,13 +81,22 @@
                                 </select>
                             </div>
 
-                            <!-- SECCIÓN DINÁMICA: Producto nuevo -->
                             <div id="contenedor_categoria_nueva"
                                  class="mb-3 d-none alert alert-success alert-dismissible alert-solid label-arrow fade show border border-dashed border-success p-3 rounded-2">
                                 <div class="d-flex align-items-center mb-2">
                                     <i class="ri-star-line label-icon align-middle fs-16 me-2"></i>
                                     <span class="fw-bold text-uppercase fs-10">¡Detectado como Producto Nuevo!</span>
                                 </div>
+
+                                <div class="mb-2">
+                                    <label for="codigo_barra_nuevo_input" class="form-label fs-11 text-uppercase text-success">Código de Barras (Opcional)</label>
+                                    <div class="form-icon">
+                                        <input type="text" class="form-control form-control-sm text-uppercase text-dark form-control-icon bg-white"
+                                               id="codigo_barra_nuevo_input" placeholder="Escanee o digite el código">
+                                        <i class="ri-barcode-line text-success"></i>
+                                    </div>
+                                </div>
+
                                 <div class="mb-2">
                                     <label for="id_categoria_select" class="form-label fs-11 text-uppercase text-success">Asignar Categoría <span class="text-danger">*</span></label>
                                     <select class="form-control text-dark" id="id_categoria_select" style="width: 100%;">
@@ -112,7 +118,6 @@
                             </div>
 
                             <div class="row">
-                                <!-- Input de Cantidad -->
                                 <div class="col-6 mb-3">
                                     <label for="cantidad_input" class="form-label fs-11 text-uppercase fw-medium text-muted">Cantidad <span class="text-danger">*</span></label>
                                     <div class="form-icon">
@@ -121,7 +126,6 @@
                                         <i class="ri-add-line text-muted"></i>
                                     </div>
                                 </div>
-                                <!-- Input de Costo Unitario -->
                                 <div class="col-6 mb-3">
                                     <label for="costo_input" class="form-label fs-11 text-uppercase fw-medium text-muted">Costo U. <span class="text-danger">*</span></label>
                                     <div class="form-icon">
@@ -141,7 +145,6 @@
                 </div>
             </div>
 
-            <!-- Columna Derecha: Detalle de la compra -->
             <div class="col-xl-8">
                 <div class="card card-height-100 shadow-sm">
                     <div class="card-header align-items-center d-flex border-bottom-dashed bg-light-subtle py-3">
@@ -183,7 +186,6 @@
                             </table>
                         </div>
 
-                        <!-- Panel de Totales Automatizado -->
                         <div class="p-3 bg-light border-top border-top-dashed d-flex align-items-center justify-content-between">
                             <div>
                                 <span class="text-muted fs-12 text-uppercase fw-medium">Total de Ítems:</span>

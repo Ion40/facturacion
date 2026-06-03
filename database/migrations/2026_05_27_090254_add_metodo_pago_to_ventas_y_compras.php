@@ -13,7 +13,7 @@ return new class extends Migration
         });
 
         Schema::table('compras', function (Blueprint $table) {
-            $table->enum('metodo_pago', ['EFECTIVO', 'TARJETA','MIXTO'])->default('EFECTIVO')->after('id_apertura');
+            $table->enum('metodo_pago', ['EFECTIVO', 'TARJETA','MIXTO','BOLSILLO'])->default('EFECTIVO')->after('id_apertura');
         });
     }
 

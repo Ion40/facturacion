@@ -15,13 +15,11 @@ use App\Services\CodigoProductoService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Laravel\Reverb\Loggers\Log;
 
 class CompraController extends Controller
 {
-    protected $cajaService; // <-- PROPIEDAD AGREGADA
+    protected $cajaService;
 
-    // Constructor inyectando el CajaService
     public function __construct(CajaService $cajaService)
     {
         $this->cajaService = $cajaService;
@@ -34,19 +32,22 @@ class CompraController extends Controller
         return view('compras.index', compact('categorias', 'unidades'));
     }
 
-    public function guardarCompra(Request $request){
+    public function guardarCompra(Request $request)
+    {
         $request->validate([
             'codigo_factura' => 'required|string',
             'proveedor_nombre' => 'required|string',
             'total_compra' => 'required|numeric',
-            'metodo_pago' => 'required|in:EFECTIVO,TARJETA',
+            'metodo_pago' => 'required|in:EFECTIVO,TARJETA,BOLSILLO',
             'productos' => 'required|array|min:1'
         ]);
 
-        // 1. Validar la existencia de una caja abierta para poder realizar egresos
+        // Capturar la sesión de caja si existe
         $caja = $this->cajaService->obtenerCajaActivaHoy();
-        if (!$caja) {
-            return $this->error("No se puede registrar la compra porque no hay una sesión de caja abierta para justificar el egreso.");
+
+        // REGLA DE NEGOCIO: Solo el EFECTIVO está obligado a tener una caja abierta
+        if ($request->metodo_pago === 'EFECTIVO' && !$caja) {
+            return response()->json(['error' => 'No se puede registrar la compra en EFECTIVO porque no hay una sesión de caja abierta para justificar el egreso.'], 400);
         }
 
         DB::beginTransaction();
@@ -54,119 +55,112 @@ class CompraController extends Controller
         try {
             $activo = Estado::where('nombre_estado', 'ACTIVO')->first();
 
-            // Aquí iría la lógica para guardar la compra y los productos relacionados
-             $compra = Compra::create([
-                 'codigo_factura' => $request->codigo_factura,
-                 'total_compra' => $request->total_compra,
-                 'proveedor_nombre' => $request->proveedor_nombre ?? 'PROVEEDOR GENERAL',
-                 'id_estado' => $activo->id_estado,
-                 'id_usuario' => Auth::id() ?? 1,
-                 'id_apertura' => $caja->id_apertura,
-                 'metodo_pago' => $request->metodo_pago
-                 // Otros campos necesarios
-             ]);
+            // Guardar la cabecera de la compra
+            $compra = Compra::create([
+                'codigo_factura' => $request->codigo_factura,
+                'total_compra' => $request->total_compra,
+                'proveedor_nombre' => $request->proveedor_nombre ?? 'PROVEEDOR GENERAL',
+                'id_estado' => $activo->id_estado,
+                'id_usuario' => Auth::id() ?? 1,
+                'id_apertura' => $caja ? $caja->id_apertura : null, // Si es tarjeta/bolsillo con caja cerrada, se guarda null sin romper la app
+                'metodo_pago' => $request->metodo_pago
+            ]);
 
-             foreach ($request->productos as $item) {
-                 $idProducto = $item['id_producto'];
-                 $cantidadNueva = (float) $item['cantidad'];
-                 $costoNuevo = (float) $item['costo_unitario'];
+            foreach ($request->productos as $item) {
+                $idProducto = $item['id_producto'];
+                $cantidadNueva = (float) $item['cantidad'];
+                $costoNuevo = (float) $item['costo_unitario'];
 
-                 // 2. Si el producto es NUEVO
-                 if ($item['es_nuevo'] === true) {
-                     // Generamos el código correlativo actualizado en este milisegundo
-                     $codigoAutogenerado = CodigoProductoService::generar($item['id_categoria']);
-                     $nuevoProducto = new Producto();
+                // Si el producto es NUEVO
+                if ($item['es_nuevo'] === true) {
+                    $codigoAutogenerado = CodigoProductoService::generar($item['id_categoria']);
+                    $nuevoProducto = new Producto();
 
-                     $nuevoProducto->codigo =  $codigoAutogenerado;
-                     $nuevoProducto->descripcion = $item['descripcion'];
-                     $nuevoProducto->id_categoria = $item['id_categoria'];
-                     $nuevoProducto->id_unidad = $item['id_unidad_medida'];
-                     $nuevoProducto->id_estado = $activo->id_estado; // ID correspondiente a 'ACTIVO'
+                    $nuevoProducto->codigo = $codigoAutogenerado;
 
-                     // Al no tener existencias previas, el CPP es igual al costo de compra
-                     $nuevoProducto->stock_actual = $cantidadNueva;
-                     $nuevoProducto->costo_actual = $costoNuevo;
-                     $nuevoProducto->save();
+                    // === NUEVO: Asignar código de barras enviado desde el JS ===
+                    $nuevoProducto->codigo_barras = !empty($item['codigo_barra']) ? $item['codigo_barra'] : null;
 
-                     $idProducto = $nuevoProducto->id_producto;
-                 } else {
-                     // 3. Si el producto es EXISTENTE (Aplicamos CPP)
-                     $producto = Producto::findOrFail($idProducto);
+                    $nuevoProducto->descripcion = $item['descripcion'];
+                    $nuevoProducto->id_categoria = $item['id_categoria'];
+                    $nuevoProducto->id_unidad = $item['id_unidad_medida'];
+                    $nuevoProducto->id_estado = $activo->id_estado;
 
-                     $stockActual = (float) $producto->stock_actual;
-                     $costoActual = (float) $producto->costo_actual;
+                    $nuevoProducto->stock_actual = $cantidadNueva;
+                    $nuevoProducto->costo_actual = $costoNuevo;
+                    $nuevoProducto->save();
 
-                     // Evitamos división por cero en caso de que el stock actual sea negativo o cero
-                     $totalUnidadesFuturas = $stockActual + $cantidadNueva;
+                    $idProducto = $nuevoProducto->id_producto;
+                } else {
+                    // Si el producto es EXISTENTE (Aplicamos CPP)
+                    $producto = Producto::findOrFail($idProducto);
 
-                     if ($totalUnidadesFuturas > 0) {
-                         // Aplicación de la fórmula CPP
-                         $valorInventarioActual = $stockActual * $costoActual;
-                         $valorNuevaInversion = $cantidadNueva * $costoNuevo;
+                    $stockActual = (float) $producto->stock_actual;
+                    $costoActual = (float) $producto->costo_actual;
 
-                         $nuevoCostoPromedio = ($valorInventarioActual + $valorNuevaInversion) / $totalUnidadesFuturas;
+                    $totalUnidadesFuturas = $stockActual + $cantidadNueva;
 
-                         // Redondeamos a 2 decimales para almacenar en la base de datos
-                         $producto->costo_actual = round($nuevoCostoPromedio, 2);
-                     } else {
-                         // Si por alguna razón el stock acumulado da cero o menos, se asume el último costo
-                         $producto->costo_actual = $costoNuevo;
-                     }
+                    if ($totalUnidadesFuturas > 0) {
+                        $valorInventarioActual = $stockActual * $costoActual;
+                        $valorNuevaInversion = $cantidadNueva * $costoNuevo;
 
-                     // Actualizamos el stock físico sumando las nuevas unidades
-                     $producto->stock_actual = $totalUnidadesFuturas;
-                     $producto->save();
-                 }
+                        $nuevoCostoPromedio = ($valorInventarioActual + $valorNuevaInversion) / $totalUnidadesFuturas;
+                        $producto->costo_actual = round($nuevoCostoPromedio, 2);
+                    } else {
+                        $producto->costo_actual = $costoNuevo;
+                    }
 
-                 // 4. Registrar el detalle de la compra con el costo real pactado con el proveedor
-                 // Nota: Aquí se guarda el costo de factura, NO el costo promedio ponderado.
-                 $detalle = new CompraDetalle();
-                 $detalle->id_compra = $compra->id_compra;
-                 $detalle->id_producto = $idProducto;
-                 $detalle->cantidad = $cantidadNueva;
-                 $detalle->costo_unitario = $costoNuevo;
-                 $detalle->subtotal = $item['subtotal'];
-                 $detalle->save();
+                    $producto->stock_actual = $totalUnidadesFuturas;
+                    $producto->save();
+                }
 
+                // Registrar el detalle de la compra
+                $detalle = new CompraDetalle();
+                $detalle->id_compra = $compra->id_compra;
+                $detalle->id_producto = $idProducto;
+                $detalle->cantidad = $cantidadNueva;
+                $detalle->costo_unitario = $costoNuevo;
+                $detalle->subtotal = $item['subtotal'];
+                $detalle->save();
 
-                 MovimientoInventario::create([
-                     'id_producto'     => $idProducto,
-                     'tipo_movimiento' => 'ENTRADA',
-                     'cantidad'        => $cantidadNueva,
-                     'id_usuario'      => Auth::id() ?? 1,
-                     'referencia'      => "COMPRA DE MERCADERÍA - FACTURA N° {$compra->codigo_factura}",
-                     'created_at'      => now()
-                 ]);
-             }
+                // Movimiento de Kardex (Aumenta stock siempre)
+                MovimientoInventario::create([
+                    'id_producto'     => $idProducto,
+                    'tipo_movimiento' => 'ENTRADA',
+                    'cantidad'        => $cantidadNueva,
+                    'id_usuario'      => Auth::id() ?? 1,
+                    'referencia'      => "COMPRA DE MERCADERÍA ({$compra->metodo_pago}) - FACTURA N° {$compra->codigo_factura}",
+                    'created_at'      => now()
+                ]);
+            }
 
-            // 3. AFECTACIÓN FINANCIERA: Restar el costo total del dinero físico del sistema
+            // === AFECTACIÓN FINANCIERA SEGÚN CANAL ===
             if ($compra->metodo_pago === 'EFECTIVO') {
-                // Si sale de caja física, disminuye directamente el efectivo real esperado
+                // Afecta directamente el dinero líquido que el cajero debe rendir
                 $caja->total_teorico_esperado -= $request->total_compra;
+
                 CajaMovimiento::create([
                     'id_apertura' => $caja->id_apertura,
                     'tipo'        => 'EGRESO',
                     'monto'       => $request->total_compra,
-                    'concepto'    => "COMPRA DE MERCADERÍA - REGISTRO N° {$compra->id_compra}",
+                    'concepto'    => "COMPRA DE MERCADERÍA (EFECTIVO) - FACTURA N° {$compra->codigo_factura}",
                 ]);
-            } //else {
-                // Si se pagó con tarjeta corporativa, disminuye de la cuenta bancaria del arqueo
-                // (Opcional: Si cuentas con la columna en tu BD, puedes crear $caja->egresos_tarjeta += ...)
-                // Si solo manejas el teórico del dinero líquido de caja, las compras con tarjeta no alteran el efectivo.
-            //}
-            $caja->save();
 
-             DB::commit();
+                $caja->save();
+            }
 
-             $return = [
-                 'message' => 'Compra registrada correctamente',
-                 'compra' => $compra,
-             ];
+            DB::commit();
 
-             return $this->success($return);
+            // Retorno estructurado compatible con tu JS (data.status === 'success')
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Compra registrada correctamente',
+                'compra' => $compra,
+            ], 200);
+
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['error' => 'Error al guardar la compra: ' . $e->getMessage()], 500);
+            return response()->json(['status' => 'error', 'message' => 'Error al guardar la compra: ' . $e->getMessage()], 500);
         }
     }
 }
