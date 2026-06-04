@@ -33,8 +33,9 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::controller(PermissionController::class)->group(function () {
-        Route::get("/Permisos", "index")->name("permission.index");
-        //Route::get("/underMaintenance", "underMaintenance")->name("permission.mantenimiento");
+        Route::get("/Permisos", "index")->name("permission.index")->middleware('permiso:Permisos,ver');
+        Route::get("/Permisos/matriz", "obtenerMatrizPermisos")->name("permission.matriz");
+        Route::post("/savePermissions", "savePermissions")->name("permission.savePermissions")->middleware('permiso:Permisos,crear');
     });
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
@@ -48,19 +49,20 @@ Route::middleware('auth')->group(function () {
 
     Route::controller(UsersController::class)->group(function () {
         Route::get("/Profile", "userProfile")->name("users.profile");
-        Route::get("/users", "index")->name("users.index");
+        Route::get("/users", "index")->name("users.index")->middleware('permiso:Usuarios,ver');
         Route::get("/listar", "listar")->name("users.listar");
-        Route::post("/store", "store")->name("users.store");
-        Route::put("/update", "update")->name("users.update");
+        Route::post("/store", "store")->name("users.store")->middleware('permiso:Usuarios,crear');
+        Route::put("/update", "update")->name("users.update")->middleware('permiso:Usuarios,editar');
+        Route::get("/obtenerUsuariosSelect2", "obtenerUsuariosSelect2")->name("users.UsuariosSelect2");
     });
 
     Route::prefix('ListasPrecio')->controller(ListaPrecioController::class)->group(function () {
-        Route::get('/', 'index')->name("listaPrecio");
-        Route::get('/asignar_productos/{idListaPrecio}', 'asignarProductos')->name("listaPrecio.asignar_productos");
+        Route::get('/', 'index')->name("listaPrecio")->middleware('permiso:Listas de precios,ver');
+        Route::get('/asignar_productos/{idListaPrecio}', 'asignarProductos')->name("listaPrecio.asignar_productos")->middleware('permiso:Listas de precios,crear');
         Route::post('/allPriceList', 'obtenerListasPrecios')->name("listaPrecio.allPriceList");
         Route::post('/obtenerDetalleLista', 'obtenerDetalleLista')->name("listaPrecio.obtenerDetalleLista");
-        Route::post('/guardarMargenes', 'guardarMargenes')->name("listaPrecio.guardarMargenes");
-        Route::match(['post', 'put'], '/create', 'create')->name("listaPrecio.create");
+        Route::post('/guardarMargenes', 'guardarMargenes')->name("listaPrecio.guardarMargenes")->middleware('permiso:Listas de precios,crear');
+        Route::match(['post', 'put'], '/create', 'create')->name("listaPrecio.create")->middleware('permiso:Listas de precios,editar');
     });
 
     Route::prefix('Estados')->controller(EstadosController::class)->group(function () {
@@ -68,58 +70,58 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::prefix('UMedidas')->controller(UnidadesMedidaController::class)->group(function () {
-        Route::get('/', 'index')->name("umedida");
+        Route::get('/', 'index')->name("umedida")->middleware('permiso:Unidad Medida,ver');
         Route::post('/listar', 'listar')->name("umedida.listar");
-        Route::post('/guardarUM', 'guardarUM')->name("umedida.guardarUM");
-        Route::put('/actualizarUM', 'actualizarUM')->name("umedida.actualizarUM");
+        Route::post('/guardarUM', 'guardarUM')->name("umedida.guardarUM")->middleware('permiso:Unidad Medida,crear');
+        Route::put('/actualizarUM', 'actualizarUM')->name("umedida.actualizarUM")->middleware('permiso:Unidad Medida,editar');
     });
 
     Route::prefix('Categorias')->controller(CategoriaController::class)->group(function () {
-        Route::get('/', 'index')->name("categoria");
+        Route::get('/', 'index')->middleware('permiso:Categorías,ver')->name("categoria");
         Route::get('/listar', 'listar')->name("categorias.listar");
-        Route::post('/store', 'store')->name("categorias.store");
-        Route::put('/update', 'update')->name("categorias.update");
+        Route::post('/store', 'store')->name("categorias.store")->middleware('permiso:Categorías,crear');
+        Route::put('/update', 'update')->name("categorias.update")->middleware('permiso:Categorías,editar');
     });
 
     Route::prefix('Productos')->controller(ProductoController::class)->group(function () {
-        Route::get('/', 'index')->name("productos");
+        Route::get('/', 'index')->name("productos")->middleware('permiso:Productos,ver');
         Route::get('/obtenerProductosSelect2', 'obtenerProductosSelect2')->name("productos.obtenerProductosSelect2");
         Route::post('/obtenerProductos', 'obtenerProductos')->name("productos.obtenerProductos");
         Route::post('/previsualizarCodigo', 'previsualizarCodigo')->name("productos.previsualizarCodigo");
-        Route::post('/cambiarEstado', 'cambiarEstado')->name("productos.cambiarEstado");
+        Route::post('/cambiarEstado', 'cambiarEstado')->name("productos.cambiarEstado")->middleware('permiso:Productos,anular');
         Route::post('/obtenerKardex', 'obtenerKardex')->name("productos.obtenerKardex");
-        Route::match(['post', 'put'],'/guardarProducto', 'guardarProducto')->name("productos.guardarProducto");
+        Route::match(['post', 'put'],'/guardarProducto', 'guardarProducto')->name("productos.guardarProducto")->middleware('permiso:Productos,crear');
     });
 
     // RUTAS BLINDADAS: Nadie puede facturar ni comprar si la caja no está abierta hoy
     Route::middleware(['caja.activa'])->group(function () {
         Route::prefix('Ventas')->controller(VentaController::class)->group(function () {
-            Route::get('/', 'index')->name("ventas");
-            Route::get('/listaVentas', 'listaVentas')->name("ventas.listaVentas");
+            Route::get('/', 'index')->name("ventas")->middleware('permiso:Facturación,ver');
+            Route::get('/listaVentas', 'listaVentas')->name("ventas.listaVentas")->middleware('permiso:Lista de Facturas,ver');
             Route::get('/obtenerListaPrecios', 'obtenerListaPrecios')->name("ventas.obtenerListaPrecios");
             Route::get('/obtenerProductosPorLista', 'obtenerProductosPorLista')->name("ventas.obtenerProductosPorLista");
-            Route::post('/procesarVenta', 'procesarVenta')->name("ventas.procesarVenta");
+            Route::post('/procesarVenta', 'procesarVenta')->name("ventas.procesarVenta")->middleware('permiso:Facturación,crear');
 
             Route::get('/mostrarVentas', 'mostrarVentas')->name("ventas.mostrarVentas");
             Route::get('/detalle_ventas/{id}', 'obtenerDetallesVenta')->name("ventas.obtenerDetallesVenta");
-            Route::post('/anularVenta/{id}', 'anularVenta')->name("ventas.anularVenta");
-            Route::post('/previsualizarTicket/{id}', 'previsualizarTicket')->name("ventas.previsualizarTicket");
-            Route::post('/previsualizarFinDia', 'previsualizarFinDia')->name("ventas.previsualizarFinDia");
+            Route::post('/anularVenta/{id}', 'anularVenta')->name("ventas.anularVenta")->middleware('permiso:Lista de Facturas,anular');
+            Route::post('/previsualizarTicket/{id}', 'previsualizarTicket')->name("ventas.previsualizarTicket")->middleware('permiso:Facturación,imprimir');
+            Route::post('/previsualizarFinDia', 'previsualizarFinDia')->name("ventas.previsualizarFinDia")->middleware('permiso:Arqueo,imprimir');
         });
 
         Route::prefix('Compras')->controller(CompraController::class)->group(function () {
-            Route::get('/', 'index')->name("compras");
-            Route::post('/guardarCompra', 'guardarCompra')->name("compras.guardarCompra");
+            Route::get('/', 'index')->name("compras")->middleware('permiso:Registrar Compras,ver');
+            Route::post('/guardarCompra', 'guardarCompra')->name("compras.guardarCompra")->middleware('permiso:Registrar Compras,crear');
         });
 
     });
 
     Route::prefix('Arqueo')->controller(ArqueoController::class)->group(function () {
-        Route::get('/', 'index')->name("arqueo");
+        Route::get('/', 'index')->name("arqueo")->middleware('permiso:Arqueo,ver');
         Route::get('/arqueo/estado', [ArqueoController::class, 'obtenerEstadoCaja'])->name('arqueo.estado');
-        Route::post('/arqueo/aperturar', [ArqueoController::class, 'aperturar'])->name('arqueo.aperturar');
-        Route::post('/arqueo/cerrar', [ArqueoController::class, 'cerrar'])->name('arqueo.cerrar');
-        Route::post('/arqueo/guardar-movimiento', [ArqueoController::class, 'guardarMovimiento'])->name('arqueo.guardarMovimiento');
-        Route::get('/arqueo/generar-ticket-cierre', [ArqueoController::class, 'generarTicketCierre'])->name('arqueo.ticketCierre');
+        Route::post('/arqueo/aperturar', [ArqueoController::class, 'aperturar'])->name('arqueo.aperturar')->middleware('permiso:Arqueo,crear');
+        Route::post('/arqueo/cerrar', [ArqueoController::class, 'cerrar'])->name('arqueo.cerrar')->middleware('permiso:Arqueo,anular');
+        Route::post('/arqueo/guardar-movimiento', [ArqueoController::class, 'guardarMovimiento'])->name('arqueo.guardarMovimiento')->middleware('permiso:Arqueo,editar');
+        Route::get('/arqueo/generar-ticket-cierre', [ArqueoController::class, 'generarTicketCierre'])->name('arqueo.ticketCierre')->middleware('permiso:Arqueo,imprimir');
     });
 });

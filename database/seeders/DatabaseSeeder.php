@@ -60,6 +60,14 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        $this->call([
+            PermissionsTableSeeder::class,
+        ]);
+
+        $this->call([
+            ModulesTableSeeder::class,
+        ]);
+
         $this->command->info('✅ Estados y Usuario Admin creados con éxito.');
         $this->command->warn('🔑 Credenciales: login_user: admin / pass: admin123');
 
