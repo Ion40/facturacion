@@ -13,14 +13,80 @@ let cacheCajaTeorica = {
     estado: 'CERRADA'
 };
 
+let modalFinDiaInstancia = null;
+
 document.addEventListener("DOMContentLoaded", function () {
     verificarEstadoCajaAlInicio();
+    const modalEl = document.getElementById('modalFinDia');
+    if (modalEl) {
+        modalFinDiaInstancia = new bootstrap.Modal(modalEl);
+    }
 });
+
+// Función para abrir el modal y consumir el endpoint
+function abrirModalFinDia() {
+    // Mostrar el modal
+    modalFinDiaInstancia.show();
+
+    // Resetear el estado visual por si se abre varias veces
+    document.getElementById('ticket_loader').style.display = 'block';
+    document.getElementById('ticket_contenido').style.display = 'none';
+    document.getElementById('ticket_contenido').innerHTML = '';
+    document.getElementById('btn_imprimir_ticket_fd').disabled = true;
+
+    // Cambia la ruta por el nombre exacto que le pusiste en web.php
+    const url = previsualizarFinDia;
+
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'X-CSRF-TOKEN': csrf_token,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        },
+    })
+        .then(response => response.json())
+        .then(res => {
+            const htmlRender = res.ticket_html || res.html || (typeof res === 'string' ? res : null);
+
+            if (htmlRender) {
+                // Inyectar el HTML del ticket
+                document.getElementById('ticket_contenido').innerHTML = htmlRender;
+
+                // Ocultar loader, mostrar ticket y habilitar botón de imprimir
+                document.getElementById('ticket_loader').style.display = 'none';
+                document.getElementById('ticket_contenido').style.display = 'block';
+                document.getElementById('btn_imprimir_ticket_fd').disabled = false;
+            } else {
+                throw new Error('El servidor no retornó un formato de impresión válido.');
+            }
+        })
+        .catch(error => {
+            modalFinDiaInstancia.hide();
+            console.error("Error al procesar el ticket de Fin de Día:", error);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error de conexión',
+                text: 'Ocurrió un problema al conectar con el servidor.'
+            });
+        });
+}
+
+// Función exclusiva para ejecutar la impresión
+function imprimirTicketFinDia() {
+    // Como ya agregamos en la vista de Blade las reglas @media print { visibility: hidden; }
+    // a todo el cuerpo excepto al .print-container, basta con disparar el evento del navegador
+    window.print();
+}
 
 function verificarEstadoCajaAlInicio() {
     fetch(urlObtenerEstadoCaja, {
         method: 'GET',
-        headers: {'Accept': 'application/json'}
+        headers: {
+            'X-CSRF-TOKEN': csrf_token,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        },
     })
         .then(response => response.json())
         .then(data => {

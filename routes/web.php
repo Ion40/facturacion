@@ -104,6 +104,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/detalle_ventas/{id}', 'obtenerDetallesVenta')->name("ventas.obtenerDetallesVenta");
             Route::post('/anularVenta/{id}', 'anularVenta')->name("ventas.anularVenta");
             Route::post('/previsualizarTicket/{id}', 'previsualizarTicket')->name("ventas.previsualizarTicket");
+            Route::post('/previsualizarFinDia', 'previsualizarFinDia')->name("ventas.previsualizarFinDia");
         });
 
         Route::prefix('Compras')->controller(CompraController::class)->group(function () {

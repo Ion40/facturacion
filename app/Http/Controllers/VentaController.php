@@ -455,6 +455,18 @@ class VentaController extends Controller
             ];
         })->toArray();
 
+        $pagosDetallados = $venta->pagos->map(function($pago) {
+            return [
+                'metodo' => str_replace('_', ' ', $pago->tipo_pago),
+                'monto'  => (float) $pago->equivalente_nio
+            ];
+        })->toArray();
+
+        // Si no hay pagos registrados, usamos el método de pago original
+        if (empty($pagosDetallados)) {
+            $pagosDetallados = [['metodo' => $venta->metodo_pago ?? 'EFECTIVO', 'monto' => (float)$venta->total_venta]];
+        }
+
         $ticketData = [
             'empresa' => [
                 'empresa_nombre' => 'CARNICERIA/ABARROTERÍA',
@@ -472,7 +484,8 @@ class VentaController extends Controller
                 'lista_precios'   => $venta->listaPrecio->nombre_lista ?? 'General',
                 'total_unidades'  => $venta->detalles->sum('cantidad'),
                 'total_items'     => $venta->detalles->count(),
-                'metodo_pago'     => $venta->metodo_pago ?? 'EFECTIVO'
+                'metodo_pago'     => $venta->metodo_pago ?? 'EFECTIVO',
+                'pagos' => $pagosDetallados
             ],
             'items' => $itemsMapeados,
             'totales' => [
@@ -483,5 +496,118 @@ class VentaController extends Controller
 
         $html = view('facturas.ticket_print', compact('ticketData'))->render();
         return response()->json(['html' => $html]);
+    }
+
+    /**
+     * Retorna la vista HTML renderizada del ticket de Fin de Día de la caja activa.
+     */
+    public function previsualizarFinDia(Request $request)
+    {
+        try {
+            // 1. Obtener la caja activa
+            $caja = $this->cajaService->obtenerCajaActivaHoy();
+
+            if (!$caja) {
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => 'No hay una sesión de caja activa.'
+                ], 400);
+            }
+
+            $estadoFacturada = Estado::where('nombre_estado', 'FACTURADA')->first();
+
+            // 2. Traer las ventas de esta sesión
+            $ventasRaw = Venta::with(['pagos', 'usuario'])
+                ->where('id_apertura', $caja->id_apertura)
+                ->where('id_estado', $estadoFacturada->id_estado)
+                ->orderBy('created_at', 'asc')
+                ->get();
+
+            // AGREGA ESTO PARA DEPURAR
+            \Log::info("DEBUG FIN DE DIA:", [
+                'caja_id' => $caja->id_apertura,
+                'estado_id' => $estadoFacturada->id_estado,
+                'total_ventas_encontradas' => $ventasRaw->count(),
+                'ids_encontrados' => $ventasRaw->pluck('no_factura')->toArray()
+            ]);
+
+            $ventasMapeadas = [];
+            $totalGeneral = 0;
+            $totalEfectivoNeto = 0;
+            $totalTarjeta = 0;
+
+            foreach ($ventasRaw as $item) {
+                $montoTotal = (float) $item->total_venta;
+                $totalGeneral += $montoTotal;
+
+                $efectivoAbonado = 0;
+                $tarjetaAbonada = 0;
+
+                if ($item->pagos->count() > 0) {
+                    \Log::info("DEBUG PAGOS FACTURA {$item->no_factura}:", $item->pagos->pluck('tipo_pago')->toArray());
+                    foreach ($item->pagos as $pago) {
+                        if (in_array($pago->tipo_pago, ['EFECTIVO_COR', 'EFECTIVO_USD'])) {
+                            $efectivoAbonado += (float) $pago->equivalente_nio;
+                        } elseif ($pago->tipo_pago === 'TARJETA') {
+                            $tarjetaAbonada += (float) $pago->equivalente_nio;
+                        }
+                    }
+                } else {
+                    if ($item->metodo_pago === 'TARJETA') {
+                        $tarjetaAbonada = $montoTotal;
+                    } else {
+                        $efectivoAbonado = $montoTotal;
+                    }
+                }
+
+                $totalRecibido = $efectivoAbonado + $tarjetaAbonada;
+                $vueltoEntregado = $totalRecibido - $montoTotal;
+
+                if ($vueltoEntregado > 0.01 && $efectivoAbonado > 0) {
+                    $efectivoAbonado -= $vueltoEntregado;
+                }
+
+                $totalEfectivoNeto += $efectivoAbonado;
+                $totalTarjeta += $tarjetaAbonada;
+
+                $ventasMapeadas[] = [
+                    'numero' => $item->no_factura ?? 'S/N',
+                    'hora'   => $item->created_at->format('h:i A'),
+                    'total'  => $montoTotal
+                ];
+            }
+
+            // 3. Estructurar el Ticket Data igual que en tu otro método
+            $ticketData = [
+                'empresa' => [
+                    'empresa_nombre' => 'CARNICERIA/ABARROTERÍA',
+                    'nombre'         => 'LA CAPITAL DEL CORTE',
+                    'direccion'      => 'Ciudad Sandino zona 11, De la iglesia cristo viene 1 cuadra al Norte.',
+                    'telefono'       => '86801557',
+                ],
+                'caja' => [
+                    'fecha_impresion' => now()->format('d/m/Y h:i A'),
+                    'cajero'          => Auth::user()->nombre ?? 'Cajero Core',
+                    'cantidad_items'  => count($ventasMapeadas)
+                ],
+                'ventas'  => $ventasMapeadas,
+                'totales' => [
+                    'general'  => $totalGeneral,
+                    'efectivo' => $totalEfectivoNeto,
+                    'tarjeta'  => $totalTarjeta,
+                ]
+            ];
+
+            // Renderizar la vista
+            $html = view('facturas.ticket_fin_dia_print', ['data' => $ticketData])->render();
+
+            return response()->json(['html' => $html]);
+
+        } catch (Exception $e) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Error al generar el reporte: ' . $e->getMessage()
+            ], 500);
+        }
     }
 }
