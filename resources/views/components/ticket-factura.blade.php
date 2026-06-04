@@ -99,17 +99,26 @@
                     <td class="bold">CLIENTE:</td>
                     <td>{{ $factura['cliente'] }}</td>
                 </tr>
-                <!--<tr>
-                    <td class="bold">LISTA REF:</td>
-                    <td> $factura['lista_precios'] </td>
-                </tr>-->
                 <tr>
                     <td class="bold">USUARIO:</td>
-                    <td> {{ $factura['facturador'] }}</td>
+                    <td>{{ $factura['facturador'] }}</td>
                 </tr>
                 <tr>
-                    <td class="bold">PAGO CON:</td>
-                    <td>{{ $factura['metodo_pago'] }}</td>
+                    <td class="bold">PAGO:</td>
+                    <td>
+                        <!--collect($factura['pagos'])->pluck('metodo')->map(fn($m) => strtoupper($m))->implode(', ')-->
+                        {{
+                            collect($factura['pagos'])
+                                ->pluck('metodo')
+                                ->map(function($m) {
+                                    $m = strtoupper($m);
+                                    // Si el método contiene la palabra EFECTIVO, lo simplificamos a EFECTIVO
+                                    return str_contains($m, 'EFECTIVO') ? 'EFECTIVO' : $m;
+                                })
+                                ->unique() // Opcional: evita que diga "EFECTIVO, EFECTIVO" si hubo dos pagos en efectivo
+                                ->implode(', ')
+                        }}
+                    </td>
                 </tr>
             </table>
 
@@ -148,6 +157,23 @@
             </table>
 
             <div class="divider"></div>
+
+            <table class="items-table">
+            </table>
+
+            @if(count($factura['pagos']) > 1)
+                <div style="font-size: 8.5pt; margin-bottom: 5px;">
+                    <div class="bold" style="border-bottom: 1px dashed #000; margin-bottom: 3px;">
+                        DETALLE DE PAGOS MIXTOS:
+                    </div>
+                    @foreach($factura['pagos'] as $pago)
+                        <div style="display: flex; justify-content: space-between;">
+                            <span>{{ strtoupper($pago['metodo']) }}:</span>
+                            <span class="bold">C${{ number_format($pago['monto'], 2) }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
 
             <!-- SECCIÓN DE TOTALES -->
             <table class="totals-container">

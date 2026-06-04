@@ -388,6 +388,11 @@
                                     onclick="procesarCierreCaja()">
                                 <i class="ri-checkbox-circle-fill label-icon align-middle fs-16 ms-2"></i> Ejecutar Cierre de Caja
                             </button>
+                            <button type="button" id="btn_fin_dia"
+                                    class="btn btn-sm btn-primary px-3 text-uppercase fw-semibold shadow-sm ml-2"
+                                    onclick="abrirModalFinDia()">
+                                <i class="ri-printer-line align-middle me-1"></i> Fin de Día (Ventas)
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -444,6 +449,36 @@
         </div>
     </div>
 
+    <!-- MODAL FIN DE DIA -->
+    <div class="modal fade" id="modalFinDia" tabindex="-1" aria-labelledby="modalFinDiaLabel" aria-hidden="true">
+        <div class="modal-dialog"> <div class="modal-content">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title" id="modalFinDiaLabel">Previsualización de Fin de Día.</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pb-0">
+
+                    <div id="ticket_loader" class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Calculando...</span>
+                        </div>
+                        <p class="mt-2 mb-0 text-muted" style="font-size: 13px;">Procesando facturas...</p>
+                    </div>
+
+                    <div id="ticket_contenido" style="display: none;">
+                    </div>
+
+                </div>
+                <div class="modal-footer border-top-0 pt-2">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-success" id="btn_imprimir_ticket_fd" onclick="imprimirTicketFinDia()" disabled>
+                        <i class="ri-printer-fill me-1"></i> Imprimir
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     @push('scripts')
         <script>
             const csrf_token = "{{ csrf_token() }}";
@@ -452,6 +487,7 @@
             const urlGuardarCierre = "{{ route('arqueo.cerrar') }}";
             const urlGuardarMovimientoManual = "{{ route('arqueo.guardarMovimiento') }}";
             const urlTicketCierre = "{{ route('arqueo.ticketCierre') }}";
+            const previsualizarFinDia = "{{ route('ventas.previsualizarFinDia')  }}";
 
             // Constante Global de conversión compartida con tu arqueo.js
             const TASA_CAMBIO_USD = 36.60;
