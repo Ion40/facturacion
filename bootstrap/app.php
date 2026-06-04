@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             // Añadimos nuestro protector de caja
             'caja.activa' => \App\Http\Middleware\VerificarCajaAbierta::class,
+            'permiso' => \App\Http\Middleware\CheckPermission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

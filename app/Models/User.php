@@ -7,11 +7,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
     use HasApiTokens, Notifiable;
+
+    // Propiedad en memoria para almacenar los permisos durante el ciclo de vida de la petición
+    protected ?array $permisosCargados = null;
 
     protected $table = 'usuarios';
 
@@ -67,6 +71,16 @@ class User extends Authenticatable
         return $this->belongsTo(Estado::class, 'id_estado', 'id_estado');
     }
 
+    /**
+     * Relación con los permisos a través de la tabla intermedia permissions_user.
+     */
+    public function permissions()
+    {
+        return $this->belongsToMany(Permissions::class, 'permissions_user', 'user_id', 'permission_id')
+            ->withPivot('module_id')
+            ->withTimestamps();
+    }
+
     public function getAvatarColorAttribute() {
         $colors = ['primary', 'success', 'info', 'danger', 'secondary', 'warning'];
         $index = $this->id_usuario ? ($this->id_usuario % count($colors)) : 0;
@@ -85,5 +99,23 @@ class User extends Authenticatable
         }
 
         return $initials;
+    }
+
+    public function tienePermiso(string $modulo, string $permiso): bool
+    {
+        // Si es la primera vez en esta carga de página, los traemos todos de golpe
+        if (is_null($this->permisosCargados)) {
+            $this->permisosCargados = DB::table('permissions_user')
+                ->join('modules', 'permissions_user.module_id', '=', 'modules.id')
+                ->join('permissions', 'permissions_user.permission_id', '=', 'permissions.id')
+                ->where('permissions_user.user_id', $this->id_usuario)
+                ->select(DB::raw("CONCAT(modules.name, '.', permissions.name) as llave"))
+                ->pluck('llave')
+                ->toArray();
+            // Esto genera un array en memoria como: ['Productos.ver', 'Productos.editar', 'Usuarios.ver']
+        }
+
+        // Buscamos la combinación en el array de memoria (Operación ultra rápida)
+        return in_array("{$modulo}.{$permiso}", $this->permisosCargados);
     }
 }

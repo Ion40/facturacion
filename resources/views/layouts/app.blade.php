@@ -270,83 +270,7 @@
                 <div id="two-column-menu">
                 </div>
 
-                <ul class="navbar-nav pb-4" id="navbar-nav">
-                    <!--<li class="nav-item">
-                        <a class="nav-link menu-link" href="#menu-primer" data-bs-toggle="collapse" role="button">
-                            <i class="ri-calendar-todo-fill"></i>
-                            <span>Primer</span>
-                        </a>
-                        <div class="collapse menu-dropdown" id="menu-primer">
-                            <ul class="nav nav-sm flex-column">
-                                <li class="nav-item">
-                                    <a href="javascript:void(0)" class="nav-link">Submenu 1</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a href="javascript:void(0)" class="nav-link">Submenu 2</a>
-                                </li>
-                            </ul>
-                        </div>
-                    </li>-->
-                    <li class="menu-title"><span data-key="t-Usuarios">Usuarios</span></li>
-                    <li class="nav-item">
-                        <a data-key="t-usuarios" class="nav-link menu-link" href="{{route('users.index')}}">
-                            <i class="ri-user-3-line"></i>
-                            <span>Usuarios</span>
-                        </a>
-                    </li>
-                    <li class="menu-title"><span data-key="t-Productos">Productos</span></li>
-                    <li class="nav-item">
-                        <a data-key="t-categorias" class="nav-link menu-link" href="{{ route('categoria') }}">
-                            <i class="ri-file-list-2-line"></i>
-                            <span>Categorías</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a data-key="t-productos" class="nav-link menu-link" href="{{ route('umedida') }}">
-                            <i class="ri-menu-unfold-line"></i>
-                            <span>Unidad Medida</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a data-key="t-listas-precios" class="nav-link menu-link" href="{{ route('listaPrecio') }}">
-                            <i class="ri-price-tag-line"></i>
-                            <span>Listas de precios</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a data-key="t-productos" class="nav-link menu-link" href="{{ route('productos') }}">
-                            <i class="ri-box-2-fill"></i>
-                            <span>Productos</span>
-                        </a>
-                    </li>
-                    <li class="menu-title"><span data-key="t-Facturacion">Facturación</span></li>
-                    <li class="nav-item">
-                        <a data-key="t-facturacion" class="nav-link menu-link" href="{{ route('ventas') }}">
-                            <i class="ri-hand-coin-line"></i>
-                            <span>Facturación</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a data-key="t-lista-facturacion" class="nav-link menu-link" href="{{ route('ventas.listaVentas') }}">
-                            <i class="ri-shopping-bag-3-line"></i>
-                            <span>Lista de Facturas</span>
-                        </a>
-                    </li>
-                    <li class="menu-title"><span data-key="t-Compras">Compras</span></li>
-                    <li class="nav-item">
-                        <a data-key="t-lista-facturacion" class="nav-link menu-link" href="{{ route('compras') }}">
-                            <i class="ri-shopping-cart-line"></i>
-                            <span>Registrar Compras</span>
-                        </a>
-                    </li>
-                    <li class="menu-title"><span data-key="t-Arqueo">Arqueo</span></li>
-                    <li class="nav-item">
-                        <a data-key="t-arqueo-caja" class="nav-link menu-link" href="{{ route('arqueo') }}">
-                            <i class="ri-money-cny-box-line"></i>
-                            <span>Arqueo</span>
-                        </a>
-                    </li>
-                </ul>
+                    @include('layouts.sidebar')
             </div>
             <!-- Sidebar -->
         </div>
@@ -371,11 +295,11 @@
                 <div class="row">
                     <div class="col-sm-6">
                         <script>document.write(new Date().getFullYear())</script>
-                        © Velzon.
+                        © {{ config('app.name', 'Laravel') }}.
                     </div>
                     <div class="col-sm-6">
                         <div class="text-sm-end d-none d-sm-block">
-                            Design & Develop by Themesbrand
+                            <span id="reloj"></span>
                         </div>
                     </div>
                 </div>
@@ -470,6 +394,21 @@
 <script src="{{asset("/js/app.js")}}"></script>
 
 <script>
+    function actualizarReloj() {
+        const ahora = new Date();
+        const opciones = {
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit',
+            hour12: false
+        };
+        // Formato local (puedes ajustar el idioma 'es-ES')
+        document.getElementById('reloj').innerText = ahora.toLocaleString('es-ES', opciones);
+    }
+
+    // Ejecutar inmediatamente y luego cada segundo
+    actualizarReloj();
+    setInterval(actualizarReloj, 1000);
+
     const validateField = (element, length = null) => {
         // IMPORTANTE: Si el elemento o su contenedor están ocultos, no validamos
         if (!element.offsetParent && element.type !== 'hidden') {

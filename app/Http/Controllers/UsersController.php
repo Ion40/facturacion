@@ -279,4 +279,34 @@ class UsersController extends Controller
             return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
         }
     }
+
+    /**
+     * Obtiene los usuarios formateados para Select2 con buscador dinámico (AJAX GET).
+     */
+    public function obtenerUsuariosSelect2(Request $request)
+    {
+        try {
+            $search = $request->input('q'); // Captura lo que el usuario escribe
+
+            $usuarios = User::whereHas('estado', function($q) {
+                $q->where('nombre_estado', 'ACTIVO'); // Solo usuarios activos
+            })
+                ->when($search, function($query, $search) {
+                    // Filtra por nombre o por login_user
+                    $query->where(function($q) use ($search) {
+                        $q->where('nombre', 'LIKE', "%{$search}%")
+                            ->orWhere('login_user', 'LIKE', "%{$search}%");
+                    });
+                })
+                ->select('id_usuario as id', 'nombre as text') // Formato obligatorio de Select2
+                ->orderBy('nombre', 'asc')
+                ->limit(10) // Limita resultados para mejorar el rendimiento
+                ->get();
+
+            return $this->success($usuarios);
+
+        } catch (\Exception $e) {
+            return $this->error($e->getMessage());
+        }
+    }
 }
