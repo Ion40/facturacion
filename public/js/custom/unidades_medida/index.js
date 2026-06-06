@@ -6,7 +6,6 @@ const FETCH_HEADERS = {
     'Content-Type': 'application/json'
 };
 
-
 document.addEventListener('DOMContentLoaded', async () => {
     await initDataTable();
     initEventos();
@@ -22,12 +21,11 @@ const initDataTable = () => {
         scrollCollapse: true,
         serverSide: false,
         paging: true,
-        order: [[1, 'asc']], // Ordena por descripción alfabéticamente
+        order: [[0, 'asc']],
         ajax: async function (data, callback, settings) {
             try {
-                // 'listar' es la constante inyectada en tu Blade
                 const response = await fetch(listar, {
-                    method: 'POST', // Cambiado a GET según el estándar de lectura
+                    method: 'POST',
                     headers: FETCH_HEADERS
                 });
 
@@ -59,10 +57,11 @@ const initDataTable = () => {
             },
             {
                 data: 'estado',
-                name: 'estado',
+                name: 'estado.nombre_estado',
                 className: 'align-middle text-center',
-                render: function (data) {
-                    return renderEstado(data);
+                render: function (data, type, row) {
+                    const nombreEstado = row.estado ? row.estado.nombre_estado : 'ACTIVO';
+                    return renderEstado(nombreEstado);
                 }
             },
             {
@@ -83,8 +82,8 @@ const initDataTable = () => {
 
 /* --- RENDERS --- */
 
-const renderEstado = (estado) => {
-    const estadoUpper = estado ? estado.toUpperCase() : 'ACTIVO';
+const renderEstado = (nombreEstado) => {
+    const estadoUpper = nombreEstado ? nombreEstado.toUpperCase() : 'ACTIVO';
 
     if (estadoUpper === 'ACTIVO') {
         return `<span class="badge rounded-pill bg-success-subtle text-success px-2 py-1 fs-11">
@@ -99,7 +98,10 @@ const renderEstado = (estado) => {
 
 const renderAcciones = (row) => {
     const idUnidad = row.id_unidad;
-    const estaInactivo = row.estado && row.estado.toUpperCase() === 'INACTIVO';
+    const nombreEstado = row.estado ? row.estado.nombre_estado : 'ACTIVO';
+    const estaInactivo = nombreEstado.toUpperCase() === 'INACTIVO';
+
+    const descEscapada = encodeURIComponent(row.descripcion || '');
 
     return `
     <div class="dropdown d-inline-block text-center w-100">
@@ -108,7 +110,8 @@ const renderAcciones = (row) => {
         </button>
         <ul class="dropdown-menu dropdown-menu-end shadow border-0 list-unstyled mb-0" style="min-width: 160px;">
             <li>
-                <a class="dropdown-item d-flex align-items-center py-2 fs-13" href="javascript:void(0);" onclick="editarUnidad(${idUnidad}, '${row.descripcion}', '${row.estado || 'ACTIVO'}')">
+                <a class="dropdown-item d-flex align-items-center py-2 fs-13" href="javascript:void(0);"
+                   onclick="editarUnidad(${idUnidad}, '${descEscapada}', '${nombreEstado}')">
                     <i class="ri-edit-circle-line me-2 text-primary fs-16 align-middle"></i> Editar Unidad
                 </a>
             </li>
@@ -131,12 +134,10 @@ const renderAcciones = (row) => {
 /* --- CONTROL DE INICIALIZACIÓN DE EVENTOS --- */
 
 const initEventos = () => {
-    // Botón disparador del Modal para crear
     document.getElementById("btnNewUnidad").addEventListener('click', () => {
         showUnidadModal('Crear Nueva Unidad de Medida', 'create');
     });
 
-    // Guardado y Actualización
     document.getElementById("btnGuardarUnidad").addEventListener('click', async () => {
         const fields = document.querySelectorAll("#formUnidadMedida .validate");
         let id_unidad = document.getElementById("id_unidad");
@@ -148,7 +149,7 @@ const initEventos = () => {
                 if (!validateField(element)) {
                     isFormValid = false;
                 }
-                form_data[element.name] = element.value; // Se usa el atributo 'name' para el payload
+                form_data[element.name] = element.value;
             } else {
                 element.classList.remove("is-invalid", "is-valid");
             }
@@ -156,10 +157,8 @@ const initEventos = () => {
 
         if (isFormValid) {
             const esEditar = id_unidad.value ? true : false;
-
-            // Determina la URL y método según si existe ID o no
             const endpoint = esEditar ? actualizarUM : guardarUM;
-            esEditar ? form_data.id_unidad = id_unidad.value : null;
+            if (esEditar) form_data.id_unidad = id_unidad.value;
             const metodo = esEditar ? 'PUT' : 'POST';
 
             Swal.fire({
@@ -212,10 +211,8 @@ function showUnidadModal(modalTitle, operacion) {
 
     let modalElement = document.getElementById("UnidadModal");
     let descripcionInput = document.getElementById("descripcion"),
-        idUnidadInput = document.getElementById("id_unidad"),
-        contenedorEstado = document.getElementById("contenedor_estado");
+        idUnidadInput = document.getElementById("id_unidad");
 
-    // Limpieza de estados visuales previos de validación
     descripcionInput.classList.remove("is-invalid", "is-valid");
     const existingFeedback = descripcionInput.parentElement.querySelector(".invalid-tooltip");
     if (existingFeedback) existingFeedback.remove();
@@ -223,9 +220,6 @@ function showUnidadModal(modalTitle, operacion) {
     if (operacion === "create") {
         descripcionInput.value = null;
         idUnidadInput.value = null;
-        contenedorEstado.classList.add("d-none"); // Ocultamos estado al crear
-    } else {
-        contenedorEstado.classList.remove("d-none"); // Mostramos estado al editar
     }
 
     if (!modalUnidadMedida) {
@@ -234,17 +228,13 @@ function showUnidadModal(modalTitle, operacion) {
     modalUnidadMedida.show();
 }
 
-function editarUnidad(idUnidad, descripcion, estado) {
+function editarUnidad(idUnidad, descEscapada, estado) {
     document.getElementById("id_unidad").value = idUnidad;
-    document.getElementById("descripcion").value = descripcion;
-    document.getElementById("estado").value = estado.toUpperCase();
+    document.getElementById("descripcion").value = decodeURIComponent(descEscapada);
 
     showUnidadModal('Editar Unidad de Medida', 'edit');
 }
 
-/**
- * Gestiona el cambio de estado (Alta o Baja lógica) de la Unidad
- */
 async function cambiarEstadoUnidad(idUnidad, tipo) {
     const esBaja = tipo === 'baja';
     const titulo = esBaja ? '¿Dar de baja la unidad?' : '¿Dar de alta la unidad?';
@@ -253,10 +243,7 @@ async function cambiarEstadoUnidad(idUnidad, tipo) {
         : 'La unidad volverá a estar disponible en el sistema.';
 
     const confirmButtonColor = esBaja ? '#f06548' : '#0ab39c';
-
-    // Configuración dinámica de las rutas de estado basadas en tus convenciones de Laravel
-    const urlSegment = esBaja ? 'baja' : 'alta';
-    const urlDestino = `unidades-medida/${urlSegment}/${idUnidad}`;
+    const urlDestino = esBaja ? urlBaja.replace(':id', idUnidad) : urlAlta.replace(':id', idUnidad);
 
     const confirmacion = await Swal.fire({
         title: titulo,
@@ -279,13 +266,13 @@ async function cambiarEstadoUnidad(idUnidad, tipo) {
 
         try {
             const response = await fetch(urlDestino, {
-                method: 'PATCH', // PATCH es ideal para actualizaciones parciales como estados
+                method: 'PUT',
                 headers: FETCH_HEADERS
             });
 
             const result = await response.json();
 
-            if (result.status === 'success') {
+            if (result.status === 'success' || result.code === 200) {
                 Swal.fire({
                     icon: 'success',
                     title: 'Estatus Actualizado',

@@ -197,6 +197,8 @@
             const urlListarUsuarios = "{{ route('users.listar') }}";
             const urlGuardarUsuario = "{{ route('users.store') }}";
             const urlActualizarUsuario = "{{ route('users.update') }}";
+            const urlBaja = "{{ route('users.baja', ':id') }}";
+            const urlAlta = "{{ route('users.alta', ':id') }}";
         </script>
         <script src="{{ asset('js/custom/usuarios/index.js') }}"></script>
     @endpush

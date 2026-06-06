@@ -1,5 +1,12 @@
 let modalExplosionMateriales;
 
+const FETCH_HEADERS = {
+    'X-Requested-With': 'XMLHttpRequest',
+    'X-CSRF-TOKEN': csrf_token,
+    'Accept': 'application/json',
+    'Content-Type': 'application/json'
+};
+
 document.addEventListener('DOMContentLoaded', async () => {
     await initDataTable();
 })
@@ -159,11 +166,6 @@ const renderAcciones = (row) => {
         </button>
         <ul class="dropdown-menu dropdown-menu-end shadow border-0 list-unstyled mb-0" style="min-width: 160px;">
             <li>
-                <a class="dropdown-item d-flex align-items-center py-2 fs-13" href="javascript:void(0);" onclick="verDetallesLista(${idLista})">
-                    <i class="ri-eye-fill me-2 text-info fs-16 align-middle"></i> Ver detalles
-                </a>
-            </li>
-            <li>
                 <a class="dropdown-item d-flex align-items-center py-2 fs-13 ${estaInactivo ? 'disabled text-muted' : ''}" href="javascript:void(0);" onclick="editarLista(${idLista})">
                     <i class="ri-edit-circle-line me-2 primary fs-16 align-middle"></i> Editar Lista
                 </a>
@@ -175,9 +177,15 @@ const renderAcciones = (row) => {
             </li>
             <li><hr class="dropdown-divider border-light my-1"></li>
             <li>
-                <a class="dropdown-item d-flex align-items-center py-2 fs-13 text-danger ${estaInactivo ? 'disabled opacity-50' : ''}" href="javascript:void(0);" onclick="anularListaPrecio(${idLista})">
-                    <i class="ri-delete-bin-line me-2 fs-16 align-middle"></i> Anular lista
-                </a>
+                ${estaInactivo ? `
+                    <a class="dropdown-item d-flex align-items-center py-2 fs-13 text-success" href="javascript:void(0);" onclick="cambiarEstadoCategoria(${idLista}, 'alta')">
+                        <i class="ri-checkbox-circle-line me-2 fs-16 align-middle"></i> Dar de Alta
+                    </a>
+                ` : `
+                    <a class="dropdown-item d-flex align-items-center py-2 fs-13 text-danger" href="javascript:void(0);" onclick="cambiarEstadoCategoria(${idLista}, 'baja')">
+                        <i class="ri-delete-bin-line me-2 fs-16 align-middle"></i> Dar de Baja
+                    </a>
+                `}
             </li>
         </ul>
     </div>`;
@@ -273,6 +281,7 @@ document.getElementById("btnGuardarLista").addEventListener('click', async (e) =
             });
         }
         finally {
+            modalExplosionMateriales.hide();
             initDataTable();
         }
     }
@@ -337,3 +346,63 @@ const agregarProductosLista = (idLista) => {
     // Redirección limpia adaptada al parámetro de ruta de Laravel
     window.location.href = `${url}`;
 };
+
+
+async function cambiarEstadoCategoria(idLista, tipo) {
+    const esBaja = tipo === 'baja';
+    const titulo = esBaja ? '¿Dar de baja la lista de precio?' : '¿Dar de alta la lista de precios?';
+    const texto = esBaja
+        ? 'Los productos vinculados no se verán afectados, pero no se podrán asociar nuevos artículos a esta lista de precios.'
+        : 'La lista de precios volverá a estar disponible para la creación de artículos en el inventario.';
+
+    const confirmButtonColor = esBaja ? '#f06548' : '#0ab39c';
+
+    const urlDestino = esBaja ? urlBaja.replace(':id', idLista) : urlAlta.replace(':id', idLista);
+
+    const confirmacion = await Swal.fire({
+        title: titulo,
+        text: texto,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: confirmButtonColor,
+        cancelButtonColor: '#212529',
+        confirmButtonText: esBaja ? 'Sí, desactivar' : 'Sí, activar',
+        cancelButtonText: 'Cancelar'
+    });
+
+    if (confirmacion.isConfirmed) {
+        Swal.fire({
+            title: 'Procesando...',
+            showConfirmButton: false,
+            allowOutsideClick: false,
+            didOpen: () => { Swal.showLoading(); }
+        });
+
+        try {
+            const response = await fetch(urlDestino, {
+                method: 'PUT',
+                headers: FETCH_HEADERS
+            });
+
+            const result = await response.json();
+
+            if (result.status === 'success' || result.code === 200) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Estatus Actualizado',
+                    text: result.message
+                });
+            } else {
+                throw new Error(result.message || 'No se pudo cambiar el estado de la categoría.');
+            }
+        } catch (error) {
+            Swal.fire({
+                icon: 'error',
+                title: 'No se pudo completar',
+                text: error.message
+            });
+        } finally {
+            initDataTable();
+        }
+    }
+}

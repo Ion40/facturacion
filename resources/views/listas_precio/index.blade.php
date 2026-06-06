@@ -82,7 +82,7 @@
                         </div>
                     </div>
 
-                    <div class="col-md-12">
+                    <div class="col-md-12" style="display: none">
                         <div class="p-3 border border-dashed rounded bg-light-subtle mt-2">
                             <label for="id_estado" class="form-label fw-bold text-dark fs-13 mb-1">
                                 ¿Estará activa inmediatamente? <span class="text-danger">*</span>
@@ -128,6 +128,8 @@
             const allPriceList = "{{ route("listaPrecio.allPriceList") }}";
             const saveOrUpdate = " {{ route('listaPrecio.create') }}";
             const asignarProd = " {{ route('listaPrecio.asignar_productos', ':idListaPrecio') }}";
+            const urlBaja = "{{ route('listaPrecio.baja', ':id') }}";
+            const urlAlta = "{{ route('listaPrecio.alta', ':id') }}";
         </script>
         <script src="{{ asset('js/custom/listas_precio/index.js') }}"></script>
     @endpush

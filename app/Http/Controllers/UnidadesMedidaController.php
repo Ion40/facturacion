@@ -26,7 +26,8 @@ class UnidadesMedidaController extends Controller
     public function listar(Request $request): JsonResponse
     {
         try {
-            $query = UnidadesMedida::query();
+            // Cargamos la relación del estado de forma optimizada
+            $query = UnidadesMedida::with(['estado:id_estado,nombre_estado']);
 
             // Filtro de búsqueda por descripción en caso de requerirse
             if ($request->filled('buscar')) {
@@ -34,12 +35,15 @@ class UnidadesMedidaController extends Controller
                 $query->where('descripcion', 'LIKE', "%{$buscar}%");
             }
 
-            // Si manejas estados en tu tabla (ej: activo/inactivo), podrías filtrar aquí
-            if ($request->filled('estado')) {
-                $query->where('estado', $request->get('estado'));
+            // Si filtras por la columna de relación id_estado
+            if ($request->filled('id_estado')) {
+                $query->where('id_estado', $request->get('id_estado'));
             }
 
-            $unidades = $query->orderBy('descripcion', 'asc')->get();
+            // Seleccionamos las columnas necesarias incluyendo la llave foránea
+            $unidades = $query->select('id_unidad', 'descripcion', 'id_estado')
+                ->orderBy('descripcion', 'asc')
+                ->get();
 
             return $this->success($unidades);
 
@@ -47,7 +51,6 @@ class UnidadesMedidaController extends Controller
             return $this->error('Error al obtener las unidades de medida: ' . $e->getMessage());
         }
     }
-
     /**
      * Registra una nueva unidad de medida (CREAR).
      */
@@ -63,11 +66,11 @@ class UnidadesMedidaController extends Controller
 
         DB::beginTransaction();
         try {
-            $activo = Estado::where('nombre_estado', 'ACTIVO')->first();
+            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')->first();
 
             $unidad = UnidadesMedida::create([
                 'descripcion' => strtoupper(trim($request->input('descripcion'))), // Se estandariza a mayúsculas
-                //'estado' => $activo->id_estado // Asumiendo manejo de estado por defecto si aplica a tu BD
+                'id_estado' => $estadoInactivo->id_estado // Asumiendo manejo de estado por defecto si aplica a tu BD
             ]);
 
             DB::commit();
@@ -112,6 +115,68 @@ class UnidadesMedidaController extends Controller
                 'status'  => 'error',
                 'message' => 'Error al actualizar la unidad de medida: ' . $e->getMessage()
             ], 500);
+        }
+    }
+
+    /**
+     * Da de baja lógica a una um (Desactiva el registro).
+     */
+    public function baja($id)
+    {
+        try {
+            $um = UnidadesMedida::find($id);
+
+            if (!$um) {
+                return response()->json([ 'status' => 'error', 'message' => 'Unidad de medida no encontrada.' ], 404);
+            }
+
+            $estadoInactivo = Estado::where('nombre_estado', 'INACTIVO')->first();
+            if (!$estadoInactivo) {
+                throw new \Exception("El estado 'INACTIVO' no está parametrizado en la base de datos.");
+            }
+
+            $um->id_estado = $estadoInactivo->id_estado;
+            $um->save();
+
+            return response()->json([
+                'status' => 'success',
+                'code' => 200,
+                'message' => 'La categoría ha sido dada de baja correctamente.'
+            ], 200);
+
+        } catch (\Exception $e) {
+            return response()->json([ 'status' => 'error', 'message' => $e->getMessage() ], 500);
+        }
+    }
+
+    /**
+     * Da de alta lógica a una um (Activa el registro).
+     */
+    public function alta($id)
+    {
+        try {
+            $um = UnidadesMedida::find($id);
+
+            if (!$um) {
+                return response()->json([ 'status' => 'error', 'message' => 'Unidad de medida no encontrada.' ], 404);
+            }
+
+            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')->first();
+            if (!$estadoInactivo) {
+                throw new \Exception("El estado 'INACTIVO' no está parametrizado en la base de datos.");
+            }
+
+            $um->id_estado = $estadoInactivo->id_estado;
+            $um->save();
+
+            return response()->json([
+                'status' => 'success',
+                'code' => 200,
+                'message' => 'La categoría ha sido activada correctamente.'
+            ], 200);
+
+        } catch (\Exception $e) {
+            return response()->json([ 'status' => 'error', 'message' => $e->getMessage() ], 500);
         }
     }
 }

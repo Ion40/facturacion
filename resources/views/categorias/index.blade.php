@@ -173,6 +173,8 @@
             const urlListarCategorias = "{{ route('categorias.listar') }}";
             const urlGuardarCategoria = "{{ route('categorias.store') }}";
             const urlActualizarCategoria = "{{ route('categorias.update') }}";
+            const urlBaja = "{{ route('categorias.baja', ':id') }}";
+            const urlAlta = "{{ route('categorias.alta', ':id') }}";
         </script>
         <script src="{{ asset('js/custom/categorias/index.js') }}"></script>
     @endpush

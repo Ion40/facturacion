@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Categoria extends Model
@@ -20,8 +21,18 @@ class Categoria extends Model
     protected $fillable = [
         'nombre_categoria',
         'descripcion',
-        'siglas'
+        'siglas',
+        'id_estado',
     ];
+
+    /**
+     * Una categoría pertenece a un estado específico (ACTIVO/INACTIVO).
+     */
+    public function estado(): BelongsTo
+    {
+        // 1. Modelo relacionado, 2. Llave foránea en esta tabla, 3. Llave primaria en el modelo Estado
+        return $this->belongsTo(Estado::class, 'id_estado', 'id_estado');
+    }
 
     /**
      * Una categoría tiene muchos productos asociados.
