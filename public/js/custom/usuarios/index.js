@@ -311,7 +311,7 @@ async function cambiarEstadoUsuario(idUsuario, tipo) {
         : 'La cuenta se reactivará otorgándole nuevamente acceso con sus credenciales habituales.';
 
     const confirmButtonColor = esBaja ? '#f06548' : '#0ab39c';
-    const urlDestino = `usuarios/${esBaja ? 'baja' : 'alta'}/${idUsuario}`;
+    const urlDestino = esBaja ? urlBaja.replace(':id', idUsuario) : urlAlta.replace(':id', idUsuario);
 
     const confirmacion = await Swal.fire({
         title: titulo,
@@ -334,7 +334,7 @@ async function cambiarEstadoUsuario(idUsuario, tipo) {
 
         try {
             const response = await fetch(urlDestino, {
-                method: 'PATCH',
+                method: 'PUT',
                 headers: FETCH_HEADERS
             });
 

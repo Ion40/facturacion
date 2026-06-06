@@ -21,10 +21,9 @@ const initDataTable = () => {
         scrollCollapse: true,
         serverSide: false,
         paging: true,
-        order: [[1, 'asc']], // Ordena por nombre de categoría alfabéticamente
+        order: [[1, 'asc']],
         ajax: async function (data, callback, settings) {
             try {
-                // urlListarCategorias inyectada en tu Blade via GET
                 const response = await fetch(urlListarCategorias, {
                     method: 'GET',
                     headers: {
@@ -76,11 +75,14 @@ const initDataTable = () => {
                 }
             },
             {
+                // Mapeamos el campo hacia la relación anidada de Eloquent
                 data: 'estado',
-                name: 'estado',
+                name: 'estado.nombre_estado',
                 className: 'align-middle text-center',
-                render: function (data) {
-                    return renderEstado(data);
+                render: function (data, type, row) {
+                    // Extraemos el nombre del estado de manera segura
+                    const nombreEstado = row.estado ? row.estado.nombre_estado : 'ACTIVO';
+                    return renderEstado(nombreEstado);
                 }
             },
             {
@@ -101,8 +103,8 @@ const initDataTable = () => {
 
 /* --- RENDERS --- */
 
-const renderEstado = (estado) => {
-    const estadoUpper = estado ? estado.toUpperCase() : 'ACTIVO';
+const renderEstado = (nombreEstado) => {
+    const estadoUpper = nombreEstado ? nombreEstado.toUpperCase() : 'ACTIVO';
 
     if (estadoUpper === 'ACTIVO') {
         return `<span class="badge rounded-pill bg-success-subtle text-success px-2 py-1 fs-11">
@@ -117,9 +119,10 @@ const renderEstado = (estado) => {
 
 const renderAcciones = (row) => {
     const idCategoria = row.id_categoria;
-    const estaInactivo = row.estado && row.estado.toUpperCase() === 'INACTIVO';
+    // Lectura segura del string desde el objeto estado relacional
+    const nombreEstado = row.estado ? row.estado.nombre_estado : 'ACTIVO';
+    const estaInactivo = nombreEstado.toUpperCase() === 'INACTIVO';
 
-    // Escapamos strings opcionales para evitar roturas de sintaxis en el HTML inline
     const nombreEscapado = encodeURIComponent(row.nombre_categoria || '');
     const siglasEscapadas = encodeURIComponent(row.siglas || '');
     const descEscapada = encodeURIComponent(row.descripcion || '');
@@ -132,7 +135,7 @@ const renderAcciones = (row) => {
         <ul class="dropdown-menu dropdown-menu-end shadow border-0 list-unstyled mb-0" style="min-width: 160px;">
             <li>
                 <a class="dropdown-item d-flex align-items-center py-2 fs-13" href="javascript:void(0);"
-                   onclick="editarCategoria(${idCategoria}, '${nombreEscapado}', '${siglasEscapadas}', '${descEscapada}', '${row.estado || 'ACTIVO'}')">
+                   onclick="editarCategoria(${idCategoria}, '${nombreEscapado}', '${siglasEscapadas}', '${descEscapada}', '${nombreEstado}')">
                     <i class="ri-edit-circle-line me-2 text-primary fs-16 align-middle"></i> Editar Categoría
                 </a>
             </li>
@@ -155,19 +158,16 @@ const renderAcciones = (row) => {
 /* --- CONTROL DE INICIALIZACIÓN DE EVENTOS --- */
 
 const initEventos = () => {
-    // Botón disparador para abrir modal en modo creación
     document.getElementById("btnNewCategoria").addEventListener('click', () => {
         showCategoriaModal('Crear Nueva Categoría', 'create');
     });
 
-    // Guardado y Edición asíncrona
     document.getElementById("btnGuardarCategoria").addEventListener('click', async () => {
         const fields = document.querySelectorAll("#formCategoria .validate");
         let id_categoria = document.getElementById("id_categoria");
         let isFormValid = true;
         let form_data = {};
 
-        // Recolectamos inputs validados
         fields.forEach((element) => {
             if (element.offsetParent !== null) {
                 if (!validateField(element)) {
@@ -179,19 +179,22 @@ const initEventos = () => {
             }
         });
 
-        // Agregamos inputs opcionales que no llevan la clase .validate obligatoria
         form_data.siglas = document.getElementById("siglas").value;
         form_data.descripcion = document.getElementById("descripcion").value;
 
+        // Si el contenedor de estado está visible, enviamos el estado seleccionado (Para edición)
+        const contenedorEstado = document.getElementById("contenedor_estado");
+        if (!contenedorEstado.classList.contains("d-none")) {
+            form_data.estado = document.getElementById("estado").value;
+        }
+
         if (isFormValid) {
             const esEditar = id_categoria.value ? true : false;
-
-            // Enrutamiento e inyección del ID dinámico según el estándar RESTful de Laravel definido en el controlador
             const endpoint = esEditar ? urlActualizarCategoria : urlGuardarCategoria;
             const metodo = esEditar ? 'PUT' : 'POST';
 
             if (esEditar) {
-                form_data.id_categoria =id_categoria.value;
+                form_data.id_categoria = id_categoria.value;
             }
 
             Swal.fire({
@@ -249,7 +252,6 @@ function showCategoriaModal(modalTitle, operacion) {
         idCategoriaInput = document.getElementById("id_categoria"),
         contenedorEstado = document.getElementById("contenedor_estado");
 
-    // Reset de validaciones visuales
     nombreInput.classList.remove("is-invalid", "is-valid");
     const existingFeedback = nombreInput.parentElement.querySelector(".invalid-tooltip");
     if (existingFeedback) existingFeedback.remove();
@@ -271,19 +273,17 @@ function showCategoriaModal(modalTitle, operacion) {
 }
 
 function editarCategoria(idCategoria, nombreEscapado, siglasEscapada, descEscapada, estado) {
-    // Descodificamos strings para cargarlos limpios en el formulario
     document.getElementById("id_categoria").value = idCategoria;
     document.getElementById("nombre_categoria").value = decodeURIComponent(nombreEscapado);
     document.getElementById("siglas").value = decodeURIComponent(siglasEscapada) !== 'null' ? decodeURIComponent(siglasEscapada) : '';
     document.getElementById("descripcion").value = decodeURIComponent(descEscapada) !== 'null' ? decodeURIComponent(descEscapada) : '';
+
+    // Mapeamos el string directamente al select (ACTIVO / INACTIVO)
     document.getElementById("estado").value = estado.toUpperCase();
 
     showCategoriaModal('Editar Categoría', 'edit');
 }
 
-/**
- * Gestiona el cambio de estado (Alta o Baja lógica) de la Categoría
- */
 async function cambiarEstadoCategoria(idCategoria, tipo) {
     const esBaja = tipo === 'baja';
     const titulo = esBaja ? '¿Dar de baja la categoría?' : '¿Dar de alta la categoría?';
@@ -293,8 +293,7 @@ async function cambiarEstadoCategoria(idCategoria, tipo) {
 
     const confirmButtonColor = esBaja ? '#f06548' : '#0ab39c';
 
-    // Concatenación limpia basada en tus rutas mapeadas de Laravel: categorias/baja/{id}
-    const urlDestino = `categorias/${esBaja ? 'baja' : 'alta'}/${idCategoria}`;
+    const urlDestino = esBaja ? urlBaja.replace(':id', idCategoria) : urlAlta.replace(':id', idCategoria);
 
     const confirmacion = await Swal.fire({
         title: titulo,
@@ -317,7 +316,7 @@ async function cambiarEstadoCategoria(idCategoria, tipo) {
 
         try {
             const response = await fetch(urlDestino, {
-                method: 'PATCH',
+                method: 'PUT',
                 headers: FETCH_HEADERS
             });
 

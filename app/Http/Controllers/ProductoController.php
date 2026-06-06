@@ -16,8 +16,9 @@ class ProductoController extends Controller
 {
     public function index()
     {
-        $categorias = Categoria::all();
-        $unidades = UnidadesMedida::all();
+        $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')->first();
+        $categorias = Categoria::where("id_estado", $estadoInactivo->id_estado)->get();
+        $unidades = UnidadesMedida::where("id_estado", $estadoInactivo->id_estado)->get();
         return view('productos.index', compact('categorias', 'unidades'));
     }
 

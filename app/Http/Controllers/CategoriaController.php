@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Categoria;
+use App\Models\Estado;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -23,8 +24,9 @@ class CategoriaController extends Controller
     public function listar()
     {
         try {
-            // Evaluamos traer un conteo sutil de productos asociados si tu modelo lo requiere a futuro
-            $categorias = Categoria::select('id_categoria', 'nombre_categoria', 'descripcion', 'siglas')
+            // Cargamos la relación 'estado' de forma óptima empleando Eager Loading
+            $categorias = Categoria::with(['estado:id_estado,nombre_estado'])
+                ->select('id_categoria', 'nombre_categoria', 'descripcion', 'siglas', 'id_estado')
                 ->orderBy('nombre_categoria', 'asc')
                 ->get();
 
@@ -59,12 +61,14 @@ class CategoriaController extends Controller
 
         try {
             DB::beginTransaction();
+            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')->first();
 
             // Forzamos el guardado en mayúsculas estandarizadas
             $categoria = Categoria::create([
                 'nombre_categoria' => mb_strtoupper($request->nombre_categoria, 'UTF-8'),
                 'descripcion'      => $request->descripcion ? mb_strtoupper($request->descripcion, 'UTF-8') : null,
                 'siglas'           => $request->siglas ? mb_strtoupper($request->siglas, 'UTF-8') : null,
+                "id_estado"        => $estadoInactivo->id_estado,
             ]);
 
             DB::commit();
@@ -190,7 +194,12 @@ class CategoriaController extends Controller
                 return response()->json([ 'status' => 'error', 'message' => 'Categoría no encontrada.' ], 404);
             }
 
-            $categoria->estado = 'INACTIVO';
+            $estadoInactivo = Estado::where('nombre_estado', 'INACTIVO')->first();
+            if (!$estadoInactivo) {
+                throw new \Exception("El estado 'INACTIVO' no está parametrizado en la base de datos.");
+            }
+
+            $categoria->id_estado = $estadoInactivo->id_estado;
             $categoria->save();
 
             return response()->json([
@@ -216,7 +225,12 @@ class CategoriaController extends Controller
                 return response()->json([ 'status' => 'error', 'message' => 'Categoría no encontrada.' ], 404);
             }
 
-            $categoria->estado = 'ACTIVO';
+            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')->first();
+            if (!$estadoInactivo) {
+                throw new \Exception("El estado 'INACTIVO' no está parametrizado en la base de datos.");
+            }
+
+            $categoria->id_estado = $estadoInactivo->id_estado;
             $categoria->save();
 
             return response()->json([

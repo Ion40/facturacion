@@ -195,6 +195,24 @@ class ArqueoController extends Controller
             return response()->json(['res' => false, 'message' => 'Esta caja ya se encuentra cerrada.'], 422);
         }
 
+        // =========================================================================
+        // VALIDACIÓN: Verificar si existen facturas en este turno antes de cerrar
+        // =========================================================================
+        $estadoFacturada = Estado::where('nombre_estado', 'FACTURADA')->first();
+        $idEstadoFacturada = $estadoFacturada ? $estadoFacturada->id_estado : 0;
+
+        $existeFacturas = Venta::where('id_apertura', $caja->id_apertura)
+            ->where('id_estado', $idEstadoFacturada)
+            ->exists(); // 'exists()' es mucho más rápido y óptimo que usar 'count()'
+
+        if (!$existeFacturas) {
+            return response()->json([
+                'res'     => false,
+                'message' => 'No es posible realizar el cierre de caja porque no se ha registrado ninguna factura en este turno.'
+            ], 422);
+        }
+        // =========================================================================
+
         try {
             $diferencia = $request->total_fisico - $caja->total_teorico_esperado;
             $estadoCerrada = Estado::where("nombre_estado", "CERRADA")->first();

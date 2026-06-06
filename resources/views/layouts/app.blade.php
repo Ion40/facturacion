@@ -85,6 +85,17 @@
                 transform: translateX(100%);
             }
         }
+
+        /* Permite que el dropdown "salga" de la fila de la tabla sin cortarse */
+        .table-responsive,
+        .dataTables_scrollBody {
+            overflow: visible !important;
+        }
+
+        /* Evita problemas de superposición asegurando que el dropdown abierto esté por encima de todo */
+        .dropdown-menu.show {
+            z-index: 1050 !important;
+        }
     </style>
 
 </head>
@@ -384,6 +395,11 @@
 <!-- SweetAlert2 -->
 <script src="{{asset("/js/libs/sweetalert2.min.js")}}"></script>
 <script src="{{asset("/js/libs/select2/select2.min.js")}}"></script>
+
+<!-- QZ TRAY-->
+<script src="{{asset("/js/libs/qz_tray/qz-tray.min.js")}}"></script>
+<script src="{{asset("/js/libs/qz_tray/jsrsasign-all-min.js")}}"></script>
+
 
 
 <!-- project-create init -->

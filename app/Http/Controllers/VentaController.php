@@ -495,7 +495,10 @@ class VentaController extends Controller
         ];
 
         $html = view('facturas.ticket_print', compact('ticketData'))->render();
-        return response()->json(['html' => $html]);
+        return response()->json([
+            'html' => $html,
+            'ticketData' => $ticketData
+        ]);
     }
 
     /**

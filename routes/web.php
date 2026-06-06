@@ -53,6 +53,8 @@ Route::middleware('auth')->group(function () {
         Route::get("/listar", "listar")->name("users.listar");
         Route::post("/store", "store")->name("users.store")->middleware('permiso:Usuarios,crear');
         Route::put("/update", "update")->name("users.update")->middleware('permiso:Usuarios,editar');
+        Route::put("/baja/{id}", "baja")->name("users.baja")->middleware('permiso:Usuarios,anular');
+        Route::put("/alta/{id}", "alta")->name("users.alta")->middleware('permiso:Usuarios,anular');
         Route::get("/obtenerUsuariosSelect2", "obtenerUsuariosSelect2")->name("users.UsuariosSelect2");
     });
 
@@ -63,6 +65,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/obtenerDetalleLista', 'obtenerDetalleLista')->name("listaPrecio.obtenerDetalleLista");
         Route::post('/guardarMargenes', 'guardarMargenes')->name("listaPrecio.guardarMargenes")->middleware('permiso:Listas de precios,crear');
         Route::match(['post', 'put'], '/create', 'create')->name("listaPrecio.create")->middleware('permiso:Listas de precios,editar');
+        Route::put('/alta/{id}', 'alta')->name("listaPrecio.alta")->middleware('permiso:Listas de precios,anular');
+        Route::put('/baja/{id}', 'baja')->name("listaPrecio.baja")->middleware('permiso:Listas de precios,anular');
     });
 
     Route::prefix('Estados')->controller(EstadosController::class)->group(function () {
@@ -74,6 +78,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/listar', 'listar')->name("umedida.listar");
         Route::post('/guardarUM', 'guardarUM')->name("umedida.guardarUM")->middleware('permiso:Unidad Medida,crear');
         Route::put('/actualizarUM', 'actualizarUM')->name("umedida.actualizarUM")->middleware('permiso:Unidad Medida,editar');
+        Route::put("/baja/{id}", "baja")->name("umedida.baja")->middleware('permiso:Unidad Medida,anular');
+        Route::put("/alta/{id}", "alta")->name("umedida.alta")->middleware('permiso:Unidad Medida,anular');
     });
 
     Route::prefix('Categorias')->controller(CategoriaController::class)->group(function () {
@@ -81,6 +87,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/listar', 'listar')->name("categorias.listar");
         Route::post('/store', 'store')->name("categorias.store")->middleware('permiso:Categorías,crear');
         Route::put('/update', 'update')->name("categorias.update")->middleware('permiso:Categorías,editar');
+        Route::put("/baja/{id}", "baja")->name("categorias.baja")->middleware('permiso:Categorías,anular');
+        Route::put("/alta/{id}", "alta")->name("categorias.alta")->middleware('permiso:Categorías,anular');
     });
 
     Route::prefix('Productos')->controller(ProductoController::class)->group(function () {

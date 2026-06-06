@@ -49,4 +49,20 @@ class Estado extends Model
     {
         return $this->hasMany(ListaPrecio::class, 'id_estado', 'id_estado');
     }
+
+    /**
+     * NUEVA RELACIÓN: Un estado puede estar asignado a muchas categorías.
+     * Ejemplo: El estado "ACTIVO" lo pueden tener las categorías "Lácteos", "Bebidas", etc.
+     */
+    public function categorias(): HasMany
+    {
+        // 1. Modelo relacionado, 2. Llave foránea en la tabla categorias, 3. Llave primaria en esta tabla
+        return $this->hasMany(Categoria::class, 'id_estado', 'id_estado');
+    }
+
+    public function unidadmedida(): HasMany
+    {
+        // 1. Modelo relacionado, 2. Llave foránea en la tabla categorias, 3. Llave primaria en esta tabla
+        return $this->hasMany(UnidadesMedida::class, 'id_estado', 'id_estado');
+    }
 }

@@ -30,6 +30,8 @@ class ListaPrecioController extends Controller
             $nombre_lista = $request->input('nombre_lista');
             $id_estado = $request->input('id_estado');
 
+            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')->first();
+
             $nombre_buscar = trim(mb_strtolower($nombre_lista, 'UTF-8'));
 
             // Validar si ya existe una lista de precio igual (excluyendo la actual si es una edición)
@@ -43,10 +45,10 @@ class ListaPrecioController extends Controller
                 throw new \Exception("Ya existe una lista de precio con el mismo nombre.");
             }
 
-            $result = DB::transaction(function () use ($id_lista, $nombre_lista, $id_estado) {
+            $result = DB::transaction(function () use ($id_lista, $nombre_lista, $estadoInactivo) {
                 $data = [
                     'nombre_lista' => $nombre_lista,
-                    'id_estado'    => $id_estado
+                    'id_estado'    => $estadoInactivo->id_estado
                 ];
 
                 if ($id_lista) {
@@ -187,6 +189,79 @@ class ListaPrecioController extends Controller
         } catch (\Exception $e) {
             Log::error("Error al guardar márgenes de la lista de precios: " . $e->getMessage());
             return $this->error("Error al procesar la actualización de precios: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * Da de baja lógica a una lista de precio (Desactiva el registro).
+     */
+    public function baja($id)
+    {
+        try {
+            // Buscar la lista de precios por su llave primaria
+            $listaPrecio = ListaPrecio::find($id);
+
+            if (!$listaPrecio) {
+                return response()->json([ 'status' => 'error', 'message' => 'Lista de precios no encontrada.' ], 404);
+            }
+
+            // Verificar si tiene productos vinculados en la tabla intermedia
+            if ($listaPrecio->productos()->exists()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'No se puede dar de baja la lista porque tiene productos asignados actualmente.'
+                ], 400); // Código 400 Bad Request por fallo en regla de negocio
+            }
+
+            // Buscar el estado INACTIVO
+            $estadoInactivo = Estado::where('nombre_estado', 'INACTIVO')->first();
+            if (!$estadoInactivo) {
+                throw new \Exception("El estado 'INACTIVO' no está parametrizado en la base de datos.");
+            }
+
+            // Aplicar el cambio de estado
+            $listaPrecio->id_estado = $estadoInactivo->id_estado;
+            $listaPrecio->save();
+
+            return response()->json([
+                'status' => 'success',
+                'code' => 200,
+                'message' => 'La lista de precios ha sido dada de baja correctamente.'
+            ], 200);
+
+        } catch (\Exception $e) {
+            return response()->json([ 'status' => 'error', 'message' => $e->getMessage() ], 500);
+        }
+    }
+
+    /**
+     * Da de alta lógica a una lista de precio (Activa el registro).
+     */
+    public function alta($id)
+    {
+        try {
+            $lp = ListaPrecio::find($id);
+
+            if (!$lp) {
+                return response()->json([ 'status' => 'error', 'message' => 'Lista de precio no encontrada.' ], 404);
+            }
+
+            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')->first();
+            if (!$estadoInactivo) {
+                throw new \Exception("El estado 'INACTIVO' no está parametrizado en la base de datos.");
+            }
+
+            $lp->id_estado = $estadoInactivo->id_estado;
+            $lp->save();
+
+            return response()->json([
+                'status' => 'success',
+                'code' => 200,
+                'message' => 'La lista de precio ha sido activada correctamente.'
+            ], 200);
+
+        } catch (\Exception $e) {
+            return response()->json([ 'status' => 'error', 'message' => $e->getMessage() ], 500);
         }
     }
 }
