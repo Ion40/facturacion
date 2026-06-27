@@ -469,7 +469,7 @@ class VentaController extends Controller
 
         $ticketData = [
             'empresa' => [
-                'empresa_nombre' => 'CARNICERIA/ABARROTERÍA',
+                'empresa_nombre' => 'CARNICERIA/ABARROTERIA',
                 'nombre'    => 'LA CAPITAL DEL CORTE',
                 'direccion' => 'Cuidad sandino zona 11,De la iglesia cristo viene 1 cuadra al Norte.',
                 'telefono'  => '86801557',
@@ -583,7 +583,7 @@ class VentaController extends Controller
             // 3. Estructurar el Ticket Data igual que en tu otro método
             $ticketData = [
                 'empresa' => [
-                    'empresa_nombre' => 'CARNICERIA/ABARROTERÍA',
+                    'empresa_nombre' => 'CARNICERIA/ABARROTERIA',
                     'nombre'         => 'LA CAPITAL DEL CORTE',
                     'direccion'      => 'Ciudad Sandino zona 11, De la iglesia cristo viene 1 cuadra al Norte.',
                     'telefono'       => '86801557',
@@ -604,7 +604,10 @@ class VentaController extends Controller
             // Renderizar la vista
             $html = view('facturas.ticket_fin_dia_print', ['data' => $ticketData])->render();
 
-            return response()->json(['html' => $html]);
+            return response()->json([
+                'html' => $html,
+                'ticketData' => $ticketData
+            ]);
 
         } catch (Exception $e) {
             return response()->json([
