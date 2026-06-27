@@ -66,136 +66,117 @@ window.reimprimirRegistroTermico = function (idRegistro, urlConComodin) {
  * Traduce el payload JSON de la venta a comandos ESC/POS nativos
  * Replicando exactamente la lógica de negocio de la vista Blade.
  */
+const BASE64_LOGO = ""; // Tu logo aquí
+
 function generarComandosEscPos(data) {
     // Comandos de control ESC/POS
-    const C_INIT      = '\x1B\x40';       // Inicializar impresora
-    const C_CENTER    = '\x1B\x61\x01';     // Alineación Central
-    const C_LEFT      = '\x1B\x61\x00';       // Alineación Izquierda
-    const C_RIGHT     = '\x1B\x61\x02';      // Alineación Derecha
-    const C_BOLD_ON   = '\x1B\x45\x01';    // Negrita ON
-    const C_BOLD_OFF  = '\x1B\x45\x00';   // Negrita OFF
-    const C_CUT       = '\x1D\x56\x41\x03';    // Corte de papel completo
+    const C_INIT      = '\x1B\x40';
+    const C_CENTER    = '\x1B\x61\x01';
+    const C_LEFT      = '\x1B\x61\x00';
+    const C_RIGHT     = '\x1B\x61\x02';
+    const C_BOLD_ON   = '\x1B\x45\x01';
+    const C_BOLD_OFF  = '\x1B\x45\x00';
+    const C_CUT       = '\x1D\x56\x41\x03';
 
     const ANCHO_TOTAL = 40;
-    let strings = [];
+    let colaImpresion = [];
+
+    // 1. Helper para texto crudo (sin formato para evitar interferencias)
+    const raw = (txt) => ({ type: 'raw', data: txt });
+
+    // 2. Helper para imagen: ESPECIFICAMOS QUE EL FORMATO ES BASE64 EXPLÍCITAMENTE
+    /*const img = (base64) => ({
+        type: 'pixel',
+        format: 'base64',
+        data: base64.replace(/^data:image\/(png|jpg|jpeg);base64,/, ""),
+        options: {
+            language: 'escpos',
+            dotDensity: 'double',
+
+        }
+    });*/
 
     const copias = data.empresa.copias || 1;
     const esAnulada = (data.factura.estado || '').toUpperCase() === 'ANULADA';
 
-    // Bucle de Impresión por Copias (@for del Blade)
     for (let i = 1; i <= copias; i++) {
-        strings.push(C_INIT);
+
+        // A. Inyectar imagen al inicio del bloque de esta copia
+        /*if (BASE64_LOGO && BASE64_LOGO.length > 100) {
+            colaImpresion.push(img(BASE64_LOGO));
+        }*/
+
+        // 2. Inyectar Inicialización como objeto raw
+        colaImpresion.push(raw(C_INIT));
 
         // --- ENCABEZADO ---
-        strings.push(C_CENTER + C_BOLD_ON + data.empresa.empresa_nombre.toUpperCase() + '\n');
-        strings.push(data.empresa.nombre.toUpperCase() + '\n' + C_BOLD_OFF);
-        strings.push(data.empresa.direccion + '\n');
+        colaImpresion.push(raw(C_CENTER + C_BOLD_ON + data.empresa.empresa_nombre.toUpperCase() + '\n'));
+        colaImpresion.push(raw(data.empresa.nombre.toUpperCase() + '\n' + C_BOLD_OFF));
+        colaImpresion.push(raw("Cuidad sandino zona 11,De la iglesia\n cristo viene 1 cuadra al Norte.\n"));
         if (data.empresa.telefono) {
-            strings.push("TEL: " + data.empresa.telefono + '\n');
+            colaImpresion.push(raw("TEL: " + data.empresa.telefono + '\n\n'));
         }
-        strings.push('\n');
 
         // --- LEYENDA COPIA O ORIGINAL ---
-        let leyendaCopia = `*** ${i === 1 ? 'ORIGINAL' : 'COPIA'} ***`;
-        strings.push(C_CENTER + C_BOLD_ON + leyendaCopia + '\n' + C_BOLD_OFF);
-        strings.push("-".repeat(ANCHO_TOTAL) + "\n");
+        let leyenda = `*** ${i === 1 ? 'ORIGINAL' : 'COPIA'} ***\n`;
+        colaImpresion.push(raw(C_CENTER + C_BOLD_ON + leyenda + C_BOLD_OFF + "-".repeat(ANCHO_TOTAL) + "\n"));
 
         // --- INFORMACIÓN DE LA FACTURA ---
-        strings.push(C_LEFT);
-        strings.push("FACTURA: ".padEnd(14, ' ') + data.factura.numero + '\n');
-        strings.push("FECHA: ".padEnd(14, ' ') + data.factura.fecha + '\n');
-        strings.push("CLIENTE: ".padEnd(14, ' ') + data.factura.cliente + '\n');
-        strings.push("USUARIO: ".padEnd(14, ' ') + data.factura.facturador + '\n');
+        colaImpresion.push(raw(C_LEFT));
+        colaImpresion.push(raw("FACTURA: ".padEnd(14, ' ') + data.factura.numero + '\n'));
+        colaImpresion.push(raw("FECHA: ".padEnd(14, ' ') + data.factura.fecha + '\n'));
+        colaImpresion.push(raw("CLIENTE: ".padEnd(14, ' ') + data.factura.cliente + '\n'));
+        colaImpresion.push(raw("USUARIO: ".padEnd(14, ' ') + data.factura.facturador + '\n'));
 
-        // Procesamiento y unificación de Métodos de Pago del Blade
-        let metodosUnicos = [...new Set(data.factura.pagos.map(p => {
-            let m = p.metodo.toUpperCase();
-            return m.includes('EFECTIVO') ? 'EFECTIVO' : m;
-        }))].join(', ');
+        // Métodos de Pago
+        let metodos = [...new Set(data.factura.pagos.map(p => p.metodo.toUpperCase().includes('EFECTIVO') ? 'EFECTIVO' : p.metodo.toUpperCase()))].join(', ');
+        colaImpresion.push(raw("PAGO: ".padEnd(14, ' ') + metodos + '\n'));
 
-        strings.push("PAGO: ".padEnd(14, ' ') + metodosUnicos + '\n');
+        if (esAnulada) colaImpresion.push(raw('\n' + C_CENTER + C_BOLD_ON + "*** FACTURA ANULADA ***" + C_BOLD_OFF + '\n'));
+        colaImpresion.push(raw("-".repeat(ANCHO_TOTAL) + "\n"));
 
-        // --- BANNER DE ANULACIÓN ---
-        if (esAnulada) {
-            strings.push('\n' + C_CENTER + C_BOLD_ON + "*** FACTURA ANULADA ***" + C_BOLD_OFF + '\n');
-        }
+        // 4. Tabla de Productos
+        let cabecera = "DESCRIPCION".padEnd(18, ' ') + "CANT".padStart(6, ' ') + "P.UNIT".padStart(8, ' ') + "TOTAL".padStart(8, ' ');
+        colaImpresion.push(raw(C_LEFT + C_BOLD_ON + cabecera + '\n' + C_BOLD_OFF + "-".repeat(ANCHO_TOTAL) + "\n"));
 
-        strings.push("-".repeat(ANCHO_TOTAL) + "\n");
-
-        // --- CABECERA DE TABLA DE PRODUCTOS ---
-        // Distribución: DESCRIPCIÓN(18) | CANT(6) | P.UNIT(7) | TOTAL(9) = 40 caractéres
-        strings.push(C_LEFT + C_BOLD_ON);
-        let cabecera = "DESCRIPCIÓN".padEnd(18, ' ') +
-            "CANT".padStart(6, ' ') +
-            "P.UNIT".padStart(8, ' ') +
-            "TOTAL".padStart(8, ' ');
-        strings.push(cabecera + '\n' + C_BOLD_OFF);
-        strings.push("-".repeat(ANCHO_TOTAL) + "\n");
-
-        // --- LISTADO DE PRODUCTOS ---
         data.items.forEach(item => {
-            // Fila 1: Descripción corta (máximo 17 caracteres para no encimarse con la cantidad)
             let descCorta = item.descripcion.substring(0, 17).padEnd(18, ' ');
             let cant      = parseFloat(item.cantidad).toFixed(2).padStart(6, ' ');
             let precio    = parseFloat(item.precio).toFixed(2).padStart(8, ' ');
             let total     = parseFloat(item.total).toFixed(2).padStart(8, ' ');
 
-            strings.push(descCorta + cant + precio + C_BOLD_ON + total + C_BOLD_OFF + '\n');
-
-            // Fila 2: Código del producto (En la siguiente línea, idéntico al Blade)
-            strings.push(`  Cod: ${item.codigo}\n`);
-
-            // Si la descripción original era más larga, imprimimos el remanente abajo de forma elegante
+            colaImpresion.push(raw(descCorta + cant + precio + C_BOLD_ON + total + C_BOLD_OFF + '\n'));
+            colaImpresion.push(raw("  Cod: " + item.codigo + '\n'));
             if (item.descripcion.length > 17) {
-                strings.push(`  ${item.descripcion.substring(17, 38)}\n`);
+                colaImpresion.push(raw("  " + item.descripcion.substring(17, 38) + '\n'));
             }
         });
+        colaImpresion.push(raw("-".repeat(ANCHO_TOTAL) + "\n"));
 
-        strings.push("-".repeat(ANCHO_TOTAL) + "\n");
-
-        // --- DESGLOSE PAGOS MIXTOS (Si aplica) ---
+        // 5. Desglose Pagos Mixtos
         if (data.factura.pagos.length > 1) {
-            strings.push(C_BOLD_ON + "DETALLE DE PAGOS MIXTOS:\n" + C_BOLD_OFF);
-            strings.push("-".repeat(ANCHO_TOTAL) + "\n");
-
+            colaImpresion.push(raw(C_BOLD_ON + "DETALLE DE PAGOS MIXTOS:\n" + C_BOLD_OFF + "-".repeat(ANCHO_TOTAL) + "\n"));
             data.factura.pagos.forEach(pago => {
-                let metodoLabel = (pago.metodo.toUpperCase() + ":").padEnd(20, ' ');
-                let montoLabel  = ("C$" + parseFloat(pago.monto).toFixed(2)).padStart(20, ' ');
-                strings.push(metodoLabel + montoLabel + '\n');
+                let mLabel = (pago.metodo.toUpperCase() + ":").padEnd(20, ' ');
+                let mVal   = ("C$" + parseFloat(pago.monto).toFixed(2)).padStart(20, ' ');
+                colaImpresion.push(raw(mLabel + mVal + '\n'));
             });
-            strings.push("-".repeat(ANCHO_TOTAL) + "\n");
+            colaImpresion.push(raw("-".repeat(ANCHO_TOTAL) + "\n"));
         }
 
-        // --- TOTALES ---
-        // "SUBTOTAL:" ocupa 9, el valor alineado al final ocupa 15 de espacio
-        let subtotalVal = parseFloat(data.totales.subtotal).toFixed(2);
-        strings.push(C_RIGHT + "SUBTOTAL: " + subtotalVal.padStart(15, ' ') + '\n');
+        // 6. Totales
+        colaImpresion.push(raw(C_RIGHT + "SUBTOTAL: " + parseFloat(data.totales.subtotal).toFixed(2).padStart(15, ' ') + '\n'));
+        colaImpresion.push(raw(C_BOLD_ON + "TOTAL: " + ("C$" + parseFloat(data.totales.total_pagar).toFixed(2)).padStart(18, ' ') + C_BOLD_OFF + '\n'));
+        colaImpresion.push(raw("-".repeat(ANCHO_TOTAL) + "\n"));
 
-        let totalVal    = "C$" + parseFloat(data.totales.total_pagar).toFixed(2);
-        strings.push(C_BOLD_ON + "TOTAL: " + totalVal.padStart(18, ' ') + C_BOLD_OFF + '\n');
-
-        strings.push("-".repeat(ANCHO_TOTAL) + "\n");
-
-        // --- AUDITORÍA DE ÍTEMS ---
-        strings.push(C_LEFT);
-        strings.push("CANTIDAD DE ÍTEMS:".padEnd(25, ' ') + data.factura.total_items.toString().padStart(15, ' ') + '\n');
-        strings.push("-".repeat(ANCHO_TOTAL) + "\n");
-
-        // --- PIE DE PÁGINA ---
-        strings.push(C_CENTER + C_BOLD_ON);
-        if (esAnulada) {
-            strings.push("MOVIMIENTO DE INVENTARIO REVERTIDO\n");
-        } else {
-            strings.push("¡GRACIAS POR SU COMPRA!\n");
-        }
-        strings.push("¡CALIDAD A SU MESA!\n\n\n\n");
-        strings.push(C_BOLD_OFF);
-
-        // Ejecutamos el corte físico de papel para esta copia
-        strings.push(C_CUT);
+        // 7. Auditoría y Pie (Exactamente como lo tenías)
+        colaImpresion.push(raw("CANTIDAD DE ITEMS:".padEnd(25, ' ') + data.factura.total_items.toString().padStart(15, ' ') + '\n'));
+        colaImpresion.push(raw("-".repeat(ANCHO_TOTAL) + "\n"));
+        colaImpresion.push(raw(C_CENTER + C_BOLD_ON + (esAnulada ? "MOVIMIENTO DE INVENTARIO REVERTIDO" : "¡GRACIAS POR SU COMPRA!") + "\n"));
+        colaImpresion.push(raw("¡CALIDAD A SU MESA!\n\n\n\n" + C_BOLD_OFF + C_CUT));
     }
 
-    return strings;
+    return colaImpresion;
 }
 
 
@@ -276,8 +257,8 @@ window.ejecutarImpresionFisica = async function () {
         });
 
         // Captura la impresora por defecto asignada en el SO del cliente
-        //const nombreImpresora = await qz.printers.getDefault();
-        const nombreImpresora = "Ticketera_Virtual";
+        const nombreImpresora = await qz.printers.getDefault();
+        //const nombreImpresora = "Ticketera_Virtual";
         const config = qz.configs.create(nombreImpresora);
 
         let comandos = ["\x1B\x40", "Impresión de prueba exitosa.\n\n\n", "\x1D\x56\x41\x03"];
