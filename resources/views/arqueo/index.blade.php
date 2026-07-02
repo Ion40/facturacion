@@ -241,15 +241,14 @@
                                 </table>
                             </div>
                         </div>
-
-                        <!-- PIE DE TARJETA: TOTAL UNIFICADO EN NIO -->
-                        <div class="p-3 bg-light border-top border-top-dashed d-flex align-items-center justify-content-between">
-                            <div>
-                                <span class="text-muted fs-11 text-uppercase fw-semibold d-block">Total Efectivo Neto Contado (Unificado):</span>
-                                <small class="text-muted fs-10 text-uppercase" id="info_conversion_usd">Incluye Dólares cambiados a C$ 36.60</small>
-                            </div>
-                            <span class="fw-bold fs-15 text-primary" id="label_total_efectivo_conteo">C$ 0.00</span>
+                    </div>
+                    <!-- PIE DE TARJETA: TOTAL UNIFICADO EN NIO -->
+                    <div class="p-3 bg-light border-top border-top-dashed d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted fs-11 text-uppercase fw-semibold d-block">Total Efectivo Neto Contado (Unificado):</span>
+                            <small class="text-muted fs-10 text-uppercase" id="info_conversion_usd">Incluye Dólares cambiados a C$ 36.60</small>
                         </div>
+                        <span class="fw-bold fs-15 text-primary" id="label_total_efectivo_conteo">C$ 0.00</span>
                     </div>
                 </div>
             </div>
