@@ -30,7 +30,8 @@ return new class extends Migration
 
         // Buscamos dinámicamente el ID del estado 'ACTIVO'
         $estadoActivo = DB::table('estados')
-            ->where('nombre_estado', 'ACTIVO') // O 'nombre', ajusta según tu columna real en 'estados'
+            ->where('nombre_estado', 'ACTIVO')
+            ->where('categoria', 'general')
             ->first();
 
         // Validamos que exista para evitar fallos si la tabla estados está vacía

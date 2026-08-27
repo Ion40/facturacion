@@ -30,7 +30,9 @@ class ListaPrecioController extends Controller
             $nombre_lista = $request->input('nombre_lista');
             $id_estado = $request->input('id_estado');
 
-            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')->first();
+            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')
+                ->where('categoria', 'general')
+                ->first();
 
             $nombre_buscar = trim(mb_strtolower($nombre_lista, 'UTF-8'));
 
@@ -130,7 +132,9 @@ class ListaPrecioController extends Controller
             // 2. Catálogo excluyente: Obtener productos activos que NO estén en esta lista todavía
             $idAsignados = $lista->productos->pluck('id_producto')->toArray();
 
-            $activo = Estado::where('nombre_estado', 'ACTIVO')->first();
+            $activo = Estado::where('nombre_estado', 'ACTIVO')
+                ->where('categoria', 'general')
+                ->first();
 
             $disponibles = Producto::select('id_producto', 'codigo', 'descripcion', 'costo_actual')
                 ->whereNotIn('id_producto', $idAsignados)
@@ -214,7 +218,9 @@ class ListaPrecioController extends Controller
             }
 
             // Buscar el estado INACTIVO
-            $estadoInactivo = Estado::where('nombre_estado', 'INACTIVO')->first();
+            $estadoInactivo = Estado::where('nombre_estado', 'INACTIVO')
+                ->where('categoria', 'general')
+                ->first();
             if (!$estadoInactivo) {
                 throw new \Exception("El estado 'INACTIVO' no está parametrizado en la base de datos.");
             }
@@ -246,7 +252,9 @@ class ListaPrecioController extends Controller
                 return response()->json([ 'status' => 'error', 'message' => 'Lista de precio no encontrada.' ], 404);
             }
 
-            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')->first();
+            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')
+                ->where('categoria', 'general')
+                ->first();
             if (!$estadoInactivo) {
                 throw new \Exception("El estado 'INACTIVO' no está parametrizado en la base de datos.");
             }

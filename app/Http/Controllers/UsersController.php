@@ -27,10 +27,13 @@ class UsersController extends Controller
     {
         // Cargamos los roles y estados activos para alimentar los select del formulario modal
         $roles = Rol::whereHas('estado', function($q) {
-            $q->where('nombre_estado', 'ACTIVO');
+            $q->where('nombre_estado', 'ACTIVO')
+                ->where('categoria', 'general');
         })->get();
 
-        $estados = Estado::whereIn('nombre_estado', ['ACTIVO', 'INACTIVO'])->get();
+        $estados = Estado::whereIn('nombre_estado', ['ACTIVO', 'INACTIVO'])
+            ->where('categoria', 'general')
+            ->get();
 
         return view('users.index', compact('roles', 'estados'));
     }
@@ -81,7 +84,9 @@ class UsersController extends Controller
             DB::beginTransaction();
 
             // Buscamos el ID del estado 'ACTIVO' por defecto
-            $estadoActivo = Estado::where('nombre_estado', 'ACTIVO')->first();
+            $estadoActivo = Estado::where('nombre_estado', 'ACTIVO')
+                ->where('categoria', 'general')
+                ->first();
             $idEstado = $estadoActivo ? $estadoActivo->id_estado : $request->id_estado;
 
             $usuario = User::create([
@@ -108,6 +113,66 @@ class UsersController extends Controller
                 'status'  => 'error',
                 'code'    => 500,
                 'message' => 'No se pudo registrar al usuario: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Registra un nuevo rol activo para poder asignarlo a los usuarios (POST).
+     */
+    public function storeRole(Request $request)
+    {
+        $request->merge([
+            'nombre_rol' => mb_strtoupper(trim((string) $request->input('nombre_rol')), 'UTF-8'),
+            'descripcion' => $request->filled('descripcion')
+                ? mb_strtoupper(trim((string) $request->input('descripcion')), 'UTF-8')
+                : null,
+        ]);
+
+        $validator = Validator::make($request->all(), [
+            'nombre_rol' => 'required|string|max:50|unique:roles,nombre_rol',
+            'descripcion' => 'nullable|string|max:150',
+        ], [
+            'nombre_rol.required' => 'El nombre del rol es obligatorio.',
+            'nombre_rol.unique' => 'Este rol ya se encuentra registrado.',
+            'nombre_rol.max' => 'El nombre del rol no puede superar los 50 caracteres.',
+            'descripcion.max' => 'La descripción no puede superar los 150 caracteres.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'validation_error',
+                'code' => 422,
+                'message' => $validator->errors()->first()
+            ], 422);
+        }
+
+        try {
+            $estadoActivo = Estado::where('nombre_estado', 'ACTIVO')
+                ->where('categoria', 'general')
+                ->first();
+
+            if (!$estadoActivo) {
+                throw new \Exception("El estado 'ACTIVO' no está parametrizado en la base de datos.");
+            }
+
+            $rol = Rol::create([
+                'nombre_rol' => $request->nombre_rol,
+                'descripcion' => $request->descripcion,
+                'id_estado' => $estadoActivo->id_estado,
+            ]);
+
+            return response()->json([
+                'status' => 'success',
+                'code' => 200,
+                'message' => 'Rol creado exitosamente.',
+                'data' => $rol,
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 500,
+                'message' => 'No se pudo crear el rol: ' . $e->getMessage()
             ], 500);
         }
     }
@@ -150,6 +215,15 @@ class UsersController extends Controller
     public function update(Request $request)
     {
         $id = $request->input('id_usuario');
+
+        if (!$id || !is_numeric($id)) {
+            return response()->json([
+                'status' => 'validation_error',
+                'code' => 422,
+                'message' => 'Debe indicar un usuario válido para actualizar.'
+            ], 422);
+        }
+
         $usuario = User::find($id);
 
         if (!$usuario) {
@@ -230,7 +304,9 @@ class UsersController extends Controller
                 return response()->json(['status' => 'error', 'message' => 'Usuario no encontrado.'], 404);
             }
 
-            $estadoInactivo = Estado::where('nombre_estado', 'INACTIVO')->first();
+            $estadoInactivo = Estado::where('nombre_estado', 'INACTIVO')
+                ->where('categoria', 'general')
+                ->first();
             if (!$estadoInactivo) {
                 throw new \Exception("El estado 'INACTIVO' no está parametrizado en la base de datos.");
             }
@@ -261,7 +337,9 @@ class UsersController extends Controller
                 return response()->json(['status' => 'error', 'message' => 'Usuario no encontrado.'], 404);
             }
 
-            $estadoActivo = Estado::where('nombre_estado', 'ACTIVO')->first();
+            $estadoActivo = Estado::where('nombre_estado', 'ACTIVO')
+                ->where('categoria', 'general')
+                ->first();
             if (!$estadoActivo) {
                 throw new \Exception("El estado 'ACTIVO' no está parametrizado en la base de datos.");
             }
@@ -289,7 +367,8 @@ class UsersController extends Controller
             $search = $request->input('q'); // Captura lo que el usuario escribe
 
             $usuarios = User::whereHas('estado', function($q) {
-                $q->where('nombre_estado', 'ACTIVO'); // Solo usuarios activos
+                $q->where('nombre_estado', 'ACTIVO')
+                    ->where('categoria', 'general'); // Solo usuarios activos generales
             })
                 ->when($search, function($query, $search) {
                     // Filtra por nombre o por login_user

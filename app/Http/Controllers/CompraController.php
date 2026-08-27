@@ -53,7 +53,9 @@ class CompraController extends Controller
         DB::beginTransaction();
 
         try {
-            $activo = Estado::where('nombre_estado', 'ACTIVO')->first();
+            $activo = Estado::where('nombre_estado', 'ACTIVO')
+                ->where('categoria', 'general')
+                ->first();
 
             // Guardar la cabecera de la compra
             $compra = Compra::create([
