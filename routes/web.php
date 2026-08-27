@@ -52,6 +52,7 @@ Route::middleware('auth')->group(function () {
         Route::get("/users", "index")->name("users.index")->middleware('permiso:Usuarios,ver');
         Route::get("/listar", "listar")->name("users.listar");
         Route::post("/store", "store")->name("users.store")->middleware('permiso:Usuarios,crear');
+        Route::post("/roles/store", "storeRole")->name("users.roles.store")->middleware('permiso:Usuarios,crear');
         Route::put("/update", "update")->name("users.update")->middleware('permiso:Usuarios,editar');
         Route::put("/baja/{id}", "baja")->name("users.baja")->middleware('permiso:Usuarios,anular');
         Route::put("/alta/{id}", "alta")->name("users.alta")->middleware('permiso:Usuarios,anular');

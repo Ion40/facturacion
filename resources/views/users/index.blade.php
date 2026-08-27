@@ -55,7 +55,7 @@
         </div>
     </section>
 
-    <x-modal id="UsuarioModal" title="Crear Nuevo Usuario" size="md">
+    <x-modal id="UsuarioModal" title="Crear Nuevo Usuario" size="lg">
         <div class="row">
             <div class="col-12">
                 <div class="row g-3" id="formUsuario">
@@ -116,7 +116,17 @@
                                         <option value="{{ $rol->id_rol }}">{{ $rol->nombre_rol }}</option>
                                     @endforeach
                                 </select>
+                                <button type="button"
+                                        class="btn btn-soft-primary"
+                                        id="btnNuevoRol"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#RolModal"
+                                        title="Agregar un rol nuevo"
+                                        aria-label="Agregar un rol nuevo">
+                                    <i class="ri-add-line align-middle"></i>
+                                </button>
                             </div>
+                            <small class="text-muted fs-11">¿No encuentra el rol? Use el botón + para agregarlo.</small>
                         </div>
                     </div>
 
@@ -189,6 +199,58 @@
         </x-slot>
     </x-modal>
 
+    <x-modal id="RolModal" title="Agregar Nuevo Rol" size="md">
+        <div class="row g-3" id="formRol">
+            <div class="col-12">
+                <label for="nombre_rol" class="form-label fw-bold text-dark fs-13 mb-1">
+                    Nombre del Rol <span class="text-danger">*</span>
+                </label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light text-muted">
+                        <i class="ri-shield-user-line"></i>
+                    </span>
+                    <input type="text"
+                           class="form-control validate text-uppercase"
+                           id="nombre_rol"
+                           name="nombre_rol"
+                           maxlength="50"
+                           placeholder="Ej: SUPERVISOR"
+                           data-valid="El nombre del rol"
+                           required>
+                </div>
+            </div>
+
+            <div class="col-12">
+                <label for="descripcion_rol" class="form-label fw-bold text-dark fs-13 mb-1">
+                    Descripción <span class="text-muted fw-normal">(opcional)</span>
+                </label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light text-muted">
+                        <i class="ri-file-text-line"></i>
+                    </span>
+                    <textarea class="form-control text-uppercase"
+                              id="descripcion_rol"
+                              name="descripcion"
+                              maxlength="150"
+                              rows="3"
+                              placeholder="Describa brevemente los permisos o responsabilidades del rol"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <x-slot name="footer">
+            <div class="d-flex justify-content-end gap-2 w-100">
+                <button type="button" class="btn btn-light waves-effect fw-medium" data-bs-dismiss="modal">
+                    Cerrar
+                </button>
+                <button type="button" class="btn btn-primary btn-label waves-effect waves-light" id="btnGuardarRol">
+                    <i style="pointer-events: none;" class="ri-save-3-line label-icon align-middle fs-16 me-2"></i>
+                    Guardar Rol
+                </button>
+            </div>
+        </x-slot>
+    </x-modal>
+
     @push('scripts')
         <script>
             const csrf_token = "{{ csrf_token() }}";
@@ -196,11 +258,12 @@
             // Rutas vinculadas hacia el UsersController
             const urlListarUsuarios = "{{ route('users.listar') }}";
             const urlGuardarUsuario = "{{ route('users.store') }}";
+            const urlGuardarRol = "{{ route('users.roles.store') }}";
             const urlActualizarUsuario = "{{ route('users.update') }}";
             const urlBaja = "{{ route('users.baja', ':id') }}";
             const urlAlta = "{{ route('users.alta', ':id') }}";
         </script>
-        <script src="{{ asset('js/custom/usuarios/index.js') }}"></script>
+        <script src="{{ asset('js/custom/usuarios/index.js') }}?v={{ filemtime(public_path('js/custom/usuarios/index.js')) }}"></script>
     @endpush
 
 </x-app-layout>

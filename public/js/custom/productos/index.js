@@ -13,27 +13,6 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 const initSelects = () => {
-    $('#id_estado').select2({
-        placeholder: "Seleccione un estado...",
-        allowClear: true,
-        dropdownParent: $("#NewProductoModal"),
-        ajax: {
-            url: urlEstados,
-            dataType: 'json',
-            delay: 250,
-            type: "POST",
-            headers: FETCH_HEADERS,
-            data: (params) => ({
-                search: params.term,
-                categoria: 'general'
-            }),
-            processResults: (response) => ({
-                results: response.body
-            }),
-            cache: true
-        }
-    });
-
     $("#id_categoria, #id_unidad").select2({
         dropdownParent: $("#NewProductoModal"),
         minimumResultsForSearch: 5
@@ -226,24 +205,16 @@ function showNewProductoModal() {
 
         modal.addEventListener('hidden.bs.modal', function () {
             document.getElementById("formProducto").reset();
-            $("#id_categoria, #id_unidad, #id_estado").val('').trigger('change');
+            $("#id_categoria, #id_unidad").val('').trigger('change');
             document.getElementById("id_producto").value = "";
             document.getElementById("codigo_barras").value = ""; // NUEVO: Limpia el input al cerrar modal
             document.getElementById("stock_actual").disabled = false;
-
-            const containerEstado = document.getElementById("container_estado");
-            if (containerEstado) containerEstado.classList.remove("d-none");
-            document.getElementById("id_estado").classList.add("validate");
         });
     }
     NewProductoModal.show();
 }
 
 document.getElementById("btnNewProducto").addEventListener("click", () => {
-    const containerEstado = document.getElementById("container_estado");
-    if (containerEstado) containerEstado.classList.remove("d-none");
-    document.getElementById("id_estado").classList.add("validate");
-
     showNewProductoModal();
     document.querySelector("#NewProductoModal .modal-title").innerHTML = `
         <i class="ri-add-box-fill align-middle me-1 text-primary"></i> Registrar Producto
@@ -380,10 +351,6 @@ async function editarProducto(id_producto) {
             document.getElementById("costo_actual").value = parseFloat(prod.costo_actual).toFixed(2);
             document.getElementById("stock_actual").value = parseFloat(prod.stock_actual).toFixed(2);
             document.getElementById("stock_actual").disabled = true;
-
-            const containerEstado = document.getElementById("container_estado");
-            if (containerEstado) containerEstado.classList.add("d-none");
-            document.getElementById("id_estado").classList.remove("validate");
 
             showNewProductoModal();
 

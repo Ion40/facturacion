@@ -1,4 +1,5 @@
 let modalUsuario;
+let operacionUsuario = 'create';
 const FETCH_HEADERS = {
     'X-Requested-With': 'XMLHttpRequest',
     'X-CSRF-TOKEN': csrf_token,
@@ -158,6 +159,19 @@ const initEventos = () => {
         showUsuarioModal('Crear Nuevo Usuario', 'create');
     });
 
+    // Permite crear un rol sin abandonar el formulario de usuario.
+    document.getElementById("btnNuevoRol").addEventListener('click', () => {
+        prepararRolModal();
+    });
+
+    document.getElementById("btnGuardarRol").addEventListener('click', guardarRol);
+
+    // Al cancelar/cerrar una edición, el siguiente formulario siempre inicia como creación.
+    document.getElementById("UsuarioModal").addEventListener('hidden.bs.modal', () => {
+        operacionUsuario = 'create';
+        document.getElementById("id_usuario").value = "";
+    });
+
     // Guardado y Actualización asíncrona
     document.getElementById("btnGuardarUsuario").addEventListener('click', async () => {
         const fields = document.querySelectorAll("#formUsuario .validate");
@@ -180,7 +194,7 @@ const initEventos = () => {
         // Captura de elementos opcionales y condicionales
         form_data.require_password_change = document.getElementById("require_password_change").checked ? 1 : 0;
 
-        const esEditar = id_usuario.value ? true : false;
+        const esEditar = operacionUsuario === 'edit' && Boolean(id_usuario.value);
         if (esEditar) {
             form_data.id_estado = document.getElementById("id_estado").value;
             form_data.id_usuario = id_usuario.value;
@@ -240,9 +254,94 @@ const initEventos = () => {
     });
 };
 
+function prepararRolModal() {
+    const modalElement = document.getElementById('RolModal');
+    const nombreInput = document.getElementById('nombre_rol');
+    const descripcionInput = document.getElementById('descripcion_rol');
+
+    nombreInput.value = '';
+    descripcionInput.value = '';
+    nombreInput.classList.remove('is-invalid', 'is-valid');
+    descripcionInput.classList.remove('is-invalid', 'is-valid');
+
+    // Bootstrap recomienda que los modales sean hijos directos de body.
+    // Esto evita que RolModal quede oculto detrás de UsuarioModal.
+    if (modalElement.parentElement !== document.body) {
+        document.body.appendChild(modalElement);
+    }
+
+    modalElement.addEventListener('shown.bs.modal', () => nombreInput.focus(), {once: true});
+}
+
+async function guardarRol() {
+    const nombreInput = document.getElementById('nombre_rol');
+    const descripcionInput = document.getElementById('descripcion_rol');
+    const btnGuardarRol = document.getElementById('btnGuardarRol');
+
+    if (!validateField(nombreInput)) {
+        nombreInput.focus();
+        return;
+    }
+
+    Swal.fire({
+        title: 'Procesando...',
+        showConfirmButton: false,
+        allowOutsideClick: false,
+        didOpen: () => { Swal.showLoading(); }
+    });
+    btnGuardarRol.disabled = true;
+
+    try {
+        const response = await fetch(urlGuardarRol, {
+            method: 'POST',
+            headers: FETCH_HEADERS,
+            body: JSON.stringify({
+                nombre_rol: nombreInput.value,
+                descripcion: descripcionInput.value,
+            }),
+        });
+
+        const responseText = await response.text();
+        let result;
+
+        try {
+            result = JSON.parse(responseText);
+        } catch (parseError) {
+            throw new Error(`El servidor respondió con un error HTTP ${response.status}.`);
+        }
+
+        if (!response.ok || (result.status !== 'success' && result.code !== 200)) {
+            throw new Error(result.message || 'No se pudo crear el rol.');
+        }
+
+        const rol = result.data;
+        const rolSelect = document.getElementById('id_rol');
+        const opcion = new Option(rol.nombre_rol, rol.id_rol, true, true);
+        rolSelect.add(opcion);
+        rolSelect.dispatchEvent(new Event('change', { bubbles: true }));
+
+        const modalRol = bootstrap.Modal.getInstance(document.getElementById('RolModal'));
+        if (modalRol) modalRol.hide();
+        await Swal.fire({
+            icon: 'success',
+            title: 'Rol creado',
+            text: result.message,
+        });
+    } catch (error) {
+        Swal.fire({
+            icon: 'error',
+            title: 'Error al crear el rol',
+            text: error.message,
+        });
+    } finally {
+        btnGuardarRol.disabled = false;
+    }
+}
+
 /* --- FUNCIONES CONTROLADORAS DE MODAL Y FLUJOS --- */
 
 function showUsuarioModal(modalTitle, operacion) {
+    operacionUsuario = operacion;
     document.getElementById("UsuarioModalLabel").innerText = modalTitle;
 
     let modalElement = document.getElementById("UsuarioModal");
@@ -262,6 +361,8 @@ function showUsuarioModal(modalTitle, operacion) {
     passwordInput.classList.remove("is-invalid", "is-valid");
 
     if (operacion === "create") {
+        // Evita reutilizar el ID de una edición cancelada y enviar el formulario a update.
+        document.getElementById("id_usuario").value = "";
         nombreInput.value = null;
         loginInput.value = null;
         rolSelect.value = "";

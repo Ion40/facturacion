@@ -18,13 +18,11 @@ class DatabaseSeeder extends Seeder
         // 1. Crear Estados base
         // Usamos los nombres de columna de tu migración: nombre_estado y categoria
         $estadoActivo = Estado::updateOrCreate(
-            ['nombre_estado' => 'ACTIVO'],
-            ['categoria' => 'general']
+            ['nombre_estado' => 'ACTIVO', 'categoria' => 'general']
         );
 
         Estado::updateOrCreate(
-            ['nombre_estado' => 'INACTIVO'],
-            ['categoria' => 'general']
+            ['nombre_estado' => 'INACTIVO', 'categoria' => 'general']
         );
 
         Estado::updateOrCreate(

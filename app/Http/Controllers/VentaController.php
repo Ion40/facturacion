@@ -41,7 +41,9 @@ class VentaController extends Controller
     public function obtenerListaPrecios(Request $request): JsonResponse
     {
         $buscar = $request->get('term');
-        $activo = Estado::where('nombre_estado', 'ACTIVO')->first();
+        $activo = Estado::where('nombre_estado', 'ACTIVO')
+            ->where('categoria', 'general')
+            ->first();
 
         $listas = ListaPrecio::select('id_lista as id', 'nombre_lista as text')
             ->when($buscar, function ($query, $buscar) {
@@ -64,7 +66,9 @@ class VentaController extends Controller
         }
 
         $buscar = $request->get('buscar');
-        $activo = Estado::where('nombre_estado', 'ACTIVO')->first();
+        $activo = Estado::where('nombre_estado', 'ACTIVO')
+            ->where('categoria', 'general')
+            ->first();
 
         $productos = Producto::select(
             'productos.id_producto',

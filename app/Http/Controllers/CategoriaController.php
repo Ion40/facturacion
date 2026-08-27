@@ -61,7 +61,9 @@ class CategoriaController extends Controller
 
         try {
             DB::beginTransaction();
-            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')->first();
+            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')
+                ->where('categoria', 'general')
+                ->first();
 
             // Forzamos el guardado en mayúsculas estandarizadas
             $categoria = Categoria::create([
@@ -194,7 +196,9 @@ class CategoriaController extends Controller
                 return response()->json([ 'status' => 'error', 'message' => 'Categoría no encontrada.' ], 404);
             }
 
-            $estadoInactivo = Estado::where('nombre_estado', 'INACTIVO')->first();
+            $estadoInactivo = Estado::where('nombre_estado', 'INACTIVO')
+                ->where('categoria', 'general')
+                ->first();
             if (!$estadoInactivo) {
                 throw new \Exception("El estado 'INACTIVO' no está parametrizado en la base de datos.");
             }
@@ -225,7 +229,9 @@ class CategoriaController extends Controller
                 return response()->json([ 'status' => 'error', 'message' => 'Categoría no encontrada.' ], 404);
             }
 
-            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')->first();
+            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')
+                ->where('categoria', 'general')
+                ->first();
             if (!$estadoInactivo) {
                 throw new \Exception("El estado 'INACTIVO' no está parametrizado en la base de datos.");
             }

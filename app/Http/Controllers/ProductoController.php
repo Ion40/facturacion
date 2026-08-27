@@ -16,16 +16,35 @@ class ProductoController extends Controller
 {
     public function index()
     {
-        $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')->first();
-        $categorias = Categoria::where("id_estado", $estadoInactivo->id_estado)->get();
-        $unidades = UnidadesMedida::where("id_estado", $estadoInactivo->id_estado)->get();
+        $estadoActivo = Estado::where('nombre_estado', 'ACTIVO')
+            ->where('categoria', 'general')
+            ->first();
+
+        // Las categorías y unidades creadas antes de agregar id_estado tienen
+        // ese campo en NULL y también deben seguir disponibles para productos.
+        $categorias = Categoria::when($estadoActivo, function ($query) use ($estadoActivo) {
+            $query->where(function ($query) use ($estadoActivo) {
+                $query->where('id_estado', $estadoActivo->id_estado)
+                    ->orWhereNull('id_estado');
+            });
+        })->orderBy('nombre_categoria')->get();
+
+        $unidades = UnidadesMedida::when($estadoActivo, function ($query) use ($estadoActivo) {
+            $query->where(function ($query) use ($estadoActivo) {
+                $query->where('id_estado', $estadoActivo->id_estado)
+                    ->orWhereNull('id_estado');
+            });
+        })->orderBy('descripcion')->get();
+
         return view('productos.index', compact('categorias', 'unidades'));
     }
 
     public function obtenerProductosSelect2(Request $request): JsonResponse
     {
         $buscar = $request->get('term');
-        $activo = Estado::where('nombre_estado', 'ACTIVO')->first();
+        $activo = Estado::where('nombre_estado', 'ACTIVO')
+            ->where('categoria', 'general')
+            ->first();
 
         $listas = Producto::select('id_producto as id', 'descripcion as text', 'codigo', 'id_categoria', 'id_unidad')
             // Cargamos las relaciones trayendo solo las columnas necesarias para no saturar el JSON
@@ -67,7 +86,6 @@ class ProductoController extends Controller
             $id_categoria = $request->input('id_categoria');
             $costo_actual = $request->input('costo_actual');
             $stock_actual = $request->input('stock_actual'); // Captura el stock inicial
-            $id_estado    = $request->input('id_estado');
             $codigo_barras = $request->input('codigo_barras') ? trim($request->input('codigo_barras')) : null;
 
             // 2. Si es una EDICIÓN, validamos que el código no exista en otro producto
@@ -86,8 +104,20 @@ class ProductoController extends Controller
             $maxIntentos = 3;
             $intento = 0;
 
+            // El estado inicial siempre se resuelve desde la tabla estados;
+            // nunca se acepta el id_estado enviado por el cliente.
+            $estadoActivo = Estado::where('nombre_estado', 'ACTIVO')
+                ->where('categoria', 'general')
+                ->first();
+
+            if (!$estadoActivo) {
+                throw new \Exception("El estado 'ACTIVO' no está parametrizado en la base de datos.");
+            }
+
+            $idEstadoActivo = $estadoActivo->id_estado;
+
             // 3. Ejecutar la Transacción de Base de Datos
-            $result = DB::transaction(function () use ($id_producto, $codigo, $descripcion, $id_unidad, $id_categoria, $costo_actual, $stock_actual, $id_estado,$codigo_barras, $maxIntentos, &$intento) {
+            $result = DB::transaction(function () use ($id_producto, $codigo, $descripcion, $id_unidad, $id_categoria, $costo_actual, $stock_actual, $idEstadoActivo, $codigo_barras, $maxIntentos, &$intento) {
 
                 $dataProducto = [
                     'descripcion'  => $descripcion,
@@ -111,7 +141,7 @@ class ProductoController extends Controller
 
                 } else {
                     // --- MODO CREACIÓN ---
-                    $dataProducto['id_estado'] = $id_estado;
+                    $dataProducto['id_estado'] = $idEstadoActivo;
                     $dataProducto['created_at'] = now();
                     $dataProducto['stock_actual'] = $stock_actual; // Se asigna el stock inicial de apertura
 
@@ -222,6 +252,7 @@ class ProductoController extends Controller
         try {
             // 2. Buscar el ID del estado correspondiente (ACTIVO / INACTIVO) en tu tabla de estados
             $estado = Estado::where('nombre_estado', $nuevo_estado)
+                ->where('categoria', 'general')
                 ->first();
 
             if (!$estado) {

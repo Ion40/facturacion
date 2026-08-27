@@ -251,20 +251,6 @@
                         </div>
                     </div>
 
-                    <div class="col-md-12 mt-3" id="container_estado">
-                        <div class="p-3 border border-dashed rounded bg-light-subtle">
-                            <label for="id_estado" class="form-label fw-semibold text-dark fs-12 mb-1">Estado de
-                                Disponibilidad <span class="text-danger">*</span></label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-white border-end-0 text-muted"><i
-                                        class="ri-toggle-line"></i></span>
-                                <select class="form-select border-start-0 fw-medium validate" id="id_estado"
-                                        name="id_estado" style="width: 100%;" required>
-                                    <option></option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
                 </form>
             </div>
         </div>
@@ -397,7 +383,6 @@
     @push('scripts')
         <script>
             const csrf_token = "{{ csrf_token() }}";
-            const urlEstados = "{{ route('estados.obtenerEstados') }}";
             const obtenerProductos = "{{ route('productos.obtenerProductos') }}";
             const previsualizarCodigo = "{{ route('productos.previsualizarCodigo') }}";
             const saveOrUpdateProd = "{{ route('productos.guardarProducto') }}";

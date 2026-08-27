@@ -66,7 +66,9 @@ class UnidadesMedidaController extends Controller
 
         DB::beginTransaction();
         try {
-            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')->first();
+            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')
+                ->where('categoria', 'general')
+                ->first();
 
             $unidad = UnidadesMedida::create([
                 'descripcion' => strtoupper(trim($request->input('descripcion'))), // Se estandariza a mayúsculas
@@ -130,7 +132,9 @@ class UnidadesMedidaController extends Controller
                 return response()->json([ 'status' => 'error', 'message' => 'Unidad de medida no encontrada.' ], 404);
             }
 
-            $estadoInactivo = Estado::where('nombre_estado', 'INACTIVO')->first();
+            $estadoInactivo = Estado::where('nombre_estado', 'INACTIVO')
+                ->where('categoria', 'general')
+                ->first();
             if (!$estadoInactivo) {
                 throw new \Exception("El estado 'INACTIVO' no está parametrizado en la base de datos.");
             }
@@ -161,7 +165,9 @@ class UnidadesMedidaController extends Controller
                 return response()->json([ 'status' => 'error', 'message' => 'Unidad de medida no encontrada.' ], 404);
             }
 
-            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')->first();
+            $estadoInactivo = Estado::where('nombre_estado', 'ACTIVO')
+                ->where('categoria', 'general')
+                ->first();
             if (!$estadoInactivo) {
                 throw new \Exception("El estado 'INACTIVO' no está parametrizado en la base de datos.");
             }
