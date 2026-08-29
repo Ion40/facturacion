@@ -27,7 +27,7 @@
                             </h1>
                             <p class="text-muted mb-0 fs-13">Cree, edite y controle el estado operativo de las cuentas de usuario.</p>
                         </div>
-                        <div class="flex-shrink-0">
+                        <div class="flex-shrink-0" id="accionesUsuarios">
                             <button type="button" id="btnNewUsuario" class="btn btn-soft-primary shadow-none fw-medium fs-13 px-3 py-2">
                                 <i class="ri-user-add-line align-middle fs-15 me-1"></i> Crear Usuario
                             </button>
@@ -35,20 +35,69 @@
                     </div>
                 </header>
                 <div class="card-body px-4 bg-light-subtle">
-                    <div class="table-responsive p-3 bg-white rounded border shadow-sm">
-                        <table class="table table-striped table-nowrap align-middle" id="tblUsuarios">
-                            <thead class="table-light text-muted">
-                            <tr>
-                                <th scope="col" style="width: 35%;">Nombre Completo</th>
-                                <th scope="col" style="width: 20%;">Nombre de Usuario (Login)</th>
-                                <th scope="col" style="width: 15%;">Rol Asignado</th>
-                                <th scope="col" style="width: 15%;">Estado</th>
-                                <th scope="col" style="width: 15%;" class="text-center">Opciones</th>
-                            </tr>
-                            </thead>
-                            <tbody class="list form-check-all">
-                            </tbody>
-                        </table>
+                    <ul class="nav nav-tabs nav-tabs-custom mb-4" id="usuariosTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active fw-medium" id="usuarios-tab" data-bs-toggle="tab"
+                                    data-bs-target="#usuarios-pane" type="button" role="tab"
+                                    aria-controls="usuarios-pane" aria-selected="true">
+                                <i class="ri-user-line me-1 align-middle"></i> Usuarios
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-medium" id="roles-tab" data-bs-toggle="tab"
+                                    data-bs-target="#roles-pane" type="button" role="tab"
+                                    aria-controls="roles-pane" aria-selected="false">
+                                <i class="ri-shield-user-line me-1 align-middle"></i> Roles
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="usuariosTabsContent">
+                        <div class="tab-pane fade show active" id="usuarios-pane" role="tabpanel"
+                             aria-labelledby="usuarios-tab" tabindex="0">
+                            <div class="table-responsive p-3 bg-white rounded border shadow-sm">
+                                <table class="table table-striped table-nowrap align-middle" id="tblUsuarios">
+                                    <thead class="table-light text-muted">
+                                    <tr>
+                                        <th scope="col" style="width: 35%;">Nombre Completo</th>
+                                        <th scope="col" style="width: 20%;">Nombre de Usuario (Login)</th>
+                                        <th scope="col" style="width: 15%;">Rol Asignado</th>
+                                        <th scope="col" style="width: 15%;">Estado</th>
+                                        <th scope="col" style="width: 15%;" class="text-center">Opciones</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody class="list form-check-all"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="roles-pane" role="tabpanel"
+                             aria-labelledby="roles-tab" tabindex="0">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div>
+                                    <h2 class="h6 mb-1 fw-bold text-primary">Roles del Sistema</h2>
+                                    <p class="text-muted mb-0 fs-13">Edite la información de los roles y controle su disponibilidad.</p>
+                                </div>
+                                <button type="button" id="btnNewRol" class="btn btn-soft-primary shadow-none fw-medium fs-13 px-3 py-2">
+                                    <i class="ri-shield-user-line align-middle fs-15 me-1"></i> Crear Rol
+                                </button>
+                            </div>
+
+                            <div class="table-responsive p-3 bg-white rounded border shadow-sm">
+                                <table class="table table-striped table-nowrap align-middle" id="tblRoles">
+                                    <thead class="table-light text-muted">
+                                    <tr>
+                                        <th scope="col" style="width: 25%;">Nombre del Rol</th>
+                                        <th scope="col" style="width: 35%;">Descripción</th>
+                                        <th scope="col" style="width: 15%;">Usuarios Asignados</th>
+                                        <th scope="col" style="width: 10%;">Estado</th>
+                                        <th scope="col" style="width: 15%;" class="text-center">Opciones</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody class="list form-check-all"></tbody>
+                                </table>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -201,6 +250,7 @@
 
     <x-modal id="RolModal" title="Agregar Nuevo Rol" size="md">
         <div class="row g-3" id="formRol">
+            <input type="hidden" id="id_rol_edicion">
             <div class="col-12">
                 <label for="nombre_rol" class="form-label fw-bold text-dark fs-13 mb-1">
                     Nombre del Rol <span class="text-danger">*</span>
@@ -245,7 +295,7 @@
                 </button>
                 <button type="button" class="btn btn-primary btn-label waves-effect waves-light" id="btnGuardarRol">
                     <i style="pointer-events: none;" class="ri-save-3-line label-icon align-middle fs-16 me-2"></i>
-                    Guardar Rol
+                    <span id="btnGuardarRolTexto">Guardar Rol</span>
                 </button>
             </div>
         </x-slot>
@@ -257,11 +307,15 @@
 
             // Rutas vinculadas hacia el UsersController
             const urlListarUsuarios = "{{ route('users.listar') }}";
+            const urlListarRoles = "{{ route('users.roles.listar') }}";
             const urlGuardarUsuario = "{{ route('users.store') }}";
             const urlGuardarRol = "{{ route('users.roles.store') }}";
             const urlActualizarUsuario = "{{ route('users.update') }}";
+            const urlActualizarRol = "{{ route('users.roles.update') }}";
             const urlBaja = "{{ route('users.baja', ':id') }}";
             const urlAlta = "{{ route('users.alta', ':id') }}";
+            const urlBajaRol = "{{ route('users.roles.baja', ':id') }}";
+            const urlAltaRol = "{{ route('users.roles.alta', ':id') }}";
         </script>
         <script src="{{ asset('js/custom/usuarios/index.js') }}?v={{ filemtime(public_path('js/custom/usuarios/index.js')) }}"></script>
     @endpush

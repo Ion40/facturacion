@@ -372,7 +372,7 @@ async function abrirModalDetalle(idVenta) {
 
         // 4. Configurar el set final de atributos para acciones
         btnAnular.setAttribute('data-id', venta.id_venta);
-        document.getElementById('btn_reimprimir_ticket').onclick = () => reimprimirFactura(venta.id_venta);
+        document.getElementById('btn_reimprimir_ticket').onclick = () => imprimir(venta.id_venta);
 
         // Mostrar el modal
         modalInstance.show();

@@ -407,7 +407,11 @@ class ArqueoController extends Controller
             'estado',
         ]);
 
-        $cajas = $this->cajaService->obtenerHistorialCajas($filtros);
+        $cajas = $this->cajaService
+            ->consultaHistorialCajas($filtros)
+            ->paginate(10)
+            ->withQueryString();
+
         $usuarios = User::query()
             ->whereHas('cajaSesiones')
             ->orderBy('nombre')

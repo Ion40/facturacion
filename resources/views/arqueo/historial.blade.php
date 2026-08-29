@@ -97,6 +97,11 @@
                     </tbody>
                 </table>
             </div>
+            @if($cajas->hasPages())
+                <div class="card-footer d-flex justify-content-end">
+                    {{ $cajas->onEachSide(1)->links('pagination::bootstrap-5') }}
+                </div>
+            @endif
         </div>
     </section>
 
