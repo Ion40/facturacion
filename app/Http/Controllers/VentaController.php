@@ -77,6 +77,7 @@ class VentaController extends Controller
             'productos.stock_actual',
             'productos.costo_actual',
             'productos.codigo_barras',
+            'cat.nombre_categoria as categoria',
             'pxl.margen_ganancia',
             DB::raw('ROUND(productos.costo_actual * (1 + (pxl.margen_ganancia / 100)), 2) as precio_venta')
         )
@@ -84,6 +85,7 @@ class VentaController extends Controller
                 $join->on('productos.id_producto', '=', 'pxl.id_producto')
                     ->where('pxl.id_lista', '=', $idLista);
             })
+            ->join('categorias as cat', 'productos.id_categoria', '=', 'cat.id_categoria')
             ->where('productos.id_estado', $activo->id_estado)
             ->when($buscar, function ($query, $buscar) {
                 return $query->where(function($q) use ($buscar) {
