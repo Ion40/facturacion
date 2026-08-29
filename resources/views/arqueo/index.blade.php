@@ -51,6 +51,10 @@
                                 onclick="abrirModalApertura()">
                             <i class="ri-key-2-line align-middle me-1"></i> Aperturar Caja
                         </button>
+                        <a href="{{ route('arqueo.historial') }}"
+                           class="btn btn-sm btn-soft-dark text-uppercase fw-semibold">
+                            <i class="ri-history-line align-middle me-1"></i> Historial
+                        </a>
                     </div>
                 </div>
             </div>

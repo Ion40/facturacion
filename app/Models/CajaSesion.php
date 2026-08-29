@@ -81,4 +81,12 @@ class CajaSesion extends Model
     {
         return $this->hasMany(CajaMovimiento::class, 'id_apertura', 'id_apertura');
     }
+
+    /**
+     * Snapshot inmutable generado al cerrar esta apertura.
+     */
+    public function cierre(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(CajaCierre::class, 'id_apertura', 'id_apertura');
+    }
 }

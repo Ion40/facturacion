@@ -4,6 +4,7 @@
     $empresa   = $cierreData['empresa'] ?? [];
     $caja      = $cierreData['caja'] ?? [];
     $auditoria = $cierreData['auditoria'] ?? [];
+    $desglose  = $cierreData['desglose'] ?? [];
 @endphp
 
 <div class="print-container">
@@ -89,6 +90,32 @@
                 <td class="text-right" style="border-top: 1px dashed #000; padding-top: 4px;">C${{ number_format($caja['efectivo_esperado'] ?? 0, 2) }}</td>
             </tr>
         </table>
+
+        @if(count($desglose) > 0)
+            <div class="divider"></div>
+            <div class="bold" style="margin-bottom: 4px;">DESGLOSE FÍSICO CONTADO</div>
+            <table class="totals-table">
+                @foreach($desglose as $detalle)
+                    <tr>
+                        <td style="width: 55%;">
+                            {{ $detalle['moneda'] === 'USD' ? 'US$' : 'C$' }} {{ number_format((float) $detalle['denominacion'], 2) }} × {{ $detalle['cantidad'] }}
+                        </td>
+                        <td class="text-right">C$ {{ number_format((float) $detalle['equivalente_nio'], 2) }}</td>
+                    </tr>
+                @endforeach
+            </table>
+        @endif
+
+        <table class="totals-table" style="margin-top: 5px;">
+            <tr><td class="bold">EFECTIVO CONTADO:</td><td class="text-right">C$ {{ number_format((float) ($caja['efectivo_contado'] ?? 0), 2) }}</td></tr>
+            <tr><td class="bold">DIFERENCIA:</td><td class="text-right">C$ {{ number_format((float) ($caja['diferencia'] ?? 0), 2) }}</td></tr>
+        </table>
+
+        @if(!empty($caja['observaciones']))
+            <div class="divider"></div>
+            <div class="bold">OBSERVACIONES</div>
+            <div>{{ $caja['observaciones'] }}</div>
+        @endif
 
         <div class="divider mt2 mb-2"></div>
 
