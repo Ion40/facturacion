@@ -171,34 +171,33 @@ function cargarProductosDelCatalogo(idLista, buscar = '', esEscaneo = false) {
                 let costo = parseFloat(producto.costo_actual);
                 let margen = parseFloat(producto.margen_ganancia);
                 let precioVentaCalculado = costo * (1 + (margen / 100));
-                let esBajoStock = stock <= 5;
+                let sinStock = stock <= 0;
 
+                let stockFormateado = stock % 1 === 0 ? parseInt(stock) : stock.toFixed(2);
+                let categoria = producto.categoria || 'Sin categoría';
                 let cardHtml = `
-                    <div class="col">
-                        <div class="card border border-dashed ${esBajoStock ? 'border-danger' : 'border-primary'} rounded-3 card-animate item-producto"
-                             style="cursor: pointer;"
+                    <div class="producto-item-col">
+                        <div class="item-producto" role="button" tabindex="0"
+                             aria-label="Agregar ${producto.descripcion} al detalle de la venta"
                              data-id="${producto.id_producto}" data-codigo="${producto.codigo}"
                              data-descripcion="${producto.descripcion}" data-costo="${costo}"
                              data-margen="${margen}" data-stock="${stock}">
-                            <div class="card-body p-3 d-flex flex-column justify-content-between">
-                                <div>
-                                    <div class="d-flex flex-wrap gap-1 justify-content-between align-items-center mb-2">
-                                        <span class="badge bg-light text-primary border border-primary-subtle fs-11 px-2 py-1 fw-semibold text-truncate" style="max-width: 110px;">
-                                            <i class="ri-barcode-line align-middle me-1"></i>${producto.codigo}
-                                        </span>
-                                        <span class="badge ${esBajoStock ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'} fs-11 px-2 py-1">
-                                            Stock: ${stock % 1 === 0 ? parseInt(stock) : stock.toFixed(2)}
-                                        </span>
-                                    </div>
-                                    <h6 class="fs-13 text-dark fw-bold line-clamp-2 mb-0 mt-1 style-description" title="${producto.descripcion}">
-                                        ${producto.descripcion}
-                                    </h6>
+                            <div class="producto-fila">
+                                <span class="producto-imagen-generica" aria-hidden="true">
+                                    <i class="ri-box-3-line fs-18"></i>
+                                </span>
+                                <div class="producto-info">
+                                    <span class="producto-nombre" title="${producto.descripcion}">${producto.descripcion}</span>
+                                    <span class="producto-codigo"><i class="ri-barcode-line me-1"></i>${producto.codigo}</span>
                                 </div>
-                                <div class="d-flex justify-content-between align-items-end mt-3 pt-2 border-top border-light gap-2">
-                                    <div class="text-end" style="flex-shrink: 0;">
-                                        <h5 class="text-success fw-bold fs-16 mb-0">C$${precioVentaCalculado.toFixed(2)}</h5>
-                                    </div>
-                                </div>
+                                <span class="producto-categoria" title="${categoria}">${categoria}</span>
+                                <span class="producto-precio">C$${precioVentaCalculado.toFixed(2)}</span>
+                                <span class="producto-stock ${sinStock ? 'sin-stock' : ''}" title="Stock disponible">
+                                    <span class="producto-stock-dot"></span>Stock: ${stockFormateado}
+                                </span>
+                                <button type="button" class="producto-add" tabindex="-1" aria-hidden="true">
+                                    <i class="ri-add-line"></i>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -291,6 +290,33 @@ $(document).on('click', '.btn-eliminar-item', function() {
     eliminarProductoDelCarrito($(this).data('id'));
 });
 
+$(document).on('click', '.btn-cantidad-pos', function() {
+    const id_producto = $(this).data('id');
+    const delta = parseFloat($(this).data('delta'));
+    const item = carritoVenta.find(prod => prod.id_producto === id_producto);
+
+    if (!item || isNaN(delta)) return;
+
+    const nuevaCantidad = item.cantidad + delta;
+
+    if (nuevaCantidad > item.stock_max) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Límite de Stock',
+            text: `No puedes cargar más de ${item.stock_max} unidades.`,
+            confirmButtonColor: '#3085d6'
+        });
+        return;
+    }
+
+    // El botón menos mantiene al menos una unidad; para quitar el artículo
+    // se conserva el botón de eliminar de la fila.
+    if (nuevaCantidad < 1) return;
+
+    item.cantidad = nuevaCantidad;
+    renderizarTablaFactura();
+});
+
 function eliminarProductoDelCarrito(id_producto) {
     carritoVenta = carritoVenta.filter(item => item.id_producto !== id_producto);
     renderizarTablaFactura();
@@ -325,7 +351,15 @@ function renderizarTablaFactura() {
                     <small class="text-muted" style="font-size: 10px;">Cod: ${item.codigo}</small>
                 </td>
                 <td class="text-center py-1">
-                    <input type="number" class="form-control form-control-sm text-center input-cantidad-pos mx-auto fw-bold" value="${item.cantidad}" data-id="${item.id_producto}" style="width: 55px; height: 24px; padding: 0px; font-size: 12px;">
+                    <div class="cantidad-control mx-auto" aria-label="Cantidad de ${item.descripcion}">
+                        <button type="button" class="cantidad-btn btn-cantidad-pos" data-id="${item.id_producto}" data-delta="-1" aria-label="Disminuir cantidad" ${item.cantidad <= 1 ? 'disabled' : ''}>
+                            <i class="ri-subtract-line"></i>
+                        </button>
+                        <input type="number" class="form-control form-control-sm text-center input-cantidad-pos fw-bold" value="${item.cantidad}" data-id="${item.id_producto}" min="1" max="${item.stock_max}" step="any" aria-label="Cantidad">
+                        <button type="button" class="cantidad-btn btn-cantidad-pos" data-id="${item.id_producto}" data-delta="1" aria-label="Aumentar cantidad" ${item.cantidad >= item.stock_max ? 'disabled' : ''}>
+                            <i class="ri-add-line"></i>
+                        </button>
+                    </div>
                 </td>
                 <td class="text-end py-1 pe-2">
                     <span class="fw-bold text-dark fs-12">C$${totalFila.toFixed(2)}</span>
