@@ -57,6 +57,24 @@ class UsersController extends Controller
     }
 
     /**
+     * Obtiene el listado de roles con su estado y cantidad de usuarios asignados (AJAX GET).
+     */
+    public function listarRoles()
+    {
+        try {
+            $roles = Rol::with(['estado:id_estado,nombre_estado'])
+                ->select('id_rol', 'nombre_rol', 'descripcion', 'id_estado')
+                ->withCount('usuarios')
+                ->orderBy('nombre_rol', 'asc')
+                ->get();
+
+            return $this->success($roles);
+        } catch (\Exception $e) {
+            return $this->error('Error al cargar el listado de roles: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * Registra un nuevo usuario en el sistema (POST).
      */
     public function store(Request $request)
@@ -173,6 +191,68 @@ class UsersController extends Controller
                 'status' => 'error',
                 'code' => 500,
                 'message' => 'No se pudo crear el rol: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Actualiza el nombre y la descripción de un rol existente (PUT).
+     */
+    public function updateRole(Request $request)
+    {
+        $id = $request->input('id_rol');
+        $rol = Rol::find($id);
+
+        if (!$rol) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 404,
+                'message' => 'El rol que intenta editar no existe.'
+            ], 404);
+        }
+
+        $request->merge([
+            'nombre_rol' => mb_strtoupper(trim((string) $request->input('nombre_rol')), 'UTF-8'),
+            'descripcion' => $request->filled('descripcion')
+                ? mb_strtoupper(trim((string) $request->input('descripcion')), 'UTF-8')
+                : null,
+        ]);
+
+        $validator = Validator::make($request->all(), [
+            'nombre_rol' => 'required|string|max:50|unique:roles,nombre_rol,' . $id . ',id_rol',
+            'descripcion' => 'nullable|string|max:150',
+        ], [
+            'nombre_rol.required' => 'El nombre del rol es obligatorio.',
+            'nombre_rol.unique' => 'Este nombre ya pertenece a otro rol.',
+            'nombre_rol.max' => 'El nombre del rol no puede superar los 50 caracteres.',
+            'descripcion.max' => 'La descripción no puede superar los 150 caracteres.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'validation_error',
+                'code' => 422,
+                'message' => $validator->errors()->first()
+            ], 422);
+        }
+
+        try {
+            $rol->update([
+                'nombre_rol' => $request->nombre_rol,
+                'descripcion' => $request->descripcion,
+            ]);
+
+            return response()->json([
+                'status' => 'success',
+                'code' => 200,
+                'message' => 'Rol actualizado correctamente.',
+                'data' => $rol->fresh(),
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 500,
+                'message' => 'No se pudo actualizar el rol: ' . $e->getMessage()
             ], 500);
         }
     }
@@ -353,6 +433,72 @@ class UsersController extends Controller
                 'message' => 'El usuario ha sido activado y habilitado en el sistema.'
             ], 200);
 
+        } catch (\Exception $e) {
+            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Da de baja lógica a un rol cambiándolo al estado 'INACTIVO'.
+     */
+    public function bajaRole($id)
+    {
+        try {
+            $rol = Rol::find($id);
+
+            if (!$rol) {
+                return response()->json(['status' => 'error', 'message' => 'Rol no encontrado.'], 404);
+            }
+
+            $estadoInactivo = Estado::where('nombre_estado', 'INACTIVO')
+                ->where('categoria', 'general')
+                ->first();
+
+            if (!$estadoInactivo) {
+                throw new \Exception("El estado 'INACTIVO' no está parametrizado en la base de datos.");
+            }
+
+            $rol->id_estado = $estadoInactivo->id_estado;
+            $rol->save();
+
+            return response()->json([
+                'status' => 'success',
+                'code' => 200,
+                'message' => 'El rol ha sido dado de baja correctamente.'
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Da de alta lógica a un rol cambiándolo al estado 'ACTIVO'.
+     */
+    public function altaRole($id)
+    {
+        try {
+            $rol = Rol::find($id);
+
+            if (!$rol) {
+                return response()->json(['status' => 'error', 'message' => 'Rol no encontrado.'], 404);
+            }
+
+            $estadoActivo = Estado::where('nombre_estado', 'ACTIVO')
+                ->where('categoria', 'general')
+                ->first();
+
+            if (!$estadoActivo) {
+                throw new \Exception("El estado 'ACTIVO' no está parametrizado en la base de datos.");
+            }
+
+            $rol->id_estado = $estadoActivo->id_estado;
+            $rol->save();
+
+            return response()->json([
+                'status' => 'success',
+                'code' => 200,
+                'message' => 'El rol ha sido activado correctamente.'
+            ], 200);
         } catch (\Exception $e) {
             return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
         }

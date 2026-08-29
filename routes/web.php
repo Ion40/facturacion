@@ -51,11 +51,15 @@ Route::middleware('auth')->group(function () {
         Route::get("/Profile", "userProfile")->name("users.profile");
         Route::get("/users", "index")->name("users.index")->middleware('permiso:Usuarios,ver');
         Route::get("/listar", "listar")->name("users.listar");
+        Route::get("/roles/listar", "listarRoles")->name("users.roles.listar");
         Route::post("/store", "store")->name("users.store")->middleware('permiso:Usuarios,crear');
         Route::post("/roles/store", "storeRole")->name("users.roles.store")->middleware('permiso:Usuarios,crear');
         Route::put("/update", "update")->name("users.update")->middleware('permiso:Usuarios,editar');
+        Route::put("/roles/update", "updateRole")->name("users.roles.update")->middleware('permiso:Usuarios,editar');
         Route::put("/baja/{id}", "baja")->name("users.baja")->middleware('permiso:Usuarios,anular');
         Route::put("/alta/{id}", "alta")->name("users.alta")->middleware('permiso:Usuarios,anular');
+        Route::put("/roles/baja/{id}", "bajaRole")->name("users.roles.baja")->middleware('permiso:Usuarios,anular');
+        Route::put("/roles/alta/{id}", "altaRole")->name("users.roles.alta")->middleware('permiso:Usuarios,anular');
         Route::get("/obtenerUsuariosSelect2", "obtenerUsuariosSelect2")->name("users.UsuariosSelect2");
     });
 
@@ -131,6 +135,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/arqueo/aperturar', [ArqueoController::class, 'aperturar'])->name('arqueo.aperturar')->middleware('permiso:Arqueo,crear');
         Route::post('/arqueo/cerrar', [ArqueoController::class, 'cerrar'])->name('arqueo.cerrar')->middleware('permiso:Arqueo,anular');
         Route::post('/arqueo/guardar-movimiento', [ArqueoController::class, 'guardarMovimiento'])->name('arqueo.guardarMovimiento')->middleware('permiso:Arqueo,editar');
-        Route::get('/arqueo/generar-ticket-cierre', [ArqueoController::class, 'generarTicketCierre'])->name('arqueo.ticketCierre')->middleware('permiso:Arqueo,imprimir');
+        Route::match(['get', 'post'], '/arqueo/generar-ticket-cierre', [ArqueoController::class, 'generarTicketCierre'])->name('arqueo.ticketCierre')->middleware('permiso:Arqueo,imprimir');
+        Route::get('/historial', [ArqueoController::class, 'historial'])->name('arqueo.historial')->middleware('permiso:Arqueo,ver');
+        Route::get('/historial/{id}/imprimir', [ArqueoController::class, 'imprimir'])->name('arqueo.historial.imprimir')->middleware('permiso:Arqueo,imprimir');
+        Route::get('/historial/{id}', [ArqueoController::class, 'detalle'])->name('arqueo.historial.detalle')->middleware('permiso:Arqueo,ver');
     });
 });
