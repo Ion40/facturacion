@@ -1,25 +1,242 @@
 <style>
-    /* Altura controlada y elipsis para descripciones largas */
-    .style-description {
-        height: 38px;
-        overflow: hidden;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        white-space: normal;
+    /* Catálogo POS en formato de lista compacta */
+    .producto-lista-pos {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
     }
 
-    /* Evita comportamientos extraños de encogimiento en elementos Flex internos */
-    .item-producto .card-body {
+    .producto-lista-pos > .producto-item-col {
+        width: 100%;
+        padding: 0;
+    }
+
+    .item-producto {
+        min-height: 43px;
+        margin: 0;
+        border: 1px solid #e1e5ec !important;
+        border-radius: 5px !important;
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .item-producto:hover {
+        border-color: var(--vz-primary) !important;
+        box-shadow: 0 4px 10px rgba(64, 81, 137, 0.12);
+        transform: translateY(-1px);
+    }
+
+    .producto-fila {
         min-width: 0;
+        min-height: 42px;
+        display: grid;
+        grid-template-columns: 30px minmax(0, 1fr) 88px 64px 67px 24px;
+        align-items: center;
+        column-gap: 9px;
+        padding: 5px 7px;
     }
 
-    /* Evita que los badges se monten si el código de barra es inusualmente largo */
-    .item-producto .badge {
-        max-width: 100%;
-        text-overflow: ellipsis;
+    /* Icono genérico compartido por todos los productos */
+    .producto-imagen-generica {
+        width: 30px;
+        height: 30px;
+        flex: 0 0 30px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #667085;
+        background: #eef1f5;
+        border: 1px solid #dce2ea;
+        border-radius: 3px;
+    }
+
+    .producto-info {
+        min-width: 0;
+        flex: 1 1 auto;
+        line-height: 1.1;
+    }
+
+    .producto-nombre {
+        display: block;
         overflow: hidden;
+        color: #1f2937;
+        font-size: 11px;
+        font-weight: 700;
+        text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    .producto-codigo {
+        display: block;
+        margin-top: 3px;
+        overflow: hidden;
+        color: #87909f;
+        font-size: 10px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .producto-categoria {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        min-height: 22px;
+        padding: 3px 8px;
+        color: #4659a9;
+        background: linear-gradient(180deg, #f2f5ff 0%, #e8edff 100%);
+        border: 1px solid #d5defb;
+        border-radius: 6px;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        text-align: center;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .producto-precio {
+        color: #111827;
+        font-size: 12px;
+        font-weight: 800;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .producto-stock {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 5px;
+        min-width: 0;
+        padding: 4px 7px;
+        color: #027a48;
+        background: #ecfdf3;
+        border: 1px solid #abefc6;
+        border-radius: 10px;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1.1;
+        white-space: nowrap;
+    }
+
+    .producto-stock-dot {
+        width: 5px;
+        height: 5px;
+        flex: 0 0 5px;
+        border-radius: 50%;
+        background: #12b76a;
+    }
+
+    .producto-stock.sin-stock {
+        color: #b42318;
+        background: #fef3f2;
+        border-color: #fecdca;
+    }
+
+    .producto-stock.sin-stock .producto-stock-dot {
+        background: #f04438;
+    }
+
+    .producto-add {
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        color: #ffffff;
+        background: var(--vz-primary);
+        border: 0;
+        border-radius: 5px;
+        font-size: 15px;
+        line-height: 1;
+        justify-self: end;
+    }
+
+    .item-producto:hover .producto-add {
+        background: #3146ae;
+    }
+
+    /* Control compacto de cantidad dentro del carrito */
+    .cantidad-control {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        border: 1px solid #d9dee8;
+        border-radius: 5px;
+        background: #ffffff;
+    }
+
+    .cantidad-btn {
+        width: 22px;
+        height: 25px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        color: #536079;
+        background: #f8f9fb;
+        border: 0;
+        font-size: 14px;
+        line-height: 1;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .cantidad-btn:hover:not(:disabled) {
+        color: var(--vz-primary);
+        background: #eef1ff;
+    }
+
+    .cantidad-btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.4;
+    }
+
+    .input-cantidad-pos {
+        width: 38px !important;
+        height: 25px !important;
+        padding: 0 2px !important;
+        border: 0 !important;
+        border-right: 1px solid #e5e7eb !important;
+        border-left: 1px solid #e5e7eb !important;
+        border-radius: 0 !important;
+        color: #1f2937;
+        font-size: 11px !important;
+        box-shadow: none !important;
+    }
+
+    .input-cantidad-pos:focus {
+        border-color: #c7d2fe !important;
+        box-shadow: inset 0 0 0 1px #c7d2fe !important;
+    }
+
+    @media (max-width: 575.98px) {
+        .producto-fila {
+            grid-template-columns: 30px minmax(0, 1fr) 56px 60px 24px;
+            column-gap: 6px;
+            padding-left: 6px;
+            padding-right: 6px;
+        }
+
+        .producto-categoria {
+            display: none;
+        }
+
+        .producto-precio {
+            grid-column: 3;
+        }
+
+        .producto-stock {
+            grid-column: 4;
+        }
+
+        .producto-add {
+            grid-column: 5;
+        }
     }
 
     /* MEJORA DE VISIBILIDAD PARA ENFOQUES DE CAJERO */
@@ -163,7 +380,7 @@
                         </div>
 
                         <div class="flex-grow-1 overflow-y-auto px-1" id="contenedor_catalogo_pos">
-                            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-2" id="grid_productos_pos">
+                            <div class="producto-lista-pos" id="grid_productos_pos">
                                 @if(!isset($lista_defecto))
                                     <div class="col-12 w-100" id="alert_lista_requerida">
                                         <div class="alert alert-warning alert-additional border-warning border-dashed fade show mt-2 p-3" role="alert">
@@ -336,6 +553,6 @@
             const procesarVenta = "{{ route('ventas.procesarVenta') }}";
             const previsualizarTicket = "{{ route('ventas.previsualizarTicket', ':id') }}";
         </script>
-        <script src="{{ asset('js/custom/venta/index.js') }}"></script>
+        <script src="{{ asset('js/custom/venta/index.js') }}?v={{ filemtime(public_path('js/custom/venta/index.js')) }}"></script>
     @endpush
 </x-app-layout>
