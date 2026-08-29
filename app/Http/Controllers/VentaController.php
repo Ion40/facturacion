@@ -358,6 +358,21 @@ class VentaController extends Controller
         try {
             $venta = Venta::with(['detalles.producto', 'pagos', 'estado'])->findOrFail($id);
 
+            // La caja se consulta por la apertura asociada, no por fecha ni
+            // por la primera sesión activa disponible. El bloqueo evita que
+            // una anulación y un cierre concurrentes pasen ambos la validación.
+            $cajaAsociada = $venta->id_apertura
+                ? CajaSesion::query()->lockForUpdate()->find($venta->id_apertura)
+                : null;
+
+            if ($cajaAsociada && ($cajaAsociada->fecha_cierre !== null || $cajaAsociada->estado?->nombre_estado === 'CERRADA')) {
+                DB::rollBack();
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'No es posible anular esta operación porque la caja asociada ya fue cerrada.'
+                ], 422);
+            }
+
             if ($venta->estado && $venta->estado->nombre_estado === 'ANULADA') {
                 return $this->error("Esta factura ya se encuentra anulada");
             }
@@ -386,10 +401,6 @@ class VentaController extends Controller
             }
 
             // 2. Revertir los canales de dinero basándonos en la tabla venta_pagos
-            $cajaAsociada = CajaSesion::where('id_apertura', $venta->id_apertura)
-                ->whereHas('estado', function($q) { $q->where('nombre_estado', 'ACTIVA'); })
-                ->first();
-
             if ($cajaAsociada) {
                 foreach ($venta->pagos as $pago) {
                     if ($pago->tipo_pago === 'EFECTIVO_COR' || $pago->tipo_pago === 'EFECTIVO_USD') {

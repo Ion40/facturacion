@@ -10,6 +10,9 @@ let cacheCajaTeorica = {
     compras_bolsillo: 0.00,
     ventas_transferencia: 0.00,
     id_caja_sesion: null,
+    tipo_caja: null,
+    fecha_apertura: null,
+    puede_gestionar: false,
     estado: 'CERRADA'
 };
 
@@ -103,6 +106,9 @@ function verificarEstadoCajaAlInicio() {
                     compras_bolsillo: parseFloat(data.compras_bolsillo || 0),
                     ventas_transferencia: parseFloat(data.ventas_transferencia || 0),
                     id_caja_sesion: data.id_caja_sesion,
+                    tipo_caja: data.tipo_caja || 'ACTUAL',
+                    fecha_apertura: data.fecha_apertura || null,
+                    puede_gestionar: data.puede_gestionar !== false,
                     estado: 'ABIERTA'
                 };
                 inyectarDatosTeoricosPantalla();
@@ -146,23 +152,35 @@ function inyectarDatosTeoricosPantalla() {
     }
 
     // 4. Control de alertas y estados visuales
+    const esAtrasada = cacheCajaTeorica.tipo_caja === 'ATRASADA';
+    const puedeGestionar = cacheCajaTeorica.puede_gestionar;
     const alertBox = document.getElementById('alert_estado_caja');
-    alertBox.className = "alert alert-success border border-dashed border-success d-flex align-items-center p-3 rounded-2 mb-3";
-    document.getElementById('badge_estado_texto').className = "badge bg-success-subtle text-success badge-border text-uppercase ms-1 fs-10";
-    document.getElementById('badge_estado_texto').innerText = "Caja Abierta y Operativa";
+    const badgeEstado = document.getElementById('badge_estado_texto');
+    const infoEstado = document.getElementById('Sesion_caja_info');
+
+    alertBox.className = esAtrasada
+        ? "alert alert-warning border border-dashed border-warning d-flex align-items-center p-3 rounded-2 mb-3"
+        : "alert alert-success border border-dashed border-success d-flex align-items-center p-3 rounded-2 mb-3";
+    badgeEstado.className = esAtrasada
+        ? "badge bg-warning-subtle text-warning badge-border text-uppercase ms-1 fs-10"
+        : "badge bg-success-subtle text-success badge-border text-uppercase ms-1 fs-10";
+    badgeEstado.innerText = esAtrasada ? "Caja pendiente de cierre" : "Caja Abierta y Operativa";
+    infoEstado.innerText = esAtrasada
+        ? `Aperturada el ${cacheCajaTeorica.fecha_apertura || 'una fecha anterior'}. Puede arquearse, previsualizarse y cerrarse.`
+        : (puedeGestionar ? 'Aperturada hoy y disponible para operar.' : 'Aperturada hoy. Solo el propietario o un administrador puede cerrarla.');
 
     document.getElementById('btn_accion_rapida').style.display = 'none';
-    document.getElementById('btn_procesar_cierre').classList.remove('disabled');
-    document.getElementById('btn_previsualizar_cierre').classList.remove('disabled');
+    document.getElementById('btn_procesar_cierre').classList.toggle('disabled', !puedeGestionar);
+    document.getElementById('btn_previsualizar_cierre').classList.toggle('disabled', !puedeGestionar);
 
     // Desbloqueo de interactividad en la tabla de desglose
-    document.querySelectorAll('.input-cantidad-dinero').forEach(input => input.disabled = false);
-    document.getElementById('tasa_cambio_usd').disabled = false;
-    document.getElementById('observaciones_cierre').disabled = false;
+    document.querySelectorAll('.input-cantidad-dinero').forEach(input => input.disabled = !puedeGestionar);
+    document.getElementById('tasa_cambio_usd').disabled = !puedeGestionar;
+    document.getElementById('observaciones_cierre').disabled = !puedeGestionar;
 
     // Visibilidad del contenedor de movimientos manuales
     const cardMovimientos = document.getElementById('card_movimientos_caja');
-    if (cardMovimientos) cardMovimientos.style.display = 'block';
+    if (cardMovimientos) cardMovimientos.style.display = (!esAtrasada && puedeGestionar) ? 'block' : 'none';
 
     calcularArqueoFisico();
 }
@@ -300,17 +318,8 @@ function calcularArqueoFisico() {
     }
 }
 
-function procesarCierreCaja() {
+function obtenerDesgloseMonetario() {
     const desgloseMonetario = [];
-    const inputTasaCambio = document.getElementById('tasa_cambio_usd');
-    const tasaCambioUsd = parseFloat(inputTasaCambio.value);
-
-    if (!Number.isFinite(tasaCambioUsd) || tasaCambioUsd <= 0) {
-        Swal.fire('Atención', 'Ingrese una tasa de cambio USD válida mayor que cero.', 'warning');
-        inputTasaCambio.focus();
-        return;
-    }
-
     const mapearFilas = (selector) => {
         document.querySelectorAll(selector).forEach(fila => {
             const denominacion = parseFloat(fila.getAttribute('data-denominacion'));
@@ -326,6 +335,25 @@ function procesarCierreCaja() {
 
     mapearFilas('#tabla_desglose_efectivo tbody tr');
     mapearFilas('#tabla_desglose_dolares tbody tr');
+
+    return desgloseMonetario;
+}
+
+function procesarCierreCaja() {
+    if (!cacheCajaTeorica.puede_gestionar) {
+        Swal.fire('Acceso restringido', 'No tienes autorización para cerrar esta caja.', 'warning');
+        return;
+    }
+
+    const desgloseMonetario = obtenerDesgloseMonetario();
+    const inputTasaCambio = document.getElementById('tasa_cambio_usd');
+    const tasaCambioUsd = parseFloat(inputTasaCambio.value);
+
+    if (!Number.isFinite(tasaCambioUsd) || tasaCambioUsd <= 0) {
+        Swal.fire('Atención', 'Ingrese una tasa de cambio USD válida mayor que cero.', 'warning');
+        inputTasaCambio.focus();
+        return;
+    }
 
     const totalFisico = parseFloat(document.getElementById('label_total_efectivo_conteo').innerText.replace('C$ ', '').replace(/,/g, ''));
     const observaciones = document.getElementById('observaciones_cierre').value.trim();
@@ -435,6 +463,11 @@ function limpiarFormularioArqueo() {
 }
 
 function previsualizarCierreCaja() {
+    if (!cacheCajaTeorica.puede_gestionar) {
+        Swal.fire('Acceso restringido', 'No tienes autorización para consultar esta caja.', 'warning');
+        return;
+    }
+
     const inputTasaCambio = document.getElementById('tasa_cambio_usd');
     const tasaCambioUsd = parseFloat(inputTasaCambio.value);
 
@@ -451,8 +484,16 @@ function previsualizarCierreCaja() {
         didOpen: () => { Swal.showLoading(); }
     });
 
+    const parametros = new URLSearchParams({
+        id_caja_sesion: cacheCajaTeorica.id_caja_sesion,
+        tasa_cambio_usd: tasaCambioUsd,
+        total_fisico: document.getElementById('label_total_efectivo_conteo').innerText.replace('C$ ', '').replace(/,/g, ''),
+        observaciones: document.getElementById('observaciones_cierre').value.trim(),
+        desglose: JSON.stringify(obtenerDesgloseMonetario())
+    });
+
     $.ajax({
-        url: `${urlTicketCierre}?tasa_cambio_usd=${encodeURIComponent(tasaCambioUsd)}`,
+        url: `${urlTicketCierre}?${parametros.toString()}`,
         method: 'GET',
         success: function(response) {
             Swal.close();
