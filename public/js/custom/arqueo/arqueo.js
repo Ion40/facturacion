@@ -157,6 +157,7 @@ function inyectarDatosTeoricosPantalla() {
 
     // Desbloqueo de interactividad en la tabla de desglose
     document.querySelectorAll('.input-cantidad-dinero').forEach(input => input.disabled = false);
+    document.getElementById('tasa_cambio_usd').disabled = false;
     document.getElementById('observaciones_cierre').disabled = false;
 
     // Visibilidad del contenedor de movimientos manuales
@@ -168,6 +169,7 @@ function inyectarDatosTeoricosPantalla() {
 
 function ajustarInterfazCajaCerrada() {
     document.querySelectorAll('.input-cantidad-dinero').forEach(input => input.disabled = true);
+    document.getElementById('tasa_cambio_usd').disabled = true;
     document.getElementById('observaciones_cierre').disabled = true;
     document.getElementById('btn_procesar_cierre').classList.add('disabled');
     document.getElementById('btn_previsualizar_cierre').classList.add('disabled');
@@ -218,7 +220,9 @@ function ejecutarAperturaCaja() {
 
 function calcularArqueoFisico() {
     let totalEfectivoContado = 0;
-    const tasaCambio = typeof TASA_CAMBIO_USD !== 'undefined' ? TASA_CAMBIO_USD : 36.60;
+    const inputTasaCambio = document.getElementById('tasa_cambio_usd');
+    const tasaCambio = parseFloat(inputTasaCambio?.value);
+    const tasaCambioValida = Number.isFinite(tasaCambio) && tasaCambio > 0;
 
     // 1. Procesar filas de la tabla de Córdobas (NIO)
     const filasNIO = document.querySelectorAll('#tabla_desglose_efectivo tbody tr');
@@ -250,7 +254,7 @@ function calcularArqueoFisico() {
         if (cantidad < 0) cantidad = 0;
 
         const subtotalUSD = cantidad * denominacion;
-        const subtotalNIO = subtotalUSD * tasaCambio;
+        const subtotalNIO = subtotalUSD * (tasaCambioValida ? tasaCambio : 0);
         totalEfectivoContado += subtotalNIO;
 
         if (labelSubtotal) {
@@ -261,6 +265,12 @@ function calcularArqueoFisico() {
 
     // 3. Renderizar el Neto Unificado General
     document.getElementById('label_total_efectivo_conteo').innerText = `C$ ${totalEfectivoContado.toFixed(2)}`;
+    const infoConversionUsd = document.getElementById('info_conversion_usd');
+    if (infoConversionUsd) {
+        infoConversionUsd.innerText = tasaCambioValida
+            ? `Incluye Dólares cambiados a C$ ${inputTasaCambio.value}`
+            : 'Ingrese una tasa de cambio USD válida';
+    }
 
     // 4. Lógica de balance y cálculo de diferencias teóricas
     if (cacheCajaTeorica.estado === 'ABIERTA') {
@@ -292,6 +302,14 @@ function calcularArqueoFisico() {
 
 function procesarCierreCaja() {
     const desgloseMonetario = [];
+    const inputTasaCambio = document.getElementById('tasa_cambio_usd');
+    const tasaCambioUsd = parseFloat(inputTasaCambio.value);
+
+    if (!Number.isFinite(tasaCambioUsd) || tasaCambioUsd <= 0) {
+        Swal.fire('Atención', 'Ingrese una tasa de cambio USD válida mayor que cero.', 'warning');
+        inputTasaCambio.focus();
+        return;
+    }
 
     const mapearFilas = (selector) => {
         document.querySelectorAll(selector).forEach(fila => {
@@ -333,6 +351,7 @@ function procesarCierreCaja() {
                 body: JSON.stringify({
                     id_caja_sesion: cacheCajaTeorica.id_caja_sesion,
                     total_fisico: totalFisico,
+                    tasa_cambio_usd: tasaCambioUsd,
                     observaciones: observaciones,
                     desglose: desgloseMonetario
                 })
@@ -416,6 +435,15 @@ function limpiarFormularioArqueo() {
 }
 
 function previsualizarCierreCaja() {
+    const inputTasaCambio = document.getElementById('tasa_cambio_usd');
+    const tasaCambioUsd = parseFloat(inputTasaCambio.value);
+
+    if (!Number.isFinite(tasaCambioUsd) || tasaCambioUsd <= 0) {
+        Swal.fire('Atención', 'Ingrese una tasa de cambio USD válida mayor que cero.', 'warning');
+        inputTasaCambio.focus();
+        return;
+    }
+
     Swal.fire({
         title: 'Generando Previsualización...',
         text: 'Consolidando balances y auditoría.',
@@ -424,7 +452,7 @@ function previsualizarCierreCaja() {
     });
 
     $.ajax({
-        url: urlTicketCierre,
+        url: `${urlTicketCierre}?tasa_cambio_usd=${encodeURIComponent(tasaCambioUsd)}`,
         method: 'GET',
         success: function(response) {
             Swal.close();

@@ -109,6 +109,25 @@
                         </ul>
                     </div>
 
+                    <div class="px-3 pt-3 pb-2 border-bottom border-bottom-dashed">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-sm-6 col-lg-5">
+                                <label for="tasa_cambio_usd" class="form-label fs-11 text-uppercase fw-medium text-muted mb-1">
+                                    Tasa de cambio USD
+                                </label>
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-light">C$</span>
+                                    <input type="number" step="0.001" min="0.001" id="tasa_cambio_usd"
+                                           name="tasa_cambio_usd"
+                                           class="form-control text-end fw-semibold"
+                                           value="{{ number_format($tasaCambioUsdPredeterminada, 2, '.', '') }}"
+                                           required oninput="calcularArqueoFisico()">
+                                    <span class="input-group-text bg-light">por USD</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="card-body p-0 tab-content">
                         <!-- PESTAÑA 1: CÓRDOBAS (NIO) -->
                         <div class="tab-pane active" id="tab_nio" role="tabpanel">
@@ -246,7 +265,7 @@
                     <div class="p-3 bg-light border-top border-top-dashed d-flex align-items-center justify-content-between">
                         <div>
                             <span class="text-muted fs-11 text-uppercase fw-semibold d-block">Total Efectivo Neto Contado (Unificado):</span>
-                            <small class="text-muted fs-10 text-uppercase" id="info_conversion_usd">Incluye Dólares cambiados a C$ 36.60</small>
+                            <small class="text-muted fs-10 text-uppercase" id="info_conversion_usd">Incluye Dólares cambiados a C$ {{ number_format($tasaCambioUsdPredeterminada, 2, '.', '') }}</small>
                         </div>
                         <span class="fw-bold fs-15 text-primary" id="label_total_efectivo_conteo">C$ 0.00</span>
                     </div>
@@ -488,8 +507,6 @@
             const urlTicketCierre = "{{ route('arqueo.ticketCierre') }}";
             const previsualizarFinDia = "{{ route('ventas.previsualizarFinDia')  }}";
 
-            // Constante Global de conversión compartida con tu arqueo.js
-            const TASA_CAMBIO_USD = 36.60;
         </script>
         <script src="{{ asset('js/custom/arqueo/arqueo.js') }}"></script>
     @endpush

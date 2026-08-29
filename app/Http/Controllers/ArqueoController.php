@@ -18,8 +18,8 @@ class ArqueoController extends Controller
 {
     protected $cajaService;
 
-    // Definimos la tasa de cambio alineada con tu vista y JS
-    const TASA_CAMBIO_USD = 36.60;
+    // Únicamente inicializa el campo de tasa en la vista; los cálculos usan la tasa recibida.
+    private const TASA_CAMBIO_USD_POR_DEFECTO = 36.60;
 
     public function __construct(CajaService $cajaService)
     {
@@ -31,7 +31,9 @@ class ArqueoController extends Controller
      */
     public function index()
     {
-        return view('arqueo.index');
+        return view('arqueo.index', [
+            'tasaCambioUsdPredeterminada' => self::TASA_CAMBIO_USD_POR_DEFECTO,
+        ]);
     }
 
     /**
@@ -180,6 +182,7 @@ class ArqueoController extends Controller
         $request->validate([
             'id_caja_sesion'       => 'required|exists:caja_sesiones,id_apertura',
             'total_fisico'         => 'required|numeric|min:0',
+            'tasa_cambio_usd'      => 'required|numeric|gt:0',
             'observaciones'        => 'nullable|string',
             'desglose'             => 'required|array',
             'desglose.*.denominacion' => 'required|numeric',
@@ -214,13 +217,22 @@ class ArqueoController extends Controller
         // =========================================================================
 
         try {
-            $diferencia = $request->total_fisico - $caja->total_teorico_esperado;
+            $tasaCambioUsd = (float) $request->input('tasa_cambio_usd');
+            $totalFisicoCalculado = collect($request->input('desglose'))->sum(function (array $item) use ($tasaCambioUsd) {
+                $subtotal = (float) $item['denominacion'] * (int) $item['cantidad'];
+
+                return $item['moneda'] === 'USD'
+                    ? $subtotal * $tasaCambioUsd
+                    : $subtotal;
+            });
+            $totalFisicoCalculado = round($totalFisicoCalculado, 2);
+            $diferencia = $totalFisicoCalculado - $caja->total_teorico_esperado;
             $estadoCerrada = Estado::where("nombre_estado", "CERRADA")->first();
 
-            DB::transaction(function () use ($request, $caja, $diferencia, $estadoCerrada) {
+            DB::transaction(function () use ($request, $caja, $diferencia, $estadoCerrada, $totalFisicoCalculado) {
                 $caja->update([
                     'fecha_cierre'           => Carbon::now(),
-                    'total_efectivo_contado' => $request->total_fisico,
+                    'total_efectivo_contado' => $totalFisicoCalculado,
                     'diferencia_final'       => $diferencia,
                     'observaciones_cierre'   => $request->observaciones ? strtoupper($request->observaciones) : null,
                     'id_estado'              => $estadoCerrada->id_estado,
@@ -243,8 +255,14 @@ class ArqueoController extends Controller
     /**
      * Generar Ticket de Previsualización (Auditoría Integral Bancaria y de Bolsillo)
      */
-    public function generarTicketCierre()
+    public function generarTicketCierre(Request $request)
     {
+        $request->validate([
+            'tasa_cambio_usd' => 'required|numeric|gt:0',
+        ]);
+
+        $tasaCambioUsd = (float) $request->input('tasa_cambio_usd');
+
         try {
             $caja = $this->cajaService->obtenerCajaActivaHoy();
 
@@ -304,7 +322,7 @@ class ArqueoController extends Controller
                     'efectivo_esperado' => (float) $caja->total_teorico_esperado,
                     'ventas_tarjeta'    => (float) $caja->informativo_tarjetas,
                     'total_neto_dia'    => (float) ($caja->total_ventas_efectivo + $caja->informativo_tarjetas),
-                    'tasa_cambio_aplicada' => self::TASA_CAMBIO_USD,
+                    'tasa_cambio_aplicada' => $tasaCambioUsd,
 
                     // Propiedades para renderizar en los flujos informativos
                     'compras_tarjeta'   => (float) $comprasTarjeta,
