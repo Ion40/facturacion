@@ -1,5 +1,6 @@
 let modalUsuario;
 let operacionUsuario = 'create';
+let tablaRolesInicializada = false;
 const FETCH_HEADERS = {
     'X-Requested-With': 'XMLHttpRequest',
     'X-CSRF-TOKEN': csrf_token,
@@ -99,6 +100,105 @@ const initDataTable = () => {
     });
 };
 
+const initRolesDataTable = () => {
+    if ($.fn.DataTable.isDataTable('#tblRoles')) {
+        $('#tblRoles').DataTable().destroy();
+    }
+
+    $('#tblRoles').DataTable({
+        processing: true,
+        scrollCollapse: true,
+        serverSide: false,
+        paging: true,
+        order: [[0, 'asc']],
+        ajax: async function (data, callback) {
+            try {
+                const response = await fetch(urlListarRoles, {
+                    method: 'GET',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const jsonResponse = await response.json();
+                const registros = jsonResponse.body || [];
+
+                callback({
+                    draw: data.draw,
+                    recordsTotal: registros.length,
+                    recordsFiltered: registros.length,
+                    data: registros,
+                });
+            } catch (error) {
+                console.error('Error cargando roles:', error);
+                callback({
+                    draw: data.draw,
+                    recordsTotal: 0,
+                    recordsFiltered: 0,
+                    data: [],
+                });
+            }
+        },
+        columns: [
+            {
+                data: 'nombre_rol',
+                name: 'nombre_rol',
+                className: 'align-middle fw-bold text-body fs-14',
+                render: function (data) {
+                    return escapeHtml(data || '—');
+                }
+            },
+            {
+                data: 'descripcion',
+                name: 'descripcion',
+                className: 'align-middle text-muted fs-13',
+                render: function (data) {
+                    return data ? escapeHtml(data) : '<span class="text-light-emphasis">Sin descripción</span>';
+                }
+            },
+            {
+                data: 'usuarios_count',
+                name: 'usuarios_count',
+                className: 'align-middle text-center',
+                render: function (data) {
+                    const cantidad = Number(data || 0);
+                    return `<span class="badge bg-light text-body border">${cantidad}</span>`;
+                }
+            },
+            {
+                data: 'estado',
+                name: 'estado.nombre_estado',
+                className: 'align-middle text-center',
+                render: function (data, type, row) {
+                    const nombreEstado = row.estado ? row.estado.nombre_estado : 'ACTIVO';
+                    return renderEstado(nombreEstado);
+                }
+            },
+            {
+                data: null,
+                name: 'acciones',
+                className: 'align-middle text-center',
+                orderable: false,
+                searchable: false,
+                render: function (data, type, row) {
+                    return renderAccionesRol(row);
+                }
+            }
+        ],
+        language: language_datatable,
+        searching: true
+    });
+
+    tablaRolesInicializada = true;
+};
+
+const recargarTablaRoles = () => {
+    if (tablaRolesInicializada && $.fn.DataTable.isDataTable('#tblRoles')) {
+        $('#tblRoles').DataTable().ajax.reload(null, false);
+    }
+};
+
 /* --- RENDERS --- */
 
 const renderEstado = (nombreEstado) => {
@@ -114,6 +214,13 @@ const renderEstado = (nombreEstado) => {
         </span>`;
     }
 };
+
+const escapeHtml = (value) => String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
 
 const renderAcciones = (row) => {
     const idUsuario = row.id_usuario;
@@ -151,6 +258,41 @@ const renderAcciones = (row) => {
     </div>`;
 };
 
+const renderAccionesRol = (row) => {
+    const idRol = row.id_rol;
+    const nombreEstado = row.estado ? row.estado.nombre_estado : 'ACTIVO';
+    const estaInactivo = nombreEstado.toUpperCase() === 'INACTIVO';
+    const nombreEscapado = encodeURIComponent(row.nombre_rol || '');
+    const descripcionEscapada = encodeURIComponent(row.descripcion || '');
+
+    return `
+    <div class="dropdown d-inline-block text-center w-100">
+        <button class="btn btn-soft-secondary btn-sm dropdown-toggle d-inline-flex align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="ri-settings-3-line me-1 fs-14"></i> Opciones
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow border-0 list-unstyled mb-0" style="min-width: 160px;">
+            <li>
+                <a class="dropdown-item d-flex align-items-center py-2 fs-13" href="javascript:void(0);"
+                   onclick="editarRol(${idRol}, '${nombreEscapado}', '${descripcionEscapada}')">
+                    <i class="ri-edit-circle-line me-2 text-primary fs-16 align-middle"></i> Editar Rol
+                </a>
+            </li>
+            <li><hr class="dropdown-divider border-light my-1"></li>
+            <li>
+                ${estaInactivo ? `
+                    <a class="dropdown-item d-flex align-items-center py-2 fs-13 text-success" href="javascript:void(0);" onclick="cambiarEstadoRol(${idRol}, 'alta')">
+                        <i class="ri-checkbox-circle-line me-2 fs-16 align-middle"></i> Dar de Alta
+                    </a>
+                ` : `
+                    <a class="dropdown-item d-flex align-items-center py-2 fs-13 text-danger" href="javascript:void(0);" onclick="cambiarEstadoRol(${idRol}, 'baja')">
+                        <i class="ri-delete-bin-line me-2 fs-16 align-middle"></i> Dar de Baja
+                    </a>
+                `}
+            </li>
+        </ul>
+    </div>`;
+};
+
 /* --- CONTROL DE INICIALIZACIÓN DE EVENTOS --- */
 
 const initEventos = () => {
@@ -164,7 +306,31 @@ const initEventos = () => {
         prepararRolModal();
     });
 
+    document.getElementById("btnNewRol").addEventListener('click', () => {
+        prepararRolModal();
+        mostrarRolModal();
+    });
+
     document.getElementById("btnGuardarRol").addEventListener('click', guardarRol);
+
+    document.getElementById('roles-tab').addEventListener('shown.bs.tab', () => {
+        document.getElementById('accionesUsuarios').classList.add('d-none');
+        if (!tablaRolesInicializada) {
+            initRolesDataTable();
+        } else {
+            $('#tblRoles').DataTable().columns.adjust();
+        }
+    });
+
+    document.getElementById('usuarios-tab').addEventListener('shown.bs.tab', () => {
+        document.getElementById('accionesUsuarios').classList.remove('d-none');
+    });
+
+    document.getElementById("RolModal").addEventListener('hidden.bs.modal', () => {
+        document.getElementById('id_rol_edicion').value = '';
+        document.getElementById('RolModalLabel').innerText = 'Agregar Nuevo Rol';
+        document.getElementById('btnGuardarRolTexto').innerText = 'Guardar Rol';
+    });
 
     // Al cancelar/cerrar una edición, el siguiente formulario siempre inicia como creación.
     document.getElementById("UsuarioModal").addEventListener('hidden.bs.modal', () => {
@@ -259,6 +425,9 @@ function prepararRolModal() {
     const nombreInput = document.getElementById('nombre_rol');
     const descripcionInput = document.getElementById('descripcion_rol');
 
+    document.getElementById('id_rol_edicion').value = '';
+    document.getElementById('RolModalLabel').innerText = 'Agregar Nuevo Rol';
+    document.getElementById('btnGuardarRolTexto').innerText = 'Guardar Rol';
     nombreInput.value = '';
     descripcionInput.value = '';
     nombreInput.classList.remove('is-invalid', 'is-valid');
@@ -273,10 +442,40 @@ function prepararRolModal() {
     modalElement.addEventListener('shown.bs.modal', () => nombreInput.focus(), {once: true});
 }
 
+function mostrarRolModal() {
+    const modalElement = document.getElementById('RolModal');
+    let modalRol = bootstrap.Modal.getInstance(modalElement);
+
+    if (!modalRol) {
+        modalRol = new bootstrap.Modal(modalElement);
+    }
+
+    modalRol.show();
+}
+
+function editarRol(idRol, nombreEscapado, descripcionEscapada) {
+    document.getElementById('id_rol_edicion').value = idRol;
+    document.getElementById('nombre_rol').value = decodeURIComponent(nombreEscapado);
+    document.getElementById('descripcion_rol').value = decodeURIComponent(descripcionEscapada);
+    document.getElementById('nombre_rol').classList.remove('is-invalid', 'is-valid');
+    document.getElementById('descripcion_rol').classList.remove('is-invalid', 'is-valid');
+    document.getElementById('RolModalLabel').innerText = 'Editar Rol';
+    document.getElementById('btnGuardarRolTexto').innerText = 'Actualizar Rol';
+
+    const modalElement = document.getElementById('RolModal');
+    if (modalElement.parentElement !== document.body) {
+        document.body.appendChild(modalElement);
+    }
+
+    mostrarRolModal();
+}
+
 async function guardarRol() {
     const nombreInput = document.getElementById('nombre_rol');
     const descripcionInput = document.getElementById('descripcion_rol');
     const btnGuardarRol = document.getElementById('btnGuardarRol');
+    const idRol = document.getElementById('id_rol_edicion').value;
+    const esEditar = Boolean(idRol);
 
     if (!validateField(nombreInput)) {
         nombreInput.focus();
@@ -292,10 +491,11 @@ async function guardarRol() {
     btnGuardarRol.disabled = true;
 
     try {
-        const response = await fetch(urlGuardarRol, {
-            method: 'POST',
+        const response = await fetch(esEditar ? urlActualizarRol : urlGuardarRol, {
+            method: esEditar ? 'PUT' : 'POST',
             headers: FETCH_HEADERS,
             body: JSON.stringify({
+                ...(esEditar ? {id_rol: idRol} : {}),
                 nombre_rol: nombreInput.value,
                 descripcion: descripcionInput.value,
             }),
@@ -311,22 +511,31 @@ async function guardarRol() {
         }
 
         if (!response.ok || (result.status !== 'success' && result.code !== 200)) {
-            throw new Error(result.message || 'No se pudo crear el rol.');
+            throw new Error(result.message || (esEditar ? 'No se pudo actualizar el rol.' : 'No se pudo crear el rol.'));
         }
 
         const rol = result.data;
         const rolSelect = document.getElementById('id_rol');
-        const opcion = new Option(rol.nombre_rol, rol.id_rol, true, true);
-        rolSelect.add(opcion);
-        rolSelect.dispatchEvent(new Event('change', { bubbles: true }));
+
+        if (esEditar) {
+            const opcionExistente = rolSelect.querySelector(`option[value="${rol.id_rol}"]`);
+            if (opcionExistente) {
+                opcionExistente.textContent = rol.nombre_rol;
+            }
+        } else {
+            const opcion = new Option(rol.nombre_rol, rol.id_rol, true, true);
+            rolSelect.add(opcion);
+            rolSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        }
 
         const modalRol = bootstrap.Modal.getInstance(document.getElementById('RolModal'));
         if (modalRol) modalRol.hide();
         await Swal.fire({
             icon: 'success',
-            title: 'Rol creado',
+            title: esEditar ? 'Rol actualizado' : 'Rol creado',
             text: result.message,
         });
+        recargarTablaRoles();
     } catch (error) {
         Swal.fire({
             icon: 'error',
@@ -335,6 +544,62 @@ async function guardarRol() {
         });
     } finally {
         btnGuardarRol.disabled = false;
+    }
+}
+
+async function cambiarEstadoRol(idRol, tipo) {
+    const esBaja = tipo === 'baja';
+    const titulo = esBaja ? '¿Dar de baja el rol?' : '¿Dar de alta el rol?';
+    const texto = esBaja
+        ? 'El rol quedará inactivo y no estará disponible para asignarlo a nuevos usuarios.'
+        : 'El rol volverá a estar disponible para asignarlo a usuarios.';
+    const urlDestino = esBaja ? urlBajaRol.replace(':id', idRol) : urlAltaRol.replace(':id', idRol);
+
+    const confirmacion = await Swal.fire({
+        title: titulo,
+        text: texto,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: esBaja ? '#f06548' : '#0ab39c',
+        cancelButtonColor: '#212529',
+        confirmButtonText: esBaja ? 'Sí, dar de baja' : 'Sí, dar de alta',
+        cancelButtonText: 'Cancelar'
+    });
+
+    if (!confirmacion.isConfirmed) {
+        return;
+    }
+
+    Swal.fire({
+        title: 'Procesando...',
+        showConfirmButton: false,
+        allowOutsideClick: false,
+        didOpen: () => { Swal.showLoading(); }
+    });
+
+    try {
+        const response = await fetch(urlDestino, {
+            method: 'PUT',
+            headers: FETCH_HEADERS
+        });
+        const result = await response.json();
+
+        if (result.status !== 'success' && result.code !== 200) {
+            throw new Error(result.message || 'No se pudo cambiar el estado del rol.');
+        }
+
+        await Swal.fire({
+            icon: 'success',
+            title: 'Estatus actualizado',
+            text: result.message
+        });
+        recargarTablaRoles();
+    } catch (error) {
+        Swal.fire({
+            icon: 'error',
+            title: 'No se pudo completar',
+            text: error.message
+        });
     }
 }
 

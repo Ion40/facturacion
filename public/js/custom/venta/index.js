@@ -506,6 +506,9 @@ async function procesarCobroPOS() {
     let nio = parseFloat(document.getElementById('monto_nio').value) || 0;
     let usd = parseFloat(document.getElementById('monto_usd').value) || 0;
     let card = parseFloat(document.getElementById('monto_card').value) || 0;
+    const totalVentaNIO = parseFloat($('#lbl_subtotal').text().replace(/[^0-9.-]/g, '')) || 0;
+    const totalRecibidoNIO = nio + (usd * tasaActivaVenta) + card;
+    const cambioEntregar = Math.max(0, totalRecibidoNIO - totalVentaNIO);
 
     // Desglose de abonos utilizando la tasa activa dinámica
     const abonosPayload = [];
@@ -553,11 +556,30 @@ async function procesarCobroPOS() {
             throw new Error(resultado.message || 'Error en el servidor.');
         }
 
+        const noFactura = resultado.body?.data?.no_factura || '';
+        const detalleCambio = cambioEntregar > 0.01
+            ? `
+                <div class="mt-3 p-3 rounded-3 border border-info-subtle bg-info-subtle">
+                    <div class="text-info fw-bold text-uppercase fs-11 mb-1">Cambio a entregar</div>
+                    <div class="text-info fw-black" style="font-size: 2rem; line-height: 1;">C$ ${cambioEntregar.toFixed(2)}</div>
+                </div>`
+            : `
+                <div class="mt-3 p-3 rounded-3 border border-success-subtle bg-success-subtle text-success fw-semibold">
+                    Pago exacto. No hay cambio que entregar.
+                </div>`;
+
         Swal.fire({
             icon: 'success',
             title: '¡Venta Procesada!',
-            text: `La factura ${resultado.body?.data?.no_factura || ''} ha sido registrada con éxito.`,
-            confirmButtonColor: '#0ab39c'
+            html: `
+                <div>La factura <strong>${noFactura}</strong> ha sido registrada con éxito.</div>
+                ${detalleCambio}
+            `,
+            confirmButtonColor: '#0ab39c',
+            confirmButtonText: 'Cerrar',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showCloseButton: false
         });
 
         limpiarInterfazPOS();

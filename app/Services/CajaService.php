@@ -98,12 +98,12 @@ class CajaService
      * Obtiene el historial de cajas cerradas con filtros disponibles para
      * auditoría. Sucursal y terminal no existen en la estructura actual.
      */
-    public function obtenerHistorialCajas(array $filtros = []): \Illuminate\Support\Collection
+    public function consultaHistorialCajas(array $filtros = []): Builder
     {
         $idEstadoCerrada = $this->obtenerIdEstado('CERRADA');
 
         return CajaSesion::query()
-            ->with(['usuario', 'estado', 'cierre'])
+            ->with(['usuario', 'estado', 'cierre.usuarioCierre'])
             ->where('id_estado', $idEstadoCerrada)
             ->whereNotNull('fecha_cierre')
             ->when(array_key_exists('estado', $filtros) && $filtros['estado'] !== '', function (Builder $query) use ($filtros) {
@@ -124,8 +124,15 @@ class CajaService
             ->when(!empty($filtros['id_usuario']), function (Builder $query) use ($filtros) {
                 $query->where('id_usuario', $filtros['id_usuario']);
             })
-            ->orderByDesc('fecha_cierre')
-            ->get();
+            ->orderByDesc('fecha_cierre');
+    }
+
+    /**
+     * Obtiene todos los cierres históricos para usos que no requieren paginación.
+     */
+    public function obtenerHistorialCajas(array $filtros = []): \Illuminate\Support\Collection
+    {
+        return $this->consultaHistorialCajas($filtros)->get();
     }
 
     /**
