@@ -450,6 +450,20 @@ class UsersController extends Controller
                 return response()->json(['status' => 'error', 'message' => 'Rol no encontrado.'], 404);
             }
 
+            // Un rol en uso no puede darse de baja. La relación se valida en el
+            // servidor para que la regla también aplique a solicitudes directas
+            // o cuando la información de la tabla esté desactualizada.
+            $cantidadUsuariosAsignados = $rol->usuarios()->count();
+            if ($cantidadUsuariosAsignados > 0) {
+                $textoUsuarios = $cantidadUsuariosAsignados === 1 ? 'usuario asignado' : 'usuarios asignados';
+
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 409,
+                    'message' => "No se puede dar de baja el rol \"{$rol->nombre_rol}\" porque tiene {$cantidadUsuariosAsignados} {$textoUsuarios}. Reasigne los usuarios a otro rol e inténtelo de nuevo."
+                ], 409);
+            }
+
             $estadoInactivo = Estado::where('nombre_estado', 'INACTIVO')
                 ->where('categoria', 'general')
                 ->first();

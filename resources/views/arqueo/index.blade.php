@@ -2,6 +2,32 @@
     <x-page-title title="Control de Caja" breadcrumb="Caja"
                   breadcrumb_action="Arqueo y Cierre de Caja Diaria"/>
 
+    <style>
+        /* La tabla de córdobas tiene diez denominaciones; debe crecer para no ocultar la última fila. */
+        .arqueo-desglose-wrapper {
+            height: auto;
+            min-height: 0;
+            max-height: none;
+            overflow-x: auto !important;
+            overflow-y: visible !important;
+        }
+
+        .arqueo-desglose-table {
+            width: 100%;
+            min-width: 470px;
+        }
+
+        .arqueo-desglose-table th,
+        .arqueo-desglose-table td {
+            vertical-align: middle;
+        }
+
+        .arqueo-desglose-table .input-cantidad-dinero {
+            width: 100%;
+            min-width: 72px;
+        }
+    </style>
+
     <section class="container-fluid">
         @if(session('error'))
             <div class="row mb-3 mt-2">
@@ -135,8 +161,8 @@
                     <div class="card-body p-0 tab-content">
                         <!-- PESTAÑA 1: CÓRDOBAS (NIO) -->
                         <div class="tab-pane active" id="tab_nio" role="tabpanel">
-                            <div class="table-responsive style-scroll" style="max-height: 465px; min-height: 465px;">
-                                <table class="table table-striped table-centered align-middle table-nowrap mb-0" id="tabla_desglose_efectivo">
+                            <div class="table-responsive style-scroll arqueo-desglose-wrapper">
+                                <table class="table table-striped table-centered align-middle table-nowrap mb-0 arqueo-desglose-table" id="tabla_desglose_efectivo">
                                     <thead class="table-light fs-11 text-uppercase text-muted">
                                     <tr>
                                         <th scope="col" class="text-center" style="width: 15%;">Denominación</th>
@@ -213,8 +239,8 @@
 
                         <!-- PESTAÑA 2: DÓLARES (USD) -->
                         <div class="tab-pane" id="tab_usd" role="tabpanel">
-                            <div class="table-responsive style-scroll" style="max-height: 465px; min-height: 465px;">
-                                <table class="table table-striped table-centered align-middle table-nowrap mb-0" id="tabla_desglose_dolares">
+                            <div class="table-responsive style-scroll arqueo-desglose-wrapper">
+                                <table class="table table-striped table-centered align-middle table-nowrap mb-0 arqueo-desglose-table" id="tabla_desglose_dolares">
                                     <thead class="table-light fs-11 text-uppercase text-success bg-success-subtle">
                                     <tr>
                                         <th scope="col" class="text-center" style="width: 15%;">Denominación</th>

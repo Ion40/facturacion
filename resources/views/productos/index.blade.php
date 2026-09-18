@@ -2,6 +2,149 @@
     <x-page-title title="Catálogo de Productos" breadcrumb="Inventario"
                   breadcrumb_action="Productos"/>
 
+    <style>
+        /* Estilo exclusivo para los selectores del modal Registrar Producto. */
+        #NewProductoModal .producto-select-field .form-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .75rem;
+            letter-spacing: .01em;
+        }
+
+        #NewProductoModal .producto-select-label-content {
+            display: inline-flex;
+            align-items: center;
+            gap: .45rem;
+        }
+
+        #NewProductoModal .producto-select-label-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.65rem;
+            height: 1.65rem;
+            border-radius: .45rem;
+            font-size: .9rem;
+        }
+
+        #NewProductoModal .producto-select-control {
+            position: relative;
+        }
+
+        #NewProductoModal .producto-select-control .select2-container {
+            width: 100% !important;
+        }
+
+        #NewProductoModal .producto-select-control .select2-selection--single {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            height: 44px;
+            padding: 0 42px 0 14px;
+            border: 1px solid var(--vz-input-border-custom, #dbe0f0);
+            border-radius: .5rem;
+            background: #fff;
+            box-shadow: 0 1px 2px rgba(56, 65, 74, .06);
+            transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+        }
+
+        #NewProductoModal .producto-select-control .select2-selection--single:hover {
+            border-color: rgba(64, 81, 137, .45);
+            background-color: #fcfcff;
+        }
+
+        #NewProductoModal .producto-select-control .select2-container--open .select2-selection--single,
+        #NewProductoModal .producto-select-control .select2-selection--single:focus {
+            border-color: var(--vz-primary, #405189);
+            box-shadow: 0 0 0 .2rem rgba(64, 81, 137, .12);
+            outline: 0;
+        }
+
+        #NewProductoModal .producto-select-control .select2-selection__rendered {
+            width: 100%;
+            padding: 0 !important;
+            overflow: hidden;
+            color: var(--vz-body-color, #212529);
+            font-size: .8125rem;
+            line-height: 1.5 !important;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        #NewProductoModal .producto-select-control .select2-selection__placeholder {
+            color: #98a1b2;
+        }
+
+        #NewProductoModal .producto-select-control .select2-selection__arrow {
+            top: 0 !important;
+            right: 0 !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px !important;
+            height: 100% !important;
+        }
+
+        #NewProductoModal .producto-select-control .select2-selection__arrow b {
+            position: static;
+            margin-top: 4px;
+            border-width: 5px 5px 0;
+            border-color: #7b8497 transparent transparent;
+        }
+
+        #NewProductoModal .producto-select-control .select2-container--open .select2-selection__arrow b {
+            margin-top: -4px;
+            border-width: 0 5px 5px;
+            border-color: transparent transparent var(--vz-primary, #405189);
+        }
+
+        #NewProductoModal .select2-dropdown {
+            margin-top: .25rem;
+            overflow: hidden;
+            border: 1px solid #dbe0f0;
+            border-radius: .5rem;
+            box-shadow: 0 .5rem 1.25rem rgba(30, 32, 37, .14);
+        }
+
+        #NewProductoModal .select2-search--dropdown {
+            padding: .6rem;
+            border-bottom: 1px solid #eef0f6;
+        }
+
+        #NewProductoModal .select2-search--dropdown .select2-search__field {
+            min-height: 36px;
+            padding: .45rem .7rem;
+            border: 1px solid #dbe0f0;
+            border-radius: .4rem;
+        }
+
+        #NewProductoModal .select2-results__option {
+            padding: .55rem .75rem;
+            font-size: .8125rem;
+        }
+
+        #NewProductoModal .select2-container--default .select2-results__option--highlighted[aria-selected] {
+            background: var(--vz-primary, #405189);
+        }
+
+        #NewProductoModal .select2-container--default .select2-results__option[aria-selected=true] {
+            background: #eef1fb;
+            color: var(--vz-primary, #405189);
+            font-weight: 600;
+        }
+
+        #NewProductoModal .producto-select-control .select2-selection.is-invalid {
+            border-color: var(--vz-danger, #f06548);
+        }
+
+        @media (max-width: 575.98px) {
+            #NewProductoModal .producto-select-control .select2-selection--single {
+                height: 42px;
+            }
+        }
+    </style>
+
     <section>
         <div class="col-12 col-xxl-12">
             <!-- Alerta Informativa Estilo Velzon -->
@@ -180,14 +323,18 @@
                     </div>
 
                     <div class="col-md-6">
-                        <div class="mb-1">
-                            <label for="id_categoria" class="form-label fw-semibold text-dark fs-12 mb-1">Categoría del
-                                Alimento <span class="text-danger">*</span></label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0 text-muted"><i
-                                        class="ri-folder-open-line"></i></span>
-                                <select class="form-select border-start-0 fw-medium validate" id="id_categoria"
-                                        name="id_categoria" required>
+                        <div class="mb-1 producto-select-field">
+                            <label for="id_categoria" class="form-label fw-semibold text-dark fs-12 mb-1">
+                                <span class="producto-select-label-content">
+                                    <span class="producto-select-label-icon bg-primary-subtle text-primary">
+                                        <i class="ri-folder-open-line"></i>
+                                    </span>
+                                    <span>Categoría del Alimento</span>
+                                </span>
+                                <span class="text-danger">*</span>
+                            </label>
+                            <div class="producto-select-control">
+                                <select class="form-select fw-medium validate" id="id_categoria" name="id_categoria" required>
                                     <option value="" disabled selected>Seleccione una categoría...</option>
                                     @foreach($categorias as $cat)
                                         <option value="{{ $cat->id_categoria }}">{{ $cat->nombre_categoria }}</option>
@@ -198,14 +345,18 @@
                     </div>
 
                     <div class="col-md-6">
-                        <div class="mb-1">
-                            <label for="id_unidad" class="form-label fw-semibold text-dark fs-12 mb-1">Unidad de Medida
-                                <span class="text-danger">*</span></label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0 text-muted"><i
-                                        class="ri-scales-3-line"></i></span>
-                                <select class="form-select border-start-0 fw-medium validate" id="id_unidad"
-                                        name="id_unidad" required>
+                        <div class="mb-1 producto-select-field">
+                            <label for="id_unidad" class="form-label fw-semibold text-dark fs-12 mb-1">
+                                <span class="producto-select-label-content">
+                                    <span class="producto-select-label-icon bg-info-subtle text-info">
+                                        <i class="ri-scales-3-line"></i>
+                                    </span>
+                                    <span>Unidad de Medida</span>
+                                </span>
+                                <span class="text-danger">*</span>
+                            </label>
+                            <div class="producto-select-control">
+                                <select class="form-select fw-medium validate" id="id_unidad" name="id_unidad" required>
                                     <option value="" disabled selected>Seleccione unidad...</option>
                                     @foreach($unidades as $un)
                                         <option value="{{ $un->id_unidad }}">{{ $un->descripcion }}</option>
