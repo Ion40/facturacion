@@ -262,6 +262,8 @@ const renderAccionesRol = (row) => {
     const idRol = row.id_rol;
     const nombreEstado = row.estado ? row.estado.nombre_estado : 'ACTIVO';
     const estaInactivo = nombreEstado.toUpperCase() === 'INACTIVO';
+    const cantidadUsuarios = Number(row.usuarios_count || 0);
+    const rolEnUso = !estaInactivo && cantidadUsuarios > 0;
     const nombreEscapado = encodeURIComponent(row.nombre_rol || '');
     const descripcionEscapada = encodeURIComponent(row.descripcion || '');
 
@@ -283,6 +285,12 @@ const renderAccionesRol = (row) => {
                     <a class="dropdown-item d-flex align-items-center py-2 fs-13 text-success" href="javascript:void(0);" onclick="cambiarEstadoRol(${idRol}, 'alta')">
                         <i class="ri-checkbox-circle-line me-2 fs-16 align-middle"></i> Dar de Alta
                     </a>
+                ` : rolEnUso ? `
+                    <span class="dropdown-item d-flex align-items-center py-2 fs-13 text-muted disabled"
+                          title="Este rol tiene ${cantidadUsuarios} usuario${cantidadUsuarios === 1 ? '' : 's'} asignado${cantidadUsuarios === 1 ? '' : 's'}">
+                        <i class="ri-lock-line me-2 fs-16 align-middle"></i>
+                        No disponible (${cantidadUsuarios} usuario${cantidadUsuarios === 1 ? '' : 's'})
+                    </span>
                 ` : `
                     <a class="dropdown-item d-flex align-items-center py-2 fs-13 text-danger" href="javascript:void(0);" onclick="cambiarEstadoRol(${idRol}, 'baja')">
                         <i class="ri-delete-bin-line me-2 fs-16 align-middle"></i> Dar de Baja

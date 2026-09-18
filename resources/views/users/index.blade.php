@@ -76,7 +76,7 @@
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <div>
                                     <h2 class="h6 mb-1 fw-bold text-primary">Roles del Sistema</h2>
-                                    <p class="text-muted mb-0 fs-13">Edite la información de los roles y controle su disponibilidad.</p>
+                                    <p class="text-muted mb-0 fs-13">Edite la información de los roles y controle su disponibilidad. Los roles con usuarios asignados no pueden darse de baja.</p>
                                 </div>
                                 <button type="button" id="btnNewRol" class="btn btn-soft-primary shadow-none fw-medium fs-13 px-3 py-2">
                                     <i class="ri-shield-user-line align-middle fs-15 me-1"></i> Crear Rol
