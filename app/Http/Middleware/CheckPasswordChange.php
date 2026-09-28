@@ -18,6 +18,10 @@ class CheckPasswordChange
      */
     public function handle(Request $request, Closure $next): Response
     {
+        if (str_starts_with(trim($request->path(), '/'), 'backups/operaciones/')) {
+            return $next($request);
+        }
+
         if (Auth::check()) {
             $user = Auth::user();
 

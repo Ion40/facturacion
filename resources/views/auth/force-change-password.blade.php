@@ -1,11 +1,14 @@
 <!doctype html>
 <html lang="es" data-layout="vertical" data-topbar="light" data-sidebar="dark" data-sidebar-size="lg"
-      data-sidebar-image="none" data-preloader="disable">
+      data-sidebar-image="none" data-preloader="disable" data-bs-theme="light" data-layout-width="fluid"
+      data-layout-position="fixed" data-layout-style="default" data-sidebar-visibility="show">
 <head>
 
     <meta charset="utf-8" />
     <title>Actualizar Contraseña | {{ config("app.name", "Sistema de Facturación") }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script src="{{asset('/js/theme-persistence.js')}}"></script>
 
     <link rel="shortcut icon" href="{{asset('/images/logos/log_empresa.png') }}">
 
@@ -14,6 +17,7 @@
     <link href="{{asset('/css/icons.min.css')}}" rel="stylesheet" type="text/css" />
     <link href="{{asset('/css/app.min.css')}}" rel="stylesheet" type="text/css" />
     <link href="{{asset('/css/custom.min.css')}}" rel="stylesheet" type="text/css" />
+    <link href="{{asset('/css/dark-mode.css')}}" rel="stylesheet" type="text/css" />
 
     <style>
         /* Mejoras visuales personalizadas unificadas con el Login */

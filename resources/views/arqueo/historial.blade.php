@@ -180,6 +180,8 @@
                     return;
                 }
 
+                const tema = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light';
+                const fondo = tema === 'dark' ? '#1a1d21' : '#fff';
                 const copia = formato.cloneNode(true);
                 const estilos = Array.from(copia.querySelectorAll('style'))
                     .map(style => style.textContent)
@@ -188,13 +190,17 @@
 
                 ventana.document.open();
                 ventana.document.write(`<!doctype html>
-                    <html lang="es">
+                    <html lang="es" data-bs-theme="${tema}">
                         <head>
                             <meta charset="utf-8">
                             <title>Impresión de cierre</title>
-                            <style>${estilos}</style>
+                            <style>
+                                html[data-bs-theme="dark"] body { color: #fff; color-scheme: dark; }
+                                html[data-bs-theme="light"] body { color: #000; color-scheme: light; }
+                                ${estilos}
+                            </style>
                         </head>
-                        <body style="margin:0; background:#fff;">${copia.outerHTML}</body>
+                        <body style="margin:0; background:${fondo};">${copia.outerHTML}</body>
                     </html>`);
 
                 ventana.addEventListener('load', () => {

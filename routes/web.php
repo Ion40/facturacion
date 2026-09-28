@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ArqueoController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\CompraController;
 use App\Http\Controllers\ConfiguracionController;
@@ -24,6 +25,13 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
 });
 
+// Estado firmado de operaciones largas. No depende de la conexión a la base
+// activa para que el progreso siga disponible durante una restauración.
+Route::get('/backups/operaciones/{operation}/estado', [BackupController::class, 'estado'])
+    ->where('operation', '[a-fA-F0-9-]{36}')
+    ->name('backups.operaciones.estado')
+    ->middleware('signed');
+
 
 // Rutas protegidas
 Route::middleware('auth')->group(function () {
@@ -41,6 +49,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/solicitar-cambio-precio', [FacturacionController::class, 'solicitarCambioPrecio'])->name('solicitarCambioPrecio');
+
+    Route::prefix('backups')->controller(BackupController::class)->group(function () {
+        Route::get('/', 'index')->name('backups.index')->middleware('permiso:Backups,ver');
+        Route::post('/generar', 'generar')->name('backups.generar')->middleware('permiso:Backups,crear');
+        Route::post('/generar-logico', 'generarLogico')->name('backups.generar-logico')->middleware('permiso:Backups,crear');
+        Route::post('/restaurar', 'restaurar')->name('backups.restaurar')->middleware('permiso:Backups,anular');
+        Route::get('/descargar/{filename}', 'descargar')->name('backups.descargar')->middleware('permiso:Backups,imprimir');
+    });
 
     Route::prefix('configuracion')->controller(ConfiguracionController::class)->group(function () {
         Route::get('/', 'index')->name('configuracion');

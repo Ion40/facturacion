@@ -9,6 +9,18 @@
 
 <div class="print-container">
     <style>
+        .print-container {
+            --print-ink: #000;
+            --print-border: #000;
+            color: var(--print-ink);
+        }
+
+        html[data-bs-theme="dark"] .print-container {
+            --print-ink: #fff;
+            --print-border: #fff;
+            color: var(--print-ink);
+        }
+
         .cierre-wrapper {
             width: 76mm;
             margin: 0 auto;
@@ -16,13 +28,13 @@
             font-family: 'Courier New', Courier, monospace;
             font-size: 9pt;
             line-height: 1.3;
-            color: #000;
+            color: var(--print-ink);
         }
         .text-center { text-align: center; }
         .text-right { text-align: right; }
         .text-left { text-align: left; }
         .bold { font-weight: bold; }
-        .divider { border-top: 1px dashed #000; margin: 6px 0; }
+        .divider { border-top: 1px dashed var(--print-border); margin: 6px 0; }
 
         .totals-table { width: 100%; border-collapse: collapse; }
         .totals-table td { padding: 2px 0; font-size: 8.5pt; }
@@ -86,8 +98,8 @@
                 <td class="text-right">C$number_format($caja['egresos_manuales'] ?? 0, 2) }}</td>
             </tr>-->
             <tr class="bold" style="font-size: 9.5pt;">
-                <td style="border-top: 1px dashed #000; padding-top: 4px;">(=) EFECTIVO ESPERADO:</td>
-                <td class="text-right" style="border-top: 1px dashed #000; padding-top: 4px;">C${{ number_format($caja['efectivo_esperado'] ?? 0, 2) }}</td>
+                <td style="border-top: 1px dashed var(--print-border); padding-top: 4px;">(=) EFECTIVO ESPERADO:</td>
+                <td class="text-right" style="border-top: 1px dashed var(--print-border); padding-top: 4px;">C${{ number_format($caja['efectivo_esperado'] ?? 0, 2) }}</td>
             </tr>
         </table>
 
@@ -134,8 +146,8 @@
                 <td class="text-right bold text-info">C$ number_format($caja['compras_bolsillo'] ?? 0, 2) }}</td>
             </tr>-->
             <tr class="bold">
-                <td style="border-top: 1px solid #000; padding-top: 2px;">TOTAL NETO VENDIDO EFFECT+CARD:</td>
-                <td class="text-right" style="border-top: 1px solid #000; padding-top: 2px;">C${{ number_format($caja['total_neto_dia'] ?? 0, 2) }}</td>
+                <td style="border-top: 1px solid var(--print-border); padding-top: 2px;">TOTAL NETO VENDIDO EFFECT+CARD:</td>
+                <td class="text-right" style="border-top: 1px solid var(--print-border); padding-top: 2px;">C${{ number_format($caja['total_neto_dia'] ?? 0, 2) }}</td>
             </tr>
         </table>
 
@@ -163,10 +175,10 @@
             <table style="width: 100%; border-collapse: collapse;">
                 <tr>
                     <td class="text-center" style="width: 50%; font-size: 8pt;">
-                        <span style="border-top: 1px solid #000; padding-top: 3px; display: inline-block; width: 85%;">Firma Cajero</span>
+                        <span style="border-top: 1px solid var(--print-border); padding-top: 3px; display: inline-block; width: 85%;">Firma Cajero</span>
                     </td>
                     <td class="text-center" style="width: 50%; font-size: 8pt;">
-                        <span style="border-top: 1px solid #000; padding-top: 3px; display: inline-block; width: 85%;">Firma Supervisor</span>
+                        <span style="border-top: 1px solid var(--print-border); padding-top: 3px; display: inline-block; width: 85%;">Firma Supervisor</span>
                     </td>
                 </tr>
             </table>

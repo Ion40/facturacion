@@ -109,6 +109,10 @@ return [
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
+            // Evita reutilizar una conexión ODBC antigua después de una restauración
+            // que renombra la base de datos activa.
+            'pooling' => filter_var(env('DB_POOLING', 'false'), FILTER_VALIDATE_BOOLEAN),
+            'multiple_active_result_sets' => false,
             // 'encrypt' => env('DB_ENCRYPT', 'yes'),
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
         ],

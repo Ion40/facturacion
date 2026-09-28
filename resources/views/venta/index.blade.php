@@ -265,6 +265,16 @@
         box-shadow: 0 3px 10px rgba(10, 179, 156, 0.25) !important;
     }
 
+    html[data-bs-theme="dark"] .input-busqueda-pos,
+    html[data-bs-theme="dark"] .input-cliente-pos {
+        background-color: #262a2f !important;
+        color: #e9ecef !important;
+    }
+
+    html[data-bs-theme="dark"] .input-busqueda-pos:focus {
+        background-color: #262a2f !important;
+    }
+
     /* Resaltado extra a los iconos e identificadores laterales */
     .addon-busqueda {
         border: 2px solid var(--vz-primary) !important;

@@ -79,7 +79,7 @@ class VentaController extends Controller
             'productos.codigo_barras',
             'cat.nombre_categoria as categoria',
             'pxl.margen_ganancia',
-            DB::raw('ROUND(productos.costo_actual * (1 + (pxl.margen_ganancia / 100)), 2) as precio_venta')
+            DB::raw('ROUND(productos.costo_actual / NULLIF(1 - (pxl.margen_ganancia / 100.0), 0), 2) as precio_venta')
         )
             ->join('precios_por_lista as pxl', function($join) use ($idLista) {
                 $join->on('productos.id_producto', '=', 'pxl.id_producto')
@@ -113,7 +113,6 @@ class VentaController extends Controller
             'productos'                  => 'required|array|min:1',
             'productos.*.id_producto'    => 'required|integer',
             'productos.*.cantidad'       => 'required|numeric|gt:0',
-            'productos.*.precio'         => 'required|numeric|gte:0',
             'abonos_desglose'            => 'required|array|min:1',
             'abonos_desglose.*.tipo'     => 'required|string|in:EFECTIVO_COR,EFECTIVO_USD,TARJETA',
             'abonos_desglose.*.monto_original' => 'required|numeric|gte:0',
@@ -133,10 +132,31 @@ class VentaController extends Controller
             $abonosDesglose = $request->input('abonos_desglose');
             $tasaActivaVenta = floatval($request->input('tasa_cambio')); // <-- CAPTURA DE TASA DINÁMICA DEL FRONTEND
             $totalVenta = 0;
+            $idsProductos = array_unique(array_column($productosCarrito, 'id_producto'));
+            $preciosLista = DB::table('productos as p')
+                ->join('precios_por_lista as pxl', 'p.id_producto', '=', 'pxl.id_producto')
+                ->where('pxl.id_lista', $request->input('id_lista_aplicada'))
+                ->whereIn('p.id_producto', $idsProductos)
+                ->select('p.id_producto', 'p.costo_actual', 'pxl.margen_ganancia')
+                ->get()
+                ->keyBy('id_producto');
+            $preciosAplicados = [];
 
-            // Calcular el total real en el backend para evitar alteraciones del frontend
+            // Calcular el precio real en el backend usando el margen sobre el precio final.
             foreach ($productosCarrito as $item) {
-                $totalVenta += $item['cantidad'] * $item['precio'];
+                $configuracionPrecio = $preciosLista->get($item['id_producto']);
+                if (!$configuracionPrecio) {
+                    throw new Exception("El producto con ID {$item['id_producto']} no pertenece a la lista de precios seleccionada.");
+                }
+
+                $divisorMargen = 1 - ((float) $configuracionPrecio->margen_ganancia / 100);
+                if ($divisorMargen <= 0) {
+                    throw new Exception("El margen configurado para el producto con ID {$item['id_producto']} debe ser menor al 100%.");
+                }
+
+                $precioAplicado = round((float) $configuracionPrecio->costo_actual / $divisorMargen, 2);
+                $preciosAplicados[$item['id_producto']] = $precioAplicado;
+                $totalVenta += $item['cantidad'] * $precioAplicado;
             }
 
             // Generar el consecutivo de factura de forma interna
@@ -179,7 +199,7 @@ class VentaController extends Controller
                     'id_venta'        => $venta->id_venta,
                     'id_producto'     => $item['id_producto'],
                     'cantidad'        => $item['cantidad'],
-                    'precio_aplicado' => $item['precio'],
+                    'precio_aplicado' => $preciosAplicados[$item['id_producto']],
                 ]);
 
                 // Registrar el movimiento de Kardex / Inventario como SALIDA

@@ -70,10 +70,15 @@ function renderizarCatalogoDisponibles(filtroTexto = "") {
 
     // Filtrar localmente si el usuario escribe en el buscador
     const query = filtroTexto.toLowerCase().trim();
-    const productosFiltrados = productosCatalogoLocal.filter(p =>
-        p.codigo.toLowerCase().includes(query) ||
-        p.descripcion.toLowerCase().includes(query)
-    );
+    const productosFiltrados = productosCatalogoLocal.filter(p => {
+        const codigo = String(p.codigo || '').toLowerCase();
+        const codigoBarras = String(p.codigo_barras || '').toLowerCase();
+        const descripcion = String(p.descripcion || '').toLowerCase();
+
+        return codigo.includes(query) ||
+            codigoBarras.includes(query) ||
+            descripcion.includes(query);
+    });
 
     if (productosFiltrados.length === 0) {
         contenedor.innerHTML = `
@@ -141,6 +146,7 @@ function renderizarProductosAsignados() {
                     <div class="input-group input-group-sm mx-auto shadow-sm" style="max-width: 120px;">
                         <input type="number" step="0.01" min="0" class="form-control text-center fw-bold fs-13 border-primary-subtle"
                                value="${prod.margen_ganancia}"
+                               max="99.99"
                                oninput="actualizarMargenMemoria(${prod.id_producto}, this.value)"
                                placeholder="0.00">
                         <span class="input-group-text bg-primary-subtle text-primary border-primary-subtle fw-semibold">%</span>
@@ -235,6 +241,20 @@ async function guardarConfiguracionMargenes() {
         id_producto: parseInt(producto.id_producto),
         margen: parseFloat(producto.margen_ganancia || 0)
     }));
+
+    const margenInvalido = articulosPayload.some(articulo =>
+        !Number.isFinite(articulo.margen) || articulo.margen < 0 || articulo.margen >= 100
+    );
+    if (margenInvalido) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Margen no válido',
+            text: 'El margen debe estar entre 0% y 99.99% para calcular el precio de venta.',
+            confirmButtonClass: 'btn btn-primary w-xs mt-2',
+            buttonsStyling: false
+        });
+        return;
+    }
 
     // 3. Confirmación visual estética antes de impactar la Base de Datos
     const confirmacion = await Swal.fire({

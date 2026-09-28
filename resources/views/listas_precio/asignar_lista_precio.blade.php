@@ -73,7 +73,7 @@
                         <!-- Buscador Interno Premium con Icono Integrado -->
                         <div class="search-box position-relative mb-3">
                             <input type="text" id="searchCatalogo" class="form-control bg-light border-light py-2 ps-5 fs-13 rounded-2"
-                                   placeholder="Filtrar por código o descripción...">
+                                   placeholder="Filtrar por código, barras o descripción...">
                             <i class="ri-search-line search-icon text-muted position-absolute start-0 top-50 translate-middle-y ms-3 fs-14"></i>
                         </div>
 
