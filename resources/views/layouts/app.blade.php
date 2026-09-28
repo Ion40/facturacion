@@ -10,6 +10,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}"/>
     <title>{{ config('app.name', 'Laravel') }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script src="{{asset("/js/theme-persistence.js")}}"></script>
+
     <!-- App favicon -->
     <link rel="shortcut icon" href="{{asset('/images/logos/logo_empresa_blanco.png') }}">
 
@@ -34,6 +37,7 @@
     <link href="{{asset("/css/libs/select2/select2.min.css")}}" rel="stylesheet" type="text/css"/>
     <link href="{{asset("/css/libs/select2/select2-bootstrap-5-theme.min.css")}}" rel="stylesheet" type="text/css"/>
     <link href="{{asset("/css/dataTables.bootstrap5.min.css")}}" rel="stylesheet" type="text/css"/>
+    <link href="{{asset("/css/dark-mode.css")}}" rel="stylesheet" type="text/css"/>
 
     <style>
         /* Estilos para el Skeleton en Sidebar Dark */

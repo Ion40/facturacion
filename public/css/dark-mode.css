@@ -1,0 +1,390 @@
+/* Compatibilidad global con el tema oscuro de Velzon/Bootstrap. */
+html[data-bs-theme="dark"] {
+    color-scheme: dark;
+    --app-dark-body: #1a1d21;
+    --app-dark-surface: #212529;
+    --app-dark-surface-alt: #282d33;
+    --app-dark-surface-hover: #30363d;
+    --app-dark-border: #3b424a;
+    --app-dark-text: #e9ecef;
+    --app-dark-muted: #adb5bd;
+    --app-dark-placeholder: #7f8994;
+    --app-dark-link: #9eb0ff;
+    --app-dark-input: #262a2f;
+}
+
+html[data-bs-theme="dark"] body,
+html[data-bs-theme="dark"] .main-content,
+html[data-bs-theme="dark"] .page-content {
+    background-color: var(--app-dark-body) !important;
+    color: var(--app-dark-text);
+}
+
+html[data-bs-theme="dark"] a:not(.btn):not(.nav-link):not(.dropdown-item) {
+    color: var(--app-dark-link);
+}
+
+html[data-bs-theme="dark"] .card,
+html[data-bs-theme="dark"] .modal-content,
+html[data-bs-theme="dark"] .offcanvas,
+html[data-bs-theme="dark"] .popover,
+html[data-bs-theme="dark"] .toast,
+html[data-bs-theme="dark"] .list-group-item,
+html[data-bs-theme="dark"] .accordion-item,
+html[data-bs-theme="dark"] .dropdown-menu {
+    background-color: var(--app-dark-surface) !important;
+    color: var(--app-dark-text);
+    border-color: var(--app-dark-border) !important;
+}
+
+html[data-bs-theme="dark"] .card-header,
+html[data-bs-theme="dark"] .card-footer,
+html[data-bs-theme="dark"] .modal-header,
+html[data-bs-theme="dark"] .modal-footer,
+html[data-bs-theme="dark"] .accordion-button {
+    background-color: var(--app-dark-surface-alt) !important;
+    color: var(--app-dark-text);
+    border-color: var(--app-dark-border) !important;
+}
+
+html[data-bs-theme="dark"] .accordion-button:not(.collapsed) {
+    color: var(--app-dark-link);
+}
+
+html[data-bs-theme="dark"] .accordion-button::after {
+    filter: invert(1) grayscale(1);
+}
+
+html[data-bs-theme="dark"] .bg-white,
+html[data-bs-theme="dark"] .bg-light,
+html[data-bs-theme="dark"] .bg-body,
+html[data-bs-theme="dark"] .bg-body-tertiary,
+html[data-bs-theme="dark"] .bg-body-secondary {
+    background-color: var(--app-dark-surface) !important;
+    color: var(--app-dark-text) !important;
+}
+
+html[data-bs-theme="dark"] .text-dark,
+html[data-bs-theme="dark"] .text-body,
+html[data-bs-theme="dark"] .text-black {
+    color: var(--app-dark-text) !important;
+}
+
+html[data-bs-theme="dark"] .text-muted,
+html[data-bs-theme="dark"] .text-secondary {
+    color: var(--app-dark-muted) !important;
+}
+
+html[data-bs-theme="dark"] .border,
+html[data-bs-theme="dark"] .border-top,
+html[data-bs-theme="dark"] .border-end,
+html[data-bs-theme="dark"] .border-bottom,
+html[data-bs-theme="dark"] .border-start,
+html[data-bs-theme="dark"] hr {
+    border-color: var(--app-dark-border) !important;
+}
+
+html[data-bs-theme="dark"] .table {
+    --bs-table-color: var(--app-dark-text);
+    --bs-table-bg: transparent;
+    --bs-table-border-color: var(--app-dark-border);
+    --bs-table-striped-bg: rgba(255, 255, 255, .035);
+    --bs-table-striped-color: var(--app-dark-text);
+    --bs-table-hover-bg: rgba(255, 255, 255, .06);
+    --bs-table-hover-color: var(--app-dark-text);
+    color: var(--app-dark-text);
+}
+
+html[data-bs-theme="dark"] .table-light,
+html[data-bs-theme="dark"] .table-light > :not(caption) > * > * {
+    --bs-table-color: var(--app-dark-text);
+    --bs-table-bg: var(--app-dark-surface-alt);
+    --bs-table-border-color: var(--app-dark-border);
+    color: var(--app-dark-text) !important;
+    background-color: var(--app-dark-surface-alt) !important;
+}
+
+html[data-bs-theme="dark"] .table-hover > tbody > tr:hover > *,
+html[data-bs-theme="dark"] .table-active > * {
+    color: var(--app-dark-text) !important;
+}
+
+html[data-bs-theme="dark"] .form-control,
+html[data-bs-theme="dark"] .form-select,
+html[data-bs-theme="dark"] .input-group-text,
+html[data-bs-theme="dark"] .form-control-plaintext {
+    background-color: var(--app-dark-input) !important;
+    color: var(--app-dark-text) !important;
+    border-color: var(--app-dark-border) !important;
+}
+
+html[data-bs-theme="dark"] .form-control::placeholder,
+html[data-bs-theme="dark"] .form-select::placeholder {
+    color: var(--app-dark-placeholder) !important;
+}
+
+html[data-bs-theme="dark"] .form-control:focus,
+html[data-bs-theme="dark"] .form-select:focus {
+    background-color: var(--app-dark-input) !important;
+    color: var(--app-dark-text) !important;
+    border-color: var(--vz-primary) !important;
+    box-shadow: 0 0 0 .2rem rgba(64, 81, 137, .25) !important;
+}
+
+html[data-bs-theme="dark"] .form-control:disabled,
+html[data-bs-theme="dark"] .form-select:disabled,
+html[data-bs-theme="dark"] .form-control[readonly] {
+    background-color: #202428 !important;
+    color: #858e98 !important;
+}
+
+html[data-bs-theme="dark"] .form-check-input {
+    background-color: var(--app-dark-input);
+    border-color: var(--app-dark-border);
+}
+
+html[data-bs-theme="dark"] .form-check-input:checked {
+    background-color: var(--vz-primary);
+    border-color: var(--vz-primary);
+}
+
+html[data-bs-theme="dark"] .btn-light,
+html[data-bs-theme="dark"] .btn-outline-light {
+    --vz-btn-bg: var(--app-dark-surface-alt);
+    --vz-btn-border-color: var(--app-dark-border);
+    --vz-btn-color: var(--app-dark-text);
+    color: var(--app-dark-text) !important;
+    background-color: var(--app-dark-surface-alt) !important;
+    border-color: var(--app-dark-border) !important;
+}
+
+html[data-bs-theme="dark"] .btn-light:hover,
+html[data-bs-theme="dark"] .btn-outline-light:hover {
+    background-color: var(--app-dark-surface-hover) !important;
+    border-color: #56616c !important;
+}
+
+html[data-bs-theme="dark"] .dropdown-item {
+    color: var(--app-dark-text) !important;
+}
+
+html[data-bs-theme="dark"] .dropdown-item:hover,
+html[data-bs-theme="dark"] .dropdown-item:focus,
+html[data-bs-theme="dark"] .dropdown-item.active {
+    color: #fff !important;
+    background-color: var(--app-dark-surface-hover) !important;
+}
+
+html[data-bs-theme="dark"] .dropdown-divider {
+    border-color: var(--app-dark-border) !important;
+}
+
+html[data-bs-theme="dark"] .nav-tabs,
+html[data-bs-theme="dark"] .nav-tabs .nav-link,
+html[data-bs-theme="dark"] .pagination .page-link {
+    border-color: var(--app-dark-border) !important;
+}
+
+html[data-bs-theme="dark"] .nav-tabs .nav-link,
+html[data-bs-theme="dark"] .pagination .page-link {
+    color: var(--app-dark-muted);
+    background-color: transparent;
+}
+
+html[data-bs-theme="dark"] .nav-tabs .nav-link:hover,
+html[data-bs-theme="dark"] .pagination .page-link:hover {
+    color: var(--app-dark-text);
+    background-color: var(--app-dark-surface-hover);
+}
+
+html[data-bs-theme="dark"] .nav-tabs .nav-link.active,
+html[data-bs-theme="dark"] .pagination .page-item.active .page-link {
+    color: #fff !important;
+    background-color: var(--app-dark-surface-alt) !important;
+}
+
+html[data-bs-theme="dark"] .page-item.disabled .page-link {
+    color: #68717b !important;
+    background-color: var(--app-dark-surface) !important;
+}
+
+html[data-bs-theme="dark"] .alert-light,
+html[data-bs-theme="dark"] .alert-secondary {
+    color: var(--app-dark-text) !important;
+    background-color: var(--app-dark-surface-alt) !important;
+    border-color: var(--app-dark-border) !important;
+}
+
+html[data-bs-theme="dark"] .bg-primary-subtle {
+    color: #c4ceff !important;
+    background-color: rgba(64, 81, 137, .28) !important;
+}
+
+html[data-bs-theme="dark"] .bg-success-subtle {
+    color: #8ee7d5 !important;
+    background-color: rgba(10, 179, 156, .2) !important;
+}
+
+html[data-bs-theme="dark"] .bg-info-subtle {
+    color: #9edcff !important;
+    background-color: rgba(41, 156, 219, .2) !important;
+}
+
+html[data-bs-theme="dark"] .bg-warning-subtle {
+    color: #ffe08a !important;
+    background-color: rgba(247, 184, 75, .2) !important;
+}
+
+html[data-bs-theme="dark"] .bg-danger-subtle {
+    color: #ffb3bd !important;
+    background-color: rgba(240, 101, 72, .2) !important;
+}
+
+html[data-bs-theme="dark"] .border-light {
+    border-color: var(--app-dark-border) !important;
+}
+
+html[data-bs-theme="dark"] .progress {
+    background-color: var(--app-dark-surface-alt) !important;
+}
+
+html[data-bs-theme="dark"] code,
+html[data-bs-theme="dark"] pre {
+    color: #f0b6c2;
+    background-color: #202428;
+}
+
+html[data-bs-theme="dark"] .select2-container--bootstrap-5 .select2-selection,
+html[data-bs-theme="dark"] .select2-container--default .select2-selection--single,
+html[data-bs-theme="dark"] .select2-dropdown,
+html[data-bs-theme="dark"] .select2-search__field {
+    color: var(--app-dark-text) !important;
+    background-color: var(--app-dark-input) !important;
+    border-color: var(--app-dark-border) !important;
+}
+
+html[data-bs-theme="dark"] .select2-container--default .select2-selection--single .select2-selection__rendered,
+html[data-bs-theme="dark"] .select2-container--bootstrap-5 .select2-selection__rendered,
+html[data-bs-theme="dark"] .select2-results__option {
+    color: var(--app-dark-text) !important;
+}
+
+html[data-bs-theme="dark"] .select2-results__option[aria-selected="true"] {
+    background-color: rgba(64, 81, 137, .35) !important;
+}
+
+html[data-bs-theme="dark"] .select2-results__option--highlighted[aria-selected] {
+    color: #fff !important;
+    background-color: var(--vz-primary) !important;
+}
+
+html[data-bs-theme="dark"] .dataTables_wrapper .dataTables_length select,
+html[data-bs-theme="dark"] .dataTables_wrapper .dataTables_filter input {
+    color: var(--app-dark-text) !important;
+    background-color: var(--app-dark-input) !important;
+    border-color: var(--app-dark-border) !important;
+}
+
+html[data-bs-theme="dark"] .dataTables_wrapper .dataTables_info,
+html[data-bs-theme="dark"] .dataTables_wrapper .dataTables_length,
+html[data-bs-theme="dark"] .dataTables_wrapper .dataTables_filter {
+    color: var(--app-dark-muted) !important;
+}
+
+html[data-bs-theme="dark"] .modal-backdrop.show {
+    opacity: .8;
+}
+
+html[data-bs-theme="dark"] .btn-close {
+    filter: invert(1) grayscale(1) brightness(1.7);
+}
+
+html[data-bs-theme="dark"] .swal2-popup {
+    color: var(--app-dark-text) !important;
+    background: var(--app-dark-surface) !important;
+}
+
+html[data-bs-theme="dark"] .swal2-title,
+html[data-bs-theme="dark"] .swal2-html-container {
+    color: var(--app-dark-text) !important;
+}
+
+html[data-bs-theme="dark"] .swal2-input,
+html[data-bs-theme="dark"] .swal2-textarea,
+html[data-bs-theme="dark"] .swal2-select {
+    color: var(--app-dark-text) !important;
+    background-color: var(--app-dark-input) !important;
+    border-color: var(--app-dark-border) !important;
+}
+
+html[data-bs-theme="dark"] .backup-operation-panel {
+    background: var(--app-dark-surface) !important;
+    color: var(--app-dark-text);
+}
+
+/* Las vistas de impresión también se previsualizan dentro de modales y
+   algunas se abren en una ventana nueva. Mantener el contraste del formato
+   según el tema activo evita texto negro sobre fondo oscuro. */
+html[data-bs-theme="dark"] .print-container .ticket-wrapper,
+html[data-bs-theme="dark"] .print-container .cierre-wrapper {
+    color: #fff !important;
+}
+
+html[data-bs-theme="dark"] .print-container .items-table th,
+html[data-bs-theme="dark"] .print-container .divider {
+    border-color: #fff !important;
+}
+
+/* Componentes propios del punto de venta, que tienen colores fijos para el
+   modo claro en su vista específica. */
+html[data-bs-theme="dark"] .item-producto,
+html[data-bs-theme="dark"] .cantidad-control {
+    background-color: var(--app-dark-surface) !important;
+    border-color: var(--app-dark-border) !important;
+}
+
+html[data-bs-theme="dark"] .producto-imagen-generica,
+html[data-bs-theme="dark"] .cantidad-btn {
+    color: var(--app-dark-muted) !important;
+    background-color: var(--app-dark-surface-alt) !important;
+    border-color: var(--app-dark-border) !important;
+}
+
+html[data-bs-theme="dark"] .producto-nombre,
+html[data-bs-theme="dark"] .producto-precio,
+html[data-bs-theme="dark"] .input-cantidad-pos {
+    color: var(--app-dark-text) !important;
+}
+
+html[data-bs-theme="dark"] .producto-codigo {
+    color: var(--app-dark-muted) !important;
+}
+
+html[data-bs-theme="dark"] .producto-categoria {
+    color: #c2ccff !important;
+    background: rgba(64, 81, 137, .28) !important;
+    border-color: rgba(141, 157, 255, .35) !important;
+}
+
+html[data-bs-theme="dark"] .input-busqueda-pos,
+html[data-bs-theme="dark"] .input-cliente-pos {
+    color: var(--app-dark-text) !important;
+    background-color: var(--app-dark-input) !important;
+}
+
+html[data-bs-theme="dark"] .producto-select-control .select2-selection--single,
+html[data-bs-theme="dark"] #NewProductoModal .producto-select-control .select2-selection--single {
+    background-color: var(--app-dark-input) !important;
+    border-color: var(--app-dark-border) !important;
+}
+
+html[data-bs-theme="dark"] .auth-card,
+html[data-bs-theme="dark"] .auth-card .bg-white,
+html[data-bs-theme="dark"] .left-panel {
+    color: var(--app-dark-text) !important;
+    background: var(--app-dark-surface) !important;
+}
+
+html[data-bs-theme="dark"] .auth-card .left-panel {
+    background: linear-gradient(135deg, #212529 0%, #282d33 100%) !important;
+}

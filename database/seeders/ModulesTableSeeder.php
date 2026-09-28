@@ -30,6 +30,9 @@ class ModulesTableSeeder extends Seeder
             'Arqueo' => [
                 ['name' => 'Arqueo', 'icon' => 'ri-money-cny-box-line', 'url' => 'arqueo'],
             ],
+            'Seguridad' => [
+                ['name' => 'Backups', 'icon' => 'ri-database-2-line', 'url' => 'backups.index'],
+            ],
         ];
 
         foreach ($structure as $parentName => $children) {

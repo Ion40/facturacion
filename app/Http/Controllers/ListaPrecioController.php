@@ -111,7 +111,7 @@ class ListaPrecioController extends Controller
         try {
             // 1. Obtener los productos que ya pertenecen a esta lista con su margen (tabla pivote)
             $lista = ListaPrecio::with(['productos' => function($query) {
-                $query->select('productos.id_producto', 'codigo', 'descripcion', 'costo_actual');
+                $query->select('productos.id_producto', 'codigo', 'codigo_barras', 'descripcion', 'costo_actual');
             }])->find($id_lista);
 
             if (!$lista) {
@@ -123,6 +123,7 @@ class ListaPrecioController extends Controller
                 return [
                     'id_producto'     => $prod->id_producto,
                     'codigo'          => $prod->codigo,
+                    'codigo_barras'   => $prod->codigo_barras,
                     'descripcion'     => $prod->descripcion,
                     'costo_actual'    => (float) $prod->costo_actual,
                     'margen_ganancia' => (float) $prod->pivot->margen_ganancia
@@ -136,7 +137,7 @@ class ListaPrecioController extends Controller
                 ->where('categoria', 'general')
                 ->first();
 
-            $disponibles = Producto::select('id_producto', 'codigo', 'descripcion', 'costo_actual')
+            $disponibles = Producto::select('id_producto', 'codigo', 'codigo_barras', 'descripcion', 'costo_actual')
                 ->whereNotIn('id_producto', $idAsignados)
                 ->where('id_estado', $activo->id_estado)
                 ->get();
@@ -157,6 +158,15 @@ class ListaPrecioController extends Controller
      */
     public function guardarMargenes(Request $request)
     {
+        $request->validate([
+            'id_lista'                => 'required|integer|exists:listas_precios,id_lista',
+            'articulos'               => 'required|array',
+            'articulos.*.id_producto' => 'required|integer|exists:productos,id_producto',
+            'articulos.*.margen'      => 'required|numeric|min:0|lt:100',
+        ], [
+            'articulos.*.margen.lt' => 'El margen debe ser menor al 100% para poder calcular el precio de venta.',
+        ]);
+
         $id_lista = $request->input('id_lista');
         $articulos = $request->input('articulos', []); // Array de objetos [{id_producto: X, margen: Y}]
 

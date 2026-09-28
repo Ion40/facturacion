@@ -25,17 +25,11 @@ class UsersController extends Controller
      */
     public function index()
     {
-        // Cargamos los roles y estados activos para alimentar los select del formulario modal
-        $roles = Rol::whereHas('estado', function($q) {
-            $q->where('nombre_estado', 'ACTIVO')
-                ->where('categoria', 'general');
-        })->get();
-
         $estados = Estado::whereIn('nombre_estado', ['ACTIVO', 'INACTIVO'])
             ->where('categoria', 'general')
             ->get();
 
-        return view('users.index', compact('roles', 'estados'));
+        return view('users.index', compact('estados'));
     }
 
     /**

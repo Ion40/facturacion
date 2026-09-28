@@ -2,6 +2,18 @@
 let carritoVenta = [];
 
 /**
+ * Calcula el precio de venta usando margen sobre el precio final:
+ * precio = costo / (1 - margen / 100)
+ */
+function calcularPrecioVenta(costo, margen) {
+    const costoNumerico = parseFloat(costo) || 0;
+    const margenNumerico = parseFloat(margen) || 0;
+    const divisor = 1 - (margenNumerico / 100);
+
+    return divisor > 0 ? Number((costoNumerico / divisor).toFixed(2)) : 0;
+}
+
+/**
  * Función centralizada para obtener la tasa de cambio viva del DOM
  */
 function getTasaCambio() {
@@ -170,7 +182,7 @@ function cargarProductosDelCatalogo(idLista, buscar = '', esEscaneo = false) {
                 let stock = parseFloat(producto.stock_actual);
                 let costo = parseFloat(producto.costo_actual);
                 let margen = parseFloat(producto.margen_ganancia);
-                let precioVentaCalculado = costo * (1 + (margen / 100));
+                let precioVentaCalculado = calcularPrecioVenta(costo, margen);
                 let sinStock = stock <= 0;
 
                 let stockFormateado = stock % 1 === 0 ? parseInt(stock) : stock.toFixed(2);
@@ -219,7 +231,7 @@ $(document).on('click', '.item-producto', function() {
 // GESTIÓN INTERNA DEL CARRITO DE COMPRAS
 // ==========================================
 function agregarProductoAlCarrito(id_producto, codigo, descripcion, costo, margen, stockMax) {
-    let precio_venta = costo * (1 + (margen / 100));
+    let precio_venta = calcularPrecioVenta(costo, margen);
     let productoExistente = carritoVenta.find(item => item.id_producto === id_producto);
 
     if (productoExistente) {
@@ -265,13 +277,13 @@ $(document).on('input', '.input-cantidad-pos', function() {
 
         item.cantidad = nuevaCantidad;
 
-        let precioVentaItem = item.costo * (1 + (item.margen / 100));
+        let precioVentaItem = calcularPrecioVenta(item.costo, item.margen);
         let totalFila = item.cantidad * precioVentaItem;
         $(this).closest('tr').find('.fw-bold.text-dark.fs-12').text(`C$${totalFila.toFixed(2)}`);
 
         let subtotalAcumulado = 0;
         carritoVenta.forEach(prod => {
-            subtotalAcumulado += prod.cantidad * (prod.costo * (1 + (prod.margen / 100)));
+            subtotalAcumulado += prod.cantidad * calcularPrecioVenta(prod.costo, prod.margen);
         });
         actualizarTotalesMonetarios(subtotalAcumulado);
     }
@@ -340,7 +352,7 @@ function renderizarTablaFactura() {
 
     let subtotalAcumulado = 0;
     carritoVenta.forEach(item => {
-        let precioVentaItem = item.costo * (1 + (item.margen / 100));
+        let precioVentaItem = calcularPrecioVenta(item.costo, item.margen);
         let totalFila = item.cantidad * precioVentaItem;
         subtotalAcumulado += totalFila;
 

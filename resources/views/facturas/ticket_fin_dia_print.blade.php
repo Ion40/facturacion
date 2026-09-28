@@ -9,6 +9,20 @@
 
 <div class="print-container">
     <style>
+        .print-container {
+            --print-ink: #000;
+            --print-border: #000;
+            --print-muted: #444;
+            color: var(--print-ink);
+        }
+
+        html[data-bs-theme="dark"] .print-container {
+            --print-ink: #fff;
+            --print-border: #fff;
+            --print-muted: #cbd5e1;
+            color: var(--print-ink);
+        }
+
         .ticket-wrapper {
             width: 76mm;
             margin: 0 auto;
@@ -16,7 +30,7 @@
             font-family: 'Courier New', Courier, monospace;
             font-size: 9pt;
             line-height: 1.2;
-            color: #000;
+            color: var(--print-ink);
         }
 
         .page-break {
@@ -42,10 +56,10 @@
 
         .info-table, .items-table { width: 100%; border-collapse: collapse; margin-top: 5px; }
         .info-table td { font-size: 8.5pt; vertical-align: top; }
-        .items-table th { border-bottom: 1px dashed #000; font-size: 8.5pt; padding: 3px 0; }
+        .items-table th { border-bottom: 1px dashed var(--print-border); font-size: 8.5pt; padding: 3px 0; }
         .items-table td { padding: 4px 0; font-size: 8.5pt; vertical-align: top; }
-        .divider { border-top: 1px dashed #000; margin: 6px 0; }
-        .banner-estado { border: 1px solid #000; padding: 4px; margin: 5px 0; font-size: 10pt; font-weight: bold; }
+        .divider { border-top: 1px dashed var(--print-border); margin: 6px 0; }
+        .banner-estado { border: 1px solid var(--print-border); padding: 4px; margin: 5px 0; font-size: 10pt; font-weight: bold; }
         .banner-anulado { background-color: #000; color: #fff; }
         .totals-container { width: 100%; margin-top: 5px; }
         .totals-container td { padding: 2px 0; }
@@ -128,7 +142,7 @@
             <tr style="font-size: 10.5pt;">
                 <td></td>
                 <td class="text-left bold">TOTAL GENERAL:</td>
-                <td class="text-right bold" style="border-top: 1px solid #000; padding-top: 2px;">
+                <td class="text-right bold" style="border-top: 1px solid var(--print-border); padding-top: 2px;">
                     C${{ number_format($totales['general'] ?? 0, 2) }}
                 </td>
             </tr>

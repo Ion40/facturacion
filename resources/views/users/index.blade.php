@@ -160,16 +160,11 @@
                                     <i class="ri-secure-payment-line"></i>
                                 </span>
                                 <select class="form-select fw-medium validate" id="id_rol" name="id_rol" data-valid="El rol del sistema" required>
-                                    <option value="" selected disabled>Seleccione un rol...</option>
-                                    @foreach($roles as $rol)
-                                        <option value="{{ $rol->id_rol }}">{{ $rol->nombre_rol }}</option>
-                                    @endforeach
+                                    <option value="" selected disabled>Cargando roles...</option>
                                 </select>
                                 <button type="button"
                                         class="btn btn-soft-primary"
                                         id="btnNuevoRol"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#RolModal"
                                         title="Agregar un rol nuevo"
                                         aria-label="Agregar un rol nuevo">
                                     <i class="ri-add-line align-middle"></i>

@@ -1,11 +1,14 @@
 <!doctype html>
 <html lang="en" data-layout="vertical" data-topbar="light" data-sidebar="dark" data-sidebar-size="lg"
-      data-sidebar-image="none" data-preloader="disable">
+      data-sidebar-image="none" data-preloader="disable" data-bs-theme="light" data-layout-width="fluid"
+      data-layout-position="fixed" data-layout-style="default" data-sidebar-visibility="show">
 <head>
 
     <meta charset="utf-8" />
     <title>Sign In | Velzon - Admin & Dashboard Template</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script src="{{asset("/js/theme-persistence.js")}}"></script>
 
     <!-- App favicon -->
     <link rel="shortcut icon" href="assets/images/favicon.ico">
@@ -20,6 +23,7 @@
     <link href="{{asset("/css/app.min.css")}}" rel="stylesheet" type="text/css" />
     <!-- custom Css-->
     <link href="{{asset("/css/custom.min.css")}}" rel="stylesheet" type="text/css" />
+    <link href="{{asset("/css/dark-mode.css")}}" rel="stylesheet" type="text/css" />
 
 </head>
 
